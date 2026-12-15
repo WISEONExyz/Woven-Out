@@ -15,6 +15,7 @@
 import './env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { LEVELS, TUTORIAL, SECRET, CLOTH_MESSAGE } from '../src/levels.js';
 import { voiceLines, SPEAKERS, SFX, MUSIC, MUSIC_MS, speakable } from '../src/media-catalog.js';
 
@@ -23,7 +24,7 @@ const KEY = process.env.ELEVENLABS_API_KEY;
 const args = process.argv.slice(2), what = args.find((a) => !a.startsWith('--')) || 'all';
 const DRY = args.includes('--dry'), FORCE = args.includes('--force');
 const ONLY = (args.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), OUT = path.join(ROOT, 'public', 'media');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = path.join(ROOT, 'public', 'media');
 const MAN = path.join(OUT, 'manifest.json');
 const manifest = fs.existsSync(MAN) ? JSON.parse(fs.readFileSync(MAN, 'utf8')) : {};
 for (const k of ['voice', 'sfx', 'music', 'images', 'credits']) manifest[k] ||= {};
@@ -47,7 +48,7 @@ const write = (rel, buf) => { const f = path.join(OUT, rel); fs.mkdirSync(path.d
 function voiceFor(speaker) {
   const base = speaker.startsWith('npc_') ? 'npc' : speaker;
   const spec = SPEAKERS[base] || SPEAKERS.npc;
-  const per = speaker.startsWith('npc_') ? process.env['ELEVEN_VOICE_NPC_' + speaker.slice(4).toUpperCase()] : null;
+  const per = speaker.startsWith('npc_') ? process.env['ELEVEN_VOICE_NPC_' + speaker.slice(4).replace(/^npc_/, '').toUpperCase()] : null;
   return { id: per || process.env[spec.env] || (spec.fallback && process.env[spec.fallback]) || process.env.ELEVEN_VOICE_DEFAULT, settings: spec.settings };
 }
 

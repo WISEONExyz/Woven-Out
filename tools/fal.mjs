@@ -12,6 +12,7 @@
 import './env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { LEVELS } from '../src/levels.js';
 import { imageJobs } from '../src/media-catalog.js';
 
@@ -19,7 +20,7 @@ const KEY = process.env.FAL_KEY, MODEL = process.env.FAL_MODEL || 'fal-ai/flux/s
 const args = process.argv.slice(2), what = args.find((a) => !a.startsWith('--')) || 'all';
 const DRY = args.includes('--dry'), FORCE = args.includes('--force'), RAW = args.includes('--keep-raw');
 const ONLY = (args.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), OUT = path.join(ROOT, 'public', 'media');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = path.join(ROOT, 'public', 'media');
 const MAN = path.join(OUT, 'manifest.json');
 const manifest = fs.existsSync(MAN) ? JSON.parse(fs.readFileSync(MAN, 'utf8')) : {};
 for (const k of ['voice', 'sfx', 'music', 'images', 'credits']) manifest[k] ||= {};
