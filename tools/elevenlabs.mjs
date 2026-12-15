@@ -51,7 +51,7 @@ function voiceFor(speaker) {
   const base = speaker.startsWith('npc_') ? 'npc' : speaker;
   const spec = SPEAKERS[base] || SPEAKERS.npc;
   const per = speaker.startsWith('npc_') ? process.env['ELEVEN_VOICE_NPC_' + speaker.slice(4).toUpperCase()] : null;
-  return { id: per || process.env[spec.env] || process.env.ELEVEN_VOICE_DEFAULT, settings: spec.settings };
+  return { id: per || process.env[spec.env] || (spec.fallback && process.env[spec.fallback]) || process.env.ELEVEN_VOICE_DEFAULT, settings: spec.settings };
 }
 
 async function doVoices() {

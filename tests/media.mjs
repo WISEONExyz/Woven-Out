@@ -3,7 +3,7 @@
 import sharp from 'sharp';
 import { start } from './lib.mjs';
 import { LEVELS, TUTORIAL } from '../src/levels.js';
-import { voiceKey, BOSS_LINES } from '../src/media-catalog.js';
+import { voiceKey, BOSS_LINES, MARKET_LINES, hoopsCall, HOOPS_FOES } from '../src/media-catalog.js';
 
 const wav = (sec, f) => { const sr = 22050, n = Math.floor(sr * sec), b = Buffer.alloc(44 + n * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVE', 8); b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
@@ -15,6 +15,8 @@ const files = { 'voice/v.wav': wav(0.5, 440), 'sfx/s.wav': wav(0.2, 880), 'music
 const manifest = { voice: {}, sfx: { stomp: 'sfx/s.wav', possess: 'sfx/s.wav' }, music: {}, images: { title: 'img/title.png', 'story-1': 'img/story.png', 'nft-1-0': 'img/nft.png' }, credits: { elevenlabs: true, fal: true } };
 for (const L of [TUTORIAL, ...LEVELS]) for (const t of L.story) manifest.voice[voiceKey('me', t)] = 'voice/v.wav';
 manifest.voice[voiceKey('boss', BOSS_LINES.live)] = 'voice/v.wav';
+for (const v of Object.values(MARKET_LINES)) for (const t of [v].flat()) manifest.voice[voiceKey(v === MARKET_LINES.fans ? 'npc' : 'market', t)] = 'voice/v.wav';
+for (const f of HOOPS_FOES) manifest.voice[voiceKey('announcer', hoopsCall(f))] = 'voice/v.wav';   // (no 'market' music: it must fall back to the boss loop)
 for (const k of ['btc', 'tezos', 'setup', 'air', 'chains', 'cyber', 'title', 'boss', 'finale']) manifest.music[k] = 'music/m.wav';
 
 const T = await start({ save: { unlocked: 7, best: {}, tutorialDone: true, nfts: { 1: [0] }, music: 0.5, sfx: 0.8 }, setup: (page) => page.route('**/media/**', (r) => {
@@ -66,4 +68,12 @@ check(await until((k) => window.__trenches.media.lastVoice === k, 3000, voiceKey
 await ev(() => window.__trenches.wallet()); await wait(300);
 check(await ev(() => !!document.querySelector('#walletGrid .nft.got img[src*="nft.png"]')), 'the Wallet shows the fal artwork for a recovered NFT');
 await shot('71-media-wallet');
+// THE MARKET: voiced lines, and the boss loop when there is no market loop
+await ev(() => window.__trenches.startLevel(4)); await skipStory(); await until(() => window.__trenches.state === 'play');
+await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = 196 * 16; w.p.y = 12 * 16 - 15; });
+check(await until(() => window.__trenches.world.mboss.active, 3000) && await until(() => window.__trenches.media.track && window.__trenches.media.track.key === 'boss', 4000), 'THE MARKET plays the boss loop when no market loop was generated');
+check(await until((k) => window.__trenches.media.lastVoice === k, 4000, voiceKey('market', MARKET_LINES.p1[0])), 'THE MARKET speaks its lines (ElevenLabs voice)');
+// 1v1 Hoops: the announcer calls each opponent
+await ev(() => window.__trenches.modes()); await wait(200); await page.click('#modeGrid .hoops');
+check(await until((k) => window.__trenches.media.lastVoice === k, 3000, voiceKey('announcer', hoopsCall(HOOPS_FOES[0]))), 'the Hoops announcer calls THE ROOKIE');
 await finish();

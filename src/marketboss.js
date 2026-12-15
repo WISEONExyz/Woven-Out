@@ -11,15 +11,10 @@
 // Everything draws with fillRect: no canvases, gradients or images are created per frame.
 import { sfx } from './audio.js';
 import { S } from './sprites.js';
+import { MARKET_LINES as LINES } from './media-catalog.js';
 
 const TS = 16, PW = 10, PH = 15, STOMP = 260;
 export const PHASES = ['THE CELEBRITY LAUNCH', 'INTO THIN AIR', 'THE LIVESTREAM SELL-OFF', 'THE COMEBACK CLIMB'];
-const LINES = {
-  p1: ["TRUST ME, FAM. WE'RE GOING TO 30 MILLION.", 'THANKS FOR JOINING MY COMMUNITY.', 'SIGNED MERCH FOR MY REAL FANS!'],
-  p2: ['Poof. Into thin air.', 'You can\'t hit what you can\'t see.'],
-  p3: ["LET'S LAUNCH. LET'S GOOO.", 'SUCKERS!'],
-  hit3: '…wait, what?', again: 'HAHA. AGAIN.', p4: "…wait, it's going UP?",
-};
 const FANS = ['npc_host', 'npc_legend', 'npc_mystic', 'npc_grandma', 'npc_dev'];
 
 export class MarketBoss {
@@ -43,7 +38,7 @@ export class MarketBoss {
   }
 
   // ---------- helpers ----------
-  speak(text, t = 2.2) { this.say = { text, t }; }
+  speak(text, t = 2.2) { this.say = { text, t }; this.w.ui.say && this.w.ui.say('market', text); }   // voiced when the generated line exists
   addBox(b) { this.w.boxes.push(b); return b; }
   dropBox(b) { const i = this.w.boxes.indexOf(b); if (i >= 0) this.w.boxes.splice(i, 1); }
   onTop(b) { const p = this.w.p; return p.x + PW > b.x && p.x < b.x + b.w && Math.abs(p.y + PH - b.y) < 2.5; }
@@ -78,7 +73,7 @@ export class MarketBoss {
       w.boxes.push(...w.walls);
       w.lockArena(this.trig); w.cp = { x: this.trig + 6, y: this.fy - PH };
       w.ui.toast('THE MARKET is open. Stomp the mics on the green candles!');
-      sfx.boss(); w.ui.music('boss');
+      sfx.boss(); w.ui.music('market');
       return;
     }
     this.pt += dt; this.stT += dt;
@@ -238,7 +233,7 @@ export class MarketBoss {
         f.joined = true; f.hop = 0.5; const i = this.steps.length;
         const st = { t: 'mcandle', x: this.x0 + (1 + i * 3) * TS, y: this.pitY, ty: this.pitY - 22 * (i + 1), w: 2 * TS, h: 0, open: false };
         this.steps.push(this.addBox(st)); sfx.pump && sfx.pump();
-        w.float(f.x - 24, f.y - 14, "WE'RE STILL HERE", '#9cff9c');
+        w.float(f.x - 24, f.y - 14, "WE'RE STILL HERE", '#9cff9c'); if (i === 0 && w.ui.say) w.ui.say('npc', LINES.fans);
         if (this.steps.length === this.fans.length) { this.speak(LINES.p4, 2.6); this.st = 'open'; }
       }
     }

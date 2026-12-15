@@ -78,6 +78,7 @@ function wrapSfx() {
 
 // ---------- music: generated loops with adaptive colouring ----------
 export function music(key) {
+  if (key === 'market' && !has('music', 'market') && has('music', 'boss')) key = 'boss';   // THE MARKET falls back to the boss loop
   M.want = key;
   if (!has('music', key)) { if (M.track) stopTrack(); setProcedural(true); return false; }
   if ((M.track && M.track.key === key) || M.pending === key) return true;

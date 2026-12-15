@@ -14,9 +14,11 @@ export ELEVEN_VOICE_ME=...               # WiseOne + narrator: best of all, your
 export ELEVEN_VOICE_KID=...              # 2021 you (younger, unsure)
 export ELEVEN_VOICE_COACH=...            # Trenches Academy coach
 export ELEVEN_VOICE_BOSS=...             # THE SPACE
+export ELEVEN_VOICE_MARKET=...           # THE MARKET, the 2025 final boss: a hype-man livestreamer (else the BOSS voice)
+export ELEVEN_VOICE_ANNOUNCER=...        # 1v1 Hoops announcer (else the COACH voice)
 export ELEVEN_VOICE_NPC=...              # everyone else (or ELEVEN_VOICE_NPC_HOST, _DEV, _APE, _LEGEND, _MYSTIC, _GRANDMA)
 npm run media:dry                        # see every line / prompt and the character count first
-node tools/elevenlabs.mjs all            # voice (111 lines, ~6k chars) + 10 sfx + 9 music loops
+node tools/elevenlabs.mjs all            # voice (149 lines, ~7.7k chars) + the sfx + 12 music loops
 npm run build
 ```
 
@@ -26,6 +28,9 @@ What it changes in the game:
 - **2021 you talks back** in the finale, unsure and hopeful, while you clear the scams in his way.
 - **The Academy coach** reads each lesson as it comes up (touch wording on phones).
 - **THE SPACE goes live** with a voiced accusation; each mic you hit plays your reply.
+- **THE MARKET talks the whole fight** ("TRUST ME, FAM. WE'RE GOING TO 30 MILLION." … "SUCKERS!" … "…wait, it's going UP?"),
+  the fans answer "We're still here.", and its own hype loop plays (the boss loop if it isn't generated).
+- **1v1 Hoops** has an announcer calling each opponent up the ladder.
 - **A soundtrack per chapter** (Lagos-sunset Afrobeats chiptune in 2021, tense purple synths for The Setup,
   lo-fi for 2026), plus boss, title and finale loops, all instrumental.
 - **The music reacts to play** (works on generated loops; the filters also colour the chiptune):

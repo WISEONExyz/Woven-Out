@@ -9,6 +9,19 @@ export function voiceKey(speaker, text) {
   return `${speaker}-${h.toString(16).padStart(8, '0')}`;
 }
 
+// THE MARKET (src/marketboss.js reads its lines from here, so the voice files always match what it says)
+export const MARKET_LINES = {
+  p1: ["TRUST ME, FAM. WE'RE GOING TO 30 MILLION.", 'THANKS FOR JOINING MY COMMUNITY.', 'SIGNED MERCH FOR MY REAL FANS!'],
+  p2: ['Poof. Into thin air.', 'You can\'t hit what you can\'t see.'],
+  p3: ["LET'S LAUNCH. LET'S GOOO.", 'SUCKERS!'],
+  hit3: '…wait, what?', again: 'HAHA. AGAIN.', p4: "…wait, it's going UP?",
+  fans: "We're still here.",
+};
+// 1v1 Hoops: the ladder and its announcer
+export const HOOPS_FOES = ['THE ROOKIE', 'THE HOOPER', 'THE SHOOTER', 'FAKE YOU', 'THE ALGORITHM'];
+export const hoopsCall = (foe) => `Next up: ${foe}. First to three.`;
+export const HOOPS_OVER = 'Run over. Run it back?';
+
 export const BOSS_LINES = { live: 'You are live on THE SPACE. Everyone, this is the guy.', quotes: ["That handle isn't me!", 'Check the dates!', 'I was playing ball!'] };
 
 // every (speaker, text) pair the game can voice
@@ -29,6 +42,9 @@ export function voiceLines(LEVELS, TUTORIAL, extra = {}) {
   add('boss', BOSS_LINES.live);
   BOSS_LINES.quotes.forEach((t) => add('me', t));
   add('kid', 'Hey! Over here. Is this the place?');
+  for (const v of Object.values(MARKET_LINES)) (Array.isArray(v) ? v : [v]).forEach((t) => add(v === MARKET_LINES.fans ? 'npc' : 'market', t));
+  HOOPS_FOES.forEach((f) => add('announcer', hoopsCall(f)));
+  add('announcer', HOOPS_OVER);
   if (extra.CLOTH_MESSAGE) add('me', extra.CLOTH_MESSAGE);
   add('me', 'WISE-ONE!');          // the boot jingle chant
   return out;
@@ -41,6 +57,8 @@ export const SPEAKERS = {
   coach: { env: 'ELEVEN_VOICE_COACH', settings: { stability: 0.6, similarity_boost: 0.75, style: 0.1 } },
   boss: { env: 'ELEVEN_VOICE_BOSS', settings: { stability: 0.3, similarity_boost: 0.7, style: 0.6 } },
   npc: { env: 'ELEVEN_VOICE_NPC', settings: { stability: 0.5, similarity_boost: 0.75, style: 0.3 } },
+  market: { env: 'ELEVEN_VOICE_MARKET', fallback: 'ELEVEN_VOICE_BOSS', settings: { stability: 0.25, similarity_boost: 0.7, style: 0.75 } },   // THE MARKET: a hype-man livestreamer
+  announcer: { env: 'ELEVEN_VOICE_ANNOUNCER', fallback: 'ELEVEN_VOICE_COACH', settings: { stability: 0.4, similarity_boost: 0.75, style: 0.5 } },   // 1v1 Hoops
 };
 
 // sound effects: game sfx name → prompt (replaces the synth version when the file exists)
@@ -69,6 +87,7 @@ export const MUSIC = [
   { key: 'title', prompt: 'Short nostalgic chiptune theme, a young Nigerian artist starting a journey, warm and bittersweet, 100 bpm, seamless loop, instrumental' },
   { key: 'future', prompt: 'Mysterious hopeful ambient music with West African kora and soft synth pads, sunrise over an unknown future, 84 bpm, seamless loop, instrumental' },
   { key: 'court', prompt: 'Hype Afrobeats streetball music, Lagos street court at night, crowd cheers and sneaker squeaks, punchy drums, 122 bpm, seamless loop, instrumental' },
+  { key: 'market', prompt: 'Over-the-top livestream hype boss music, glitchy trap drums, crowd airhorns and chat notification blips, cocky and rising, 146 bpm, seamless loop, instrumental' },
   { key: 'finale', prompt: 'Tender emotional piano and soft synth pads, reunion with your younger self, hopeful swelling ending, 80 bpm, seamless loop, instrumental' },
 ];
 export const MUSIC_MS = 75000;

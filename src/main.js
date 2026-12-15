@@ -3,7 +3,8 @@ import { buildSprites, buildHero, SKINS, S } from './sprites.js';
 import { LEVELS, ENDING, TUTORIAL, SECRET, CLOTH_MESSAGE } from './levels.js';
 import { drawStrip, horizontal, stitch, encode, decode } from './weave.js';
 import { Court } from './court.js';
-import CREATOR from './creator-ghosts.json';   // AOWISEONE's own runs per chapter id: { time, track } (see AGENTS.md, Modes)
+import CREATOR from './creator-ghosts.json';
+import { HOOPS_FOES, hoopsCall, HOOPS_OVER } from './media-catalog.js';   // AOWISEONE's own runs per chapter id: { time, track } (see AGENTS.md, Modes)
 import { World } from './world.js';
 import { GI } from './gi.js';
 import { initAudio, sfx, setVolumes, setHostMuted, setPaused, playSong, musicMode, musicTick } from './audio.js';
@@ -250,7 +251,7 @@ const ui = {
   },
   levelDone(w) { setTimeout(() => showDrop(w), 700); },
   gulag(w) { enterCourt(w); },
-  music(m) { musicMode(m); mediaMusic(m === 'level' ? cur().theme.key : m); },
+  music(m) { musicMode(m === 'market' ? 'boss' : m); mediaMusic(m === 'level' ? cur().theme.key : m); },   // 'market': THE MARKET's loop (boss loop / chiptune boss mode if absent)
   say(speaker, text) { mediaSay(speaker, text); },
 };
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
@@ -355,11 +356,11 @@ function ghostReach(track, cols) {
 }
 // 1v1 Hoops: a ladder of five bots; after the fifth it keeps going at full strength. A loss ends the run.
 const RUNGS = [
-  { foe: 'THE ROOKIE', skill: 0.36, speed: 0.92, acc: -0.1, react: 0.35, line: 'Fresh off the bench. Warm up.' },
-  { foe: 'THE HOOPER', skill: 0.5, speed: 1, acc: 0, react: 0.2, line: 'Plays every night at this court.' },
-  { foe: 'THE SHOOTER', skill: 0.62, speed: 1, acc: 0.12, react: 0.1, line: 'Pulls up from anywhere. Contest everything.' },
-  { foe: 'FAKE YOU', skill: 0.78, speed: 1.06, acc: 0.05, react: 0, line: 'BOSS: the one who took your name. Again.' },
-  { foe: 'THE ALGORITHM', skill: 0.9, speed: 1.12, acc: 0.1, react: 0, line: 'BOSS: it read every move you ever made.' },
+  { foe: HOOPS_FOES[0], skill: 0.36, speed: 0.92, acc: -0.1, react: 0.35, line: 'Fresh off the bench. Warm up.' },
+  { foe: HOOPS_FOES[1], skill: 0.5, speed: 1, acc: 0, react: 0.2, line: 'Plays every night at this court.' },
+  { foe: HOOPS_FOES[2], skill: 0.62, speed: 1, acc: 0.12, react: 0.1, line: 'Pulls up from anywhere. Contest everything.' },
+  { foe: HOOPS_FOES[3], skill: 0.78, speed: 1.06, acc: 0.05, react: 0, line: 'BOSS: the one who took your name. Again.' },
+  { foe: HOOPS_FOES[4], skill: 0.9, speed: 1.12, acc: 0.1, react: 0, line: 'BOSS: it read every move you ever made.' },
 ];
 function startHoops() { $('toasts').innerHTML = ''; hoops = { rung: 0, streak: 0 }; save.hoops.runs++; persist(); og.track?.('hoops_started', {}); hoopsGame(); }
 function hoopsGame() {
@@ -372,6 +373,7 @@ function hoopsGame() {
     end: [['BUCKETS', hoops.rung + 1 < RUNGS.length ? `Next up: ${RUNGS[hoops.rung + 1].foe}` : 'Overtime: they only get better.'], ['RUN OVER', `Streak: ${hoops.streak}`]],
     onEnd: (won) => hoopsEnd(won) });
   $('hudYear').textContent = `1V1 HOOPS · ${label} · VS ${r.foe}`;
+  mediaSay('announcer', hoopsCall(r.foe));
   $('hudVibes').textContent = '—'; $('hudSats').textContent = '—'; $('hudScore').textContent = String(hoops.streak); $('hudTime').textContent = '--:--'; $('hudExtra').textContent = 'STREAK'; hudCache = '';
   setState('gulag', '');
 }
@@ -382,7 +384,7 @@ function hoopsEnd(won) {
 }
 function hoopsOver() {
   const s = hoops ? hoops.streak : 0, prev = save.hoops.best;
-  court = null; hoops = null; musicMode('level');
+  court = null; hoops = null; musicMode('level'); mediaSay('announcer', HOOPS_OVER);
   save.hoops.best = Math.max(prev, s); persist();
   og.track?.('hoops_over', { streak: s });
   $('hoopsHead').textContent = s > prev ? 'New best streak!' : 'Run over';
