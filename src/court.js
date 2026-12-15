@@ -120,6 +120,13 @@ export class Court {
     if (b.x + b.r > this.W - 2) { b.x = this.W - 2 - b.r; b.vx = -Math.abs(b.vx) * 0.5; }
     if (b.x - b.r < 3) { b.x = 3 + b.r; b.vx = Math.abs(b.vx) * 0.6; }
     if (b.y + b.r > this.floor) { b.y = this.floor - b.r; if (Math.abs(b.vy) > 60) sfx.land(); b.vy = -Math.abs(b.vy) * 0.62; b.vx *= 0.88; if (Math.abs(b.vy) < 40) b.vy = 0; b.shooter = null; }
+    // behind the backboard (pole, fence) no one can reach: it bounces off the pole back into play
+    const out = this.board - 3;
+    if (b.x > out && b.y + b.r >= this.floor - 1) { b.vx = -(70 + Math.random() * 30); b.vy = -120; sfx.tick(); }
+    // safety net: a loose ball that stops anywhere out of reach gets kicked back toward the court
+    const still = Math.abs(b.vx) < 6 && Math.abs(b.vy) < 6;
+    b.still = still ? (b.still || 0) + dt : 0;
+    if (b.still > 1.2 && (b.x > out || b.x < 8 || b.y + b.r < this.floor - 40)) { b.vx = b.x > this.W / 2 ? -90 : 90; b.vy = -110; b.still = 0; }
     // through the hoop, going down
     if (py < this.rimY && b.y >= this.rimY && b.vy > 0 && b.x > this.rimF + 1.5 && b.x < this.rimB - 1.5 && b.shooter) this.basket(b.shooter);
   }

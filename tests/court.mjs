@@ -27,6 +27,11 @@ await shot('96-court-shot');
 check(await until((s) => window.__trenches.court.score[0] > s || window.__trenches.court.phase !== 'play', 3000, s0), 'a good close shot goes in');
 // the bot plays: it defends, rebounds and shoots
 await until(() => window.__trenches.court.phase === 'play', 3000);
+// a loose ball behind the backboard (by the pole) bounces back into play instead of sitting out of reach
+await ev(() => { const c = window.__trenches.court, b = c.ball; b.holder = null; b.shooter = null; b.grace = 0; b.x = c.board + 9; b.y = c.floor - b.r; b.vx = 0; b.vy = 0; c.bot.think = 9; c.me.x = 20; c.bot.x = 40; });
+check(await until(() => { const c = window.__trenches.court; return c.ball.holder || c.ball.x < c.board - 10; }, 3000), 'a ball behind the backboard bounces off the pole back into play');
+await ev(() => { const c = window.__trenches.court, b = c.ball; b.holder = null; b.grace = 0; b.x = c.board - 1; b.y = c.floor - b.r; b.vx = 0; b.vy = 0; c.me.x = 20; c.bot.x = 40; c.bot.think = 9; });
+check(await until(() => { const c = window.__trenches.court; return c.ball.holder || c.ball.x < c.board - 10; }, 3000), 'a dead ball under the backboard is kicked back too');
 await ev(() => { const c = window.__trenches.court; c.reset(1); });
 check(await until(() => !window.__trenches.court.ball.holder || window.__trenches.court.score[1] > 0, 6000), 'the fake you takes its own shots');
 // performance: the court stays cheap
