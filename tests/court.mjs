@@ -34,6 +34,20 @@ await ev(() => { const c = window.__trenches.court, b = c.ball; b.holder = null;
 check(await until(() => { const c = window.__trenches.court; return c.ball.holder || c.ball.x < c.board - 10; }, 3000), 'a dead ball under the backboard is kicked back too');
 await ev(() => { const c = window.__trenches.court; c.reset(1); });
 check(await until(() => !window.__trenches.court.ball.holder || window.__trenches.court.score[1] > 0, 6000), 'the fake you takes its own shots');
+// property: from 2000 random throws (rim, board, over the board, floor), every loose ball ends where a player can touch it
+const stuckBalls = await ev(() => {
+  const c = window.__trenches.court, b = c.ball, keep = { ...b }, bad = [];
+  let s = 99; const r = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (let n = 0; n < 2000; n++) {
+    Object.assign(b, { holder: null, shooter: null, grace: 0, air: 0, blockable: null, still: 0, ax: undefined, x: 5 + r() * (c.W - 10), y: 20 + r() * (c.floor - 30), vx: (r() - 0.5) * 500, vy: (r() - 0.7) * 500 });
+    const x0 = b.x, y0 = b.y, vx0 = b.vx, vy0 = b.vy;
+    for (let i = 0; i < 6 * 240; i++) c.ballPhysics(1 / 240);
+    const reach = b.x > 3 && b.x < c.board - 1 && b.y > c.floor - 15 - 4 - 60;   // a standing or jumping player can touch it
+    if (!reach || !Number.isFinite(b.x + b.y)) bad.push([Math.round(x0), Math.round(y0), Math.round(vx0), Math.round(vy0), '→', Math.round(b.x), Math.round(b.y)]);
+  }
+  Object.assign(b, keep); return bad;
+});
+check(stuckBalls.length === 0, `2000 random loose balls all end within reach${stuckBalls.length ? ': ' + JSON.stringify(stuckBalls.slice(0, 5)) : ''}`);
 // performance: the court stays cheap
 await ev(() => { window.__trenches.prof.avg = 0; }); await wait(1500);
 const ms = await ev(() => window.__trenches.prof.avg);

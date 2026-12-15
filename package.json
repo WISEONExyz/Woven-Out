@@ -30,7 +30,8 @@
     "test:market": "node tests/market.mjs",
     "test:modes": "node tests/modes.mjs",
     "test:lighting": "node tests/lighting.mjs",
-    "test:import": "node tests/import.mjs"
+    "test:import": "node tests/import.mjs",
+    "test:edge": "node tests/edge.mjs"
   },
   "keywords": [],
   "author": "",

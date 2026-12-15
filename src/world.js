@@ -559,7 +559,13 @@ export class World {
         }
       }
     } else if (p.vy < 0) {
-      for (const sx of [l, r]) if (this.tileAt(sx, p.y) === 1) { p.y = (Math.floor(p.y / TS) + 1) * TS; p.vy = 0; break; }
+      // corner correction: a jump that clips a ceiling corner by up to 4 px slides past it instead of bonking
+      const hl = this.tileAt(l, p.y) === 1, hr = this.tileAt(r, p.y) === 1;
+      if (hl !== hr) for (let k = 1; k <= 4; k++) {
+        const nx = p.x + (hl ? k : -k), free = (x) => this.tileAt(x, p.y) !== 1 && this.tileAt(x, p.y + PH / 2) !== 1 && this.tileAt(x, p.y + PH - 1) !== 1;
+        if (free(nx + 1) && free(nx + PW - 1)) { p.x = nx; break; }
+      }
+      for (const sx of [p.x + 1, p.x + PW - 1]) if (this.tileAt(sx, p.y) === 1) { p.y = (Math.floor(p.y / TS) + 1) * TS; p.vy = 0; break; }
     }
     for (const b of this.boxes) {
       if (b.open || (b.scam && p.possess)) continue;

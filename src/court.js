@@ -114,7 +114,7 @@ export class Court {
     // rim (two points), backboard, floor, fence
     for (const rx of [this.rimF, this.rimB]) {
       const dx = b.x - rx, dy = b.y - this.rimY, d = Math.hypot(dx, dy);
-      if (d < b.r + 1.5 && d > 0) { const nx = dx / d, ny = dy / d, dot = b.vx * nx + b.vy * ny; if (dot < 0) { b.vx -= 1.55 * dot * nx; b.vy -= 1.55 * dot * ny; sfx.tick(); } b.x = rx + nx * (b.r + 1.6); b.y = this.rimY + ny * (b.r + 1.6); }
+      if (d < b.r + 1.5 && d > 0) { const nx = dx / d, ny = dy / d, dot = b.vx * nx + b.vy * ny; if (dot < 0) { b.vx -= 1.55 * dot * nx; b.vy -= 1.55 * dot * ny; sfx.tick(); } b.x = rx + nx * (b.r + 1.6); b.y = this.rimY + ny * (b.r + 1.6); if (ny < -0.8) b.vx += (dx > 0 ? 1 : -1) * 10; }   // a ball sitting on top of the rim rolls off
     }
     if (b.x + b.r > this.board && b.y > this.rimY - 30 && b.y < this.rimY + 8) { b.x = this.board - b.r; b.vx = -Math.abs(b.vx) * 0.6; sfx.tick(); }
     if (b.x + b.r > this.W - 2) { b.x = this.W - 2 - b.r; b.vx = -Math.abs(b.vx) * 0.5; }
@@ -124,9 +124,9 @@ export class Court {
     const out = this.board - 3;
     if (b.x > out && b.y + b.r >= this.floor - 1) { b.vx = -(70 + Math.random() * 30); b.vy = -120; sfx.tick(); }
     // safety net: a loose ball that stops anywhere out of reach gets kicked back toward the court
-    const still = Math.abs(b.vx) < 6 && Math.abs(b.vy) < 6;
-    b.still = still ? (b.still || 0) + dt : 0;
-    if (b.still > 1.2 && (b.x > out || b.x < 8 || b.y + b.r < this.floor - 40)) { b.vx = b.x > this.W / 2 ? -90 : 90; b.vy = -110; b.still = 0; }
+    // (measured by how far it has moved, so a ball jittering on the rim counts as stopped)
+    if (b.ax === undefined || Math.hypot(b.x - b.ax, b.y - b.ay) > 4) { b.ax = b.x; b.ay = b.y; b.still = 0; } else b.still = (b.still || 0) + dt;
+    if (b.still > 1.2 && (b.x > out || b.x < 8 || b.y + b.r < this.floor - 40)) { b.vx = b.x > this.W / 2 ? -90 : 90; b.vy = -110; b.still = 0; b.ax = undefined; }
     // through the hoop, going down
     if (py < this.rimY && b.y >= this.rimY && b.vy > 0 && b.x > this.rimF + 1.5 && b.x < this.rimB - 1.5 && b.shooter) this.basket(b.shooter);
   }

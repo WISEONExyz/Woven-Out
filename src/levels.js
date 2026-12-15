@@ -55,7 +55,7 @@ function L1() {
   b.ground(19, 22, 5).coins(19, 11, 4).put(27, 13, '!');
   b.ground(34, 60).plat(38, 11, 4).coins(38, 10, 4).put(44, 13, '!').put(48, 13, 'F').put(53, 13, 'F').put(55, 13, '!').put(57, 13, 'C');
   b.ground(63, 90, 4).put(66, 12, '!').plat(70, 12, 2, '^').plat(75, 10, 3).coins(75, 9, 3).put(78, 12, '!').plat(80, 8, 3).coins(80, 7, 3).put(84, 6, 'O').put(81, 4, 'Y').put(86, 12, 'H').block(88, 11, 89, 12, 'X');
-  b.ground(94, 103).put(98, 13, '!').coins(100, 13, 3);
+  b.ground(94, 103).put(95, 13, 'C').put(98, 13, '!').coins(100, 13, 3);
   b.put(106, 10, 'Y');
   b.ground(110, 129).put(124, 8, 'Y').put(124, 13, 'W').put(114, 13, 'F').arc(115, 11, 5).put(120, 13, 'F').coins(122, 13, 2).put(126, 13, 'D');
   return b;
@@ -63,11 +63,11 @@ function L1() {
 function L2() {
   const b = new Builder(165);
   b.ground(0, 20).put(2, 13, 'S').put(5, 13, '!').put(10, 13, 'N').put(17, 13, '!').plat(21, 14, 5, 'R');
-  b.ground(26, 50).coins(28, 13, 6).put(31, 13, '!').put(36, 10, 'E').ground(44, 46, 6).put(48, 13, 'F');
+  b.ground(26, 50).put(27, 13, 'C').coins(28, 13, 6).put(31, 13, '!').put(36, 10, 'E').ground(44, 46, 6).put(48, 13, 'F');
   b.plat(52, 12, 3, 'R').coins(52, 11, 3).plat(57, 11, 3, 'R').coins(57, 10, 3).put(60, 8, 'Y').plat(62, 12, 3, 'R').coins(62, 11, 3).plat(67, 11, 3, 'R').coins(67, 10, 3);
   b.ground(71, 95).put(73, 13, 'C').put(79, 13, 'N').put(81, 13, '!').block(84, 2, 84, 10).block(88, 2, 88, 10).put(86, 1, 'O').put(87, 3, 'Y').coins(86, 5, 1).coins(86, 8, 1).put(92, 13, 'F');
   b.plat(97, 12, 2);
-  b.ground(100, 164).plat(105, 11, 3).coins(105, 10, 3).plat(110, 9, 3).coins(110, 8, 3).plat(115, 7, 3).put(116, 5, 'O').put(118, 3, 'Y');
+  b.ground(100, 164).put(101, 13, 'C').plat(105, 11, 3).coins(105, 10, 3).plat(110, 9, 3).coins(110, 8, 3).plat(115, 7, 3).put(116, 5, 'O').put(118, 3, 'Y');
   b.plat(121, 13, 3, '^').put(127, 12, 'H').put(131, 13, 'N').put(136, 10, 'E').put(141, 13, 'F').put(146, 9, 'E').coins(148, 13, 4).put(154, 13, 'W').put(156, 13, 'D');
   return b;
 }
@@ -86,9 +86,9 @@ function L4() {
   const b = new Builder(175);
   b.ground(0, 14).put(2, 13, 'S').put(4, 13, '!').ground(17, 30).coins(22, 13, 2).ground(33, 48).put(46, 13, '!');
   b.coins(24, 8, 3).put(27, 8, 'Y').put(39, 7, 'O');
-  b.ground(49, 70).coins(51, 12, 1, 'n').coins(53, 11, 1, 'n').coins(55, 12, 1, 'n').coins(57, 11, 1, 'n').put(60, 13, 'N').put(67, 13, '!');
+  b.ground(49, 70).put(50, 13, 'C').coins(51, 12, 1, 'n').coins(53, 11, 1, 'n').coins(55, 12, 1, 'n').coins(57, 11, 1, 'n').put(60, 13, 'N').put(67, 13, '!');
   b.put(72, 14, 'P').plat(77, 9, 3).put(78, 7, 'g').coins(77, 8, 1).put(82, 14, 'P');
-  b.ground(85, 100, 6).put(90, 10, 'F').put(95, 7, 'E').coins(87, 10, 3).put(99, 10, '!');
+  b.ground(85, 100, 6).put(86, 10, 'C').put(90, 10, 'F').put(95, 7, 'E').coins(87, 10, 3).put(99, 10, '!');
   b.put(102, 11, 'b').put(106, 10, 'b').put(108, 7, 'g').put(109, 4, 'Y').put(110, 11, 'b').put(114, 10, 'b');
   b.ground(117, 140).put(119, 13, 'C').put(125, 13, 'F').put(130, 10, 'E').put(133, 12, 'g').plat(135, 10, 3).put(136, 8, 'g').coins(122, 13, 3);
   b.coins(142, 7, 4);
@@ -99,12 +99,12 @@ function L5() {
   const b = new Builder(226);
   b.ground(0, 40).put(2, 13, 'S').put(1, 13, 'V').block(0, 9, 1, 9).put(0, 13, 'Y').put(4, 13, '!').coins(6, 13, 8).plat(14, 11, 6).coins(14, 10, 6).put(24, 13, 'F').coins(26, 13, 6).put(32, 10, 'E').put(38, 13, 'G');
   b.ground(41, 60).put(42, 13, '!').put(48, 13, 'F').coins(50, 13, 5);
-  b.ground(64, 125).put(66, 13, '!').put(72, 13, 'T').coins(74, 13, 2).put(76, 12, 'f').put(77, 12, 'f').coins(78, 13, 2);
+  b.ground(64, 125).put(65, 13, 'C').put(66, 13, '!').put(72, 13, 'T').coins(74, 13, 2).put(76, 12, 'f').put(77, 12, 'f').coins(78, 13, 2);
   b.plat(84, 11, 3).coins(84, 10, 3).put(90, 13, 'T').put(96, 9, 'E').put(96, 2, 'Y').coins(95, 13, 5).put(101, 13, '!');
   b.block(103, 14, 111, 16, ' ').plat(104, 12, 2, 'K').plat(107, 11, 2, 'k').plat(110, 12, 1, 'K').coins(107, 10, 2);
   b.put(114, 13, 'C').put(118, 13, 'G');
   b.ground(126, 189).put(128, 13, '!').coins(131, 13, 8).plat(140, 11, 4).coins(140, 10, 4).plat(146, 9, 4).coins(146, 8, 4).put(152, 6, 'O').put(152, 3, 'Y');
-  b.block(156, 14, 161, 16, ' ').plat(157, 12, 2, 'K').plat(160, 11, 1, 'k').put(152, 13, 'F').put(163, 10, 'E').put(168, 13, 'G').put(176, 13, 'N').put(180, 13, 'W');
+  b.block(156, 14, 161, 16, ' ').plat(157, 12, 2, 'K').plat(160, 11, 1, 'k').put(152, 13, 'F').put(163, 10, 'E').put(166, 13, 'C').put(168, 13, 'G').put(176, 13, 'N').put(180, 13, 'W');
   // THE MARKET (final boss): a 15-tile arena (240 px: the narrowest view on any device, so the whole fight is always in frame). Its floor is 'm' (sinkable boxes in the game, solid ground for the reach test)
   // two tiles above the street, with a pit and a real floor (row 16) under it so phases 3-4 can't kill you by falling.
   b.plat(191, 12, 15, 'm').block(190, 16, 206, 16).put(193, 11, 'A');
@@ -115,12 +115,12 @@ function L6() {
   const b = new Builder(232);
   b.ground(0, 22).put(2, 13, 'S').put(1, 13, 'V').block(0, 9, 1, 9).put(0, 13, 'Y').put(19, 13, 'F').put(4, 13, '!').put(9, 13, 'N').coins(12, 13, 3).put(15, 13, 'f').coins(16, 13, 3).put(7, 13, '!').put(21, 13, '!');
   b.put(29, 11, 'J').put(76, 11, 'J').put(118, 11, 'J').put(62, 10, 'L').put(63, 10, 'L').put(131, 9, 'L').put(132, 9, 'L');
-  b.ground(26, 55).put(34, 13, 'T').put(40, 10, 'E').put(44, 12, 'f').put(48, 13, 'F').plat(50, 11, 3).coins(50, 10, 3);
+  b.ground(26, 55).put(27, 13, 'C').put(34, 13, 'T').put(40, 10, 'E').put(44, 12, 'f').put(48, 13, 'F').plat(50, 11, 3).coins(50, 10, 3);
   b.plat(57, 13, 3, 'R').plat(62, 12, 3, 'R').put(63, 8, 'Y').plat(67, 13, 3, 'R').coins(62, 11, 3);
   b.ground(71, 100).put(73, 13, 'C').put(80, 9, 'E').put(86, 11, 'E').put(94, 13, 'T').put(98, 12, 'H').coins(76, 13, 4);
   b.put(102, 14, 'P').plat(106, 9, 3).coins(106, 8, 3).put(110, 11, 'M');
-  b.ground(113, 179).put(116, 13, 'F').block(120, 11, 121, 13, 'X').block(141, 14, 148, 16, ' ').plat(142, 12, 2, 'K').plat(145, 11, 2, 'k').put(125, 13, 'T').put(130, 10, 'E').put(134, 13, 'f').plat(138, 11, 3).put(139, 8, 'O').put(139, 5, 'Y');
-  b.put(150, 13, 'N').put(155, 10, 'E').plat(157, 11, 3).put(158, 9, 'Z').put(162, 9, 'E').put(165, 13, '!').coins(167, 13, 3);
+  b.ground(113, 179).put(114, 13, 'C').put(116, 13, 'F').block(120, 11, 121, 13, 'X').block(141, 14, 148, 16, ' ').plat(142, 12, 2, 'K').plat(145, 11, 2, 'k').put(125, 13, 'T').put(130, 10, 'E').put(134, 13, 'f').plat(138, 11, 3).put(139, 8, 'O').put(139, 5, 'Y');
+  b.put(150, 13, 'N').put(152, 13, 'C').put(155, 10, 'E').plat(157, 11, 3).put(158, 9, 'Z').put(162, 9, 'E').put(165, 13, '!').coins(167, 13, 3);
   // the finale: walk 2021 you to the stall. Q closes the arena; he walks right; clear every scam before he reaches it
   b.ground(180, 231).put(176, 13, 'Q').put(186, 13, 'F').put(193, 13, 'f').put(199, 13, 'F').put(206, 13, 'T').put(211, 10, 'E').put(216, 13, 'f').put(221, 13, 'W').put(224, 13, 'D');
   return b;

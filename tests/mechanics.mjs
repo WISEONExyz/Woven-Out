@@ -90,4 +90,20 @@ await until(() => window.__trenches.state === 'drop', 4000);
 await play(0);
 check(await ev(() => Array.isArray(window.__trenches.world.ghost) && window.__trenches.world.ghost.length > 10), 'finishing saves a best-run ghost that replays next time');
 await page.keyboard.down('ArrowRight'); await wait(600); await shot('36-ghost'); await page.keyboard.up('ArrowRight');
+// --- corner correction: a jump that clips a ceiling corner by 3 px slides past it ---
+const corner = async (clip) => {
+  await play(0);
+  const ok = await ev(() => { const w = window.__trenches.world; for (let ty = 5; ty <= 13; ty++) for (const tx of [4, 5, 6, 7]) if (w.solid[ty * w.w + tx] === 1) return false; return w.tileAt(5 * 16 + 8, 14 * 16 + 8) === 1 && w.tileAt(6 * 16 + 8, 14 * 16 + 8) === 1; });
+  if (!ok) return null;
+  await ev(() => { const w = window.__trenches.world; w.solid[11 * w.w + 6] = 1; });
+  await tp(96 - 10 + clip, 13 * 16 - 15); await wait(250);
+  await ev(() => { window.__minY = 1e9; const f = () => { window.__minY = Math.min(window.__minY, window.__trenches.world.p.y); if (window.__minY > -1e8) window.__minRaf = requestAnimationFrame(f); }; f(); });
+  await page.keyboard.down('Space'); await wait(380); await page.keyboard.up('Space');
+  const top = await ev(() => { cancelAnimationFrame(window.__minRaf); return window.__minY; });
+  await ev(() => { const w = window.__trenches.world; w.solid[11 * w.w + 6] = 0; });
+  return top;
+};
+const c3 = await corner(3), c8 = await corner(8);
+check(c3 !== null && c3 < 11 * 16 - 8, `a jump clipping a ceiling corner by 3 px slides past it (highest y ${c3 && c3.toFixed(0)})`);
+check(c8 !== null && c8 >= 12 * 16 - 1, `a jump hitting a ceiling squarely (8 px) still bonks (highest y ${c8 && c8.toFixed(0)}, ceiling at 192)`);
 await finish();
