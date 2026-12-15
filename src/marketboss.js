@@ -108,11 +108,11 @@ export class MarketBoss {
   // phase 1: green candles pump, an autograph mic rides one; then a telegraphed red crash
   phase1(dt) {
     const w = this.w, p = w.p, CYC = 5.4, c = this.pt % CYC, n = Math.floor(this.pt / CYC);
-    this.bx = (this.x0 + this.x1) / 2 + Math.sin(this.pt * 0.6) * 90 - 15; this.by = 104 + Math.sin(this.pt * 2) * 3;
+    this.bx = (this.x0 + this.x1) / 2 + Math.sin(this.pt * 0.6) * 70 - 17; this.by = 104 + Math.sin(this.pt * 2) * 3;
     if (n !== this.cyc) {
       this.cyc = n;
       for (const k of this.candles) { k.ty = this.fy; k.gone = true; }
-      const slots = [3, 10, 17, 24, 31, 36].map((s) => s + ((n * 7 + s) % 3));
+      const slots = [1, 3, 5, 8, 10, 12].map((s) => s + ((n * 7 + s) % 2));   // every other slot is picked, so candles stay ≥ 4 tiles apart
       const pick = [slots[n % 6], slots[(n + 2) % 6], slots[(n + 4) % 6]];
       pick.forEach((s, i) => this.candles.push(this.addBox({ t: 'mcandle', x: this.x0 + s * TS, y: this.fy, ty: this.fy - (28 + ((n + i) % 3) * 10), w: 2 * TS, h: 0, open: false })));
       const on = this.candles[this.candles.length - 1 - (n % 3)];
@@ -225,7 +225,8 @@ export class MarketBoss {
 
   // phase 4: every fan you reach lifts one green candle; climb and stomp his screen
   spawnFans() {
-    this.fans = [4, 11, 19, 27, 34].map((s, i) => ({ x: this.x0 + s * TS, y: this.pitY - 16, sprite: FANS[i], joined: false, hop: 0 }));
+    this.fans = [0, 3, 6, 9, 12].map(   // in the gaps between the steps (tiles 1, 4, 7, 10, 13)
+      (s, i) => ({ x: this.x0 + s * TS, y: this.pitY - 16, sprite: FANS[i], joined: false, hop: 0 }));
     this.steps = [];
   }
   phase4(dt) {
@@ -235,14 +236,14 @@ export class MarketBoss {
       f.hop = Math.max(0, f.hop - dt);
       if (!f.joined && this.overlapsP(f.x, f.y, 12, 16)) {
         f.joined = true; f.hop = 0.5; const i = this.steps.length;
-        const st = { t: 'mcandle', x: this.x0 + (6 + i * 5) * TS, y: this.pitY, ty: this.pitY - 22 * (i + 1), w: 2 * TS, h: 0, open: false };
+        const st = { t: 'mcandle', x: this.x0 + (1 + i * 3) * TS, y: this.pitY, ty: this.pitY - 22 * (i + 1), w: 2 * TS, h: 0, open: false };
         this.steps.push(this.addBox(st)); sfx.pump && sfx.pump();
         w.float(f.x - 24, f.y - 14, "WE'RE STILL HERE", '#9cff9c');
         if (this.steps.length === this.fans.length) { this.speak(LINES.p4, 2.6); this.st = 'open'; }
       }
     }
     const top = this.steps[this.fans.length - 1];
-    const tx = top ? top.x + top.w + 6 : (this.x0 + this.x1) / 2, ty = top ? top.ty - 34 : 104;
+    const tx = top ? top.x - 40 : (this.x0 + this.x1) / 2 - 17, ty = top ? top.ty - 40 : 104;   // hovers up-left of the top step: one jump from it lands on him
     this.bx += (tx - this.bx) * Math.min(1, dt * 2); this.by += (ty + Math.sin(this.pt * 3) * 3 - this.by) * Math.min(1, dt * 2);
     if (this.st === 'open' && this.hitCd <= 0 && this.stomps(this.bx, this.by, 34, 30)) {
       p.vy = -STOMP; this.hitCd = 0.5; this.hit(1, 'BUY!');
@@ -325,9 +326,10 @@ export class MarketBoss {
     const pips = '◆'.repeat(Math.ceil(this.hp)) + '◇'.repeat(12 - Math.ceil(this.hp));
     g.font = `800 ${Math.round(5 * scale)}px system-ui, sans-serif`; g.textBaseline = 'top'; g.textAlign = 'center'; g.lineWidth = scale;
     const label = `THE MARKET · ${PHASES[this.phase]}`;
-    g.strokeStyle = '#14101a'; g.strokeText(label, VV.x + VV.w / 2, VV.y + 6 * scale); g.fillStyle = '#b8ffcc'; g.fillText(label, VV.x + VV.w / 2, VV.y + 6 * scale);
+    const ly = VV.y + VV.h - 17 * scale;   // at the bottom: toasts use the top
+    g.strokeStyle = '#14101a'; g.strokeText(label, VV.x + VV.w / 2, ly); g.fillStyle = '#b8ffcc'; g.fillText(label, VV.x + VV.w / 2, ly);
     g.font = `800 ${Math.round(4.4 * scale)}px system-ui, sans-serif`;
-    g.strokeText(pips, VV.x + VV.w / 2, VV.y + 13 * scale); g.fillStyle = '#ff7a88'; g.fillText(pips, VV.x + VV.w / 2, VV.y + 13 * scale);
+    g.strokeText(pips, VV.x + VV.w / 2, ly + 7 * scale); g.fillStyle = '#ff7a88'; g.fillText(pips, VV.x + VV.w / 2, ly + 7 * scale);
     if (this.say) {
       g.font = `800 ${Math.round(4.6 * scale)}px system-ui, sans-serif`;
       const x = Math.max(VV.x + 70 * scale, Math.min(VV.x + VV.w - 70 * scale, sx(this.phase === 1 ? this.shadowX : this.bx + 17))), y = sy((this.phase === 1 ? 108 : this.by + 34));

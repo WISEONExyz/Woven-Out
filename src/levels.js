@@ -96,7 +96,7 @@ function L4() {
   return b;
 }
 function L5() {
-  const b = new Builder(250);
+  const b = new Builder(226);
   b.ground(0, 40).put(2, 13, 'S').put(1, 13, 'V').block(0, 9, 1, 9).put(0, 13, 'Y').put(4, 13, '!').coins(6, 13, 8).plat(14, 11, 6).coins(14, 10, 6).put(24, 13, 'F').coins(26, 13, 6).put(32, 10, 'E').put(38, 13, 'G');
   b.ground(41, 60).put(42, 13, '!').put(48, 13, 'F').coins(50, 13, 5);
   b.ground(64, 125).put(66, 13, '!').put(72, 13, 'T').coins(74, 13, 2).put(76, 12, 'f').put(77, 12, 'f').coins(78, 13, 2);
@@ -105,10 +105,10 @@ function L5() {
   b.put(114, 13, 'C').put(118, 13, 'G');
   b.ground(126, 189).put(128, 13, '!').coins(131, 13, 8).plat(140, 11, 4).coins(140, 10, 4).plat(146, 9, 4).coins(146, 8, 4).put(152, 6, 'O').put(152, 3, 'Y');
   b.block(156, 14, 161, 16, ' ').plat(157, 12, 2, 'K').plat(160, 11, 1, 'k').put(152, 13, 'F').put(163, 10, 'E').put(168, 13, 'G').put(176, 13, 'N').put(180, 13, 'W');
-  // THE MARKET (final boss): a 40-tile arena. Its floor is 'm' (sinkable boxes in the game, solid ground for the reach test)
+  // THE MARKET (final boss): a 15-tile arena (240 px: the narrowest view on any device, so the whole fight is always in frame). Its floor is 'm' (sinkable boxes in the game, solid ground for the reach test)
   // two tiles above the street, with a pit and a real floor (row 16) under it so phases 3-4 can't kill you by falling.
-  b.plat(191, 12, 40, 'm').block(190, 16, 231, 16).put(193, 11, 'A');
-  b.ground(232, 249).put(240, 13, 'D');
+  b.plat(191, 12, 15, 'm').block(190, 16, 206, 16).put(193, 11, 'A');
+  b.ground(207, 225).put(216, 13, 'D');
   return b;
 }
 function L6() {

@@ -1039,7 +1039,10 @@ export class World {
       if (Math.abs(tx - this.cam.x) > vw) this.cam.x = tx;
     }
     let ty = Math.max(0, Math.min(this.pxH - vh, p.y + PH / 2 - vh * 0.56));
-    if (this.mboss && this.mboss.active && !this.mboss.beaten) ty = this.pxH - vh;   // THE MARKET: the whole arena stays in frame
+    if (this.mboss && this.mboss.active && !this.mboss.beaten) {   // THE MARKET: the whole arena (walls included) stays in frame
+      const m = this.mboss; ty = this.pxH - vh;
+      this.cam.x += ((m.x0 + m.x1) / 2 - vw / 2 - this.cam.x) * 0.12;
+    }
     this.cam.y += (ty - this.cam.y) * (this.demo ? 1 : 0.1);
     if (this.demo) this.cam.y = this.pxH - vh;
     let cx = Math.round(this.cam.x), cy = Math.round(this.cam.y);

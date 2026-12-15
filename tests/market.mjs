@@ -37,7 +37,7 @@ for (let k = 0; k < 4 && (await ev(() => window.__trenches.world.mboss.phase)) =
 check(await MB(() => window.__trenches.world.mboss.phase === 2 && window.__trenches.world.mboss.hp === 6), 'dashing through the shadow wins phase 2 without possessing anyone (6 pips left)');
 
 // ---- phase 3: the floor drops; HOLD R rewinds it (free) and his sell order hits him ----
-await ev(() => { const w = window.__trenches.world; w.coins = 0; w.p.x = 205 * 16; w.p.y = w.mboss.fy - 15; w.p.vy = 0; });
+await ev(() => { const w = window.__trenches.world; w.coins = 0; w.p.x = 199 * 16; w.p.y = w.mboss.fy - 15; w.p.vy = 0; });
 check(await until(() => window.__trenches.world.mboss.st === 'drop', 6000), 'phase 3: he pulls the rug');
 check(await until(() => { const w = window.__trenches.world; return w.p.y + 15 > w.mboss.fy + 20; }, 3000), 'the floor drops and you fall');
 await wait(700); await shot('market-3-prompt');
