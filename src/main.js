@@ -455,7 +455,7 @@ function leaveCourt(won) {
   if (won) { c.wins++; c.winStreak++; c.lossStreak = 0; } else { c.losses++; c.lossStreak++; c.winStreak = 0; }
   persist(); og.track?.('court_result', { won: won ? 1 : 0 });
   court = null; musicMode('level'); mediaMusic(cur().theme.key);
-  if (won) { world.gulagWin(); setState('play'); ui.toast('Name recovered. Back in with 1 vibe.'); }
+  if (won) { world.gulagWin(); ui.music(world.arenaMusic()); setState('play'); ui.toast('Name recovered. Back in with 1 vibe.'); }
   else { const keepDaily = dailyRun; startLevel(levelIdx, { nerf: true, skipStory: true }); dailyRun = keepDaily; ui.toast('The fake kept your name. Start the year over: no dash, no possession until you finish it.'); }
 }
 function advanceStory() {

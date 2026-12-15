@@ -421,6 +421,7 @@ export class World {
   lockArena(trigX) {
     this.cp = { x: trigX + 6, y: 14 * TS - PH };
     this.recN = 0;
+    this.lastSafe = null;   // a court win must not put you back outside the locked walls (THE MARKET's floor never counts as safe ground)
     for (const f of this.ents) if (f.t === 'flag') f.on = false;
   }
 
@@ -958,6 +959,14 @@ export class World {
     this.burst(p.x + PW / 2, Math.min(p.y, this.pxH - 10), 24, '#f7931a', 120, 0.7, 200);
   }
   // won THE COURT: back where you fell (last safe ground), 1 vibe, a moment of safety
+  // the music the world should be playing right now (after THE COURT, a boss or the finale is still on)
+  arenaMusic() {
+    const M = this.mboss, B = this.boss, E = this.escort;
+    if (M && M.active && !M.beaten) return 'market';
+    if (B && B.active && !B.beaten) return 'boss';
+    if (E && E.active && !E.done) return 'finale';
+    return 'level';
+  }
   gulagWin() {
     const p = this.p, s = this.lastSafe || this.cp;
     this.inGulag = false; p.possess = null;

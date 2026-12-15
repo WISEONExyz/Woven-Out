@@ -55,4 +55,17 @@ await page.keyboard.press('ShiftLeft'); await wait(100);
 check(await ev(() => window.__trenches.world.p.dashT <= 0 && !window.__trenches.world.flags.has('dash')), 'dash does nothing for the rest of that year');
 await shot('97-no-dash');
 check(await ev(() => window.__trenches.save.court.losses === 1 && window.__trenches.save.court.wins === 1), 'results are saved (the fake adapts to your streak)');
+// winning THE COURT during THE MARKET puts you back inside the locked arena, not outside its wall
+await play(4);
+await ev(() => { const w = window.__trenches.world; w.freeze = 0; w.p.x = 186 * 16; w.p.y = 13 * 16 - 15; });   // safe ground before the arena
+await wait(400);
+await ev(() => { const w = window.__trenches.world; w.p.x = 196 * 16; w.p.y = 12 * 16 - 15; });
+await until(() => window.__trenches.world.mboss.active, 3000); await wait(800);
+await ev(() => { const w = window.__trenches.world; w.p.vibes = 1; w.p.hurt = 0; w.hurt('test'); });
+await until(() => window.__trenches.state === 'gulag', 4000); await until(() => window.__trenches.court.phase === 'play', 5000);
+await ev(() => { const c = window.__trenches.court; c.score = [2, 0]; c.basket(c.me); });
+await until(() => window.__trenches.state === 'play', 6000); await wait(1200);
+check(await ev(() => { const w = window.__trenches.world, m = w.mboss, x = w.p.x; return m.active && !m.beaten && x > m.x0 && x < m.x1 && w.walls.every((b) => !b.open); }), 'a court win during THE MARKET puts you back inside the locked arena, fight still on');
+check(await ev(() => window.__trenches.media.want === 'market'), 'THE MARKET\'s music comes back after the court');
+check(await ev(() => window.__trenches.world.arenaMusic() === 'market'), 'the world knows the market fight is still on');
 await finish();
