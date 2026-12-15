@@ -1,3 +1,4 @@
+const NODASH = !!process.env.NODASH || process.argv.includes('--nodash');
 // Static completability check: simulates the real jump physics from every surface and
 // confirms a path exists from S to the drop stall D in every level. Enemies ignored; rugs,
 // balloons, movers and pumps count as platforms at their resting spot (pumps also at their peak).
@@ -12,7 +13,7 @@ for (const L of [...LEVELS, SECRET]) {   // 2027's hidden planks (h) count: the 
   const at = (x, y) => (x < 0 || x >= W || y < 0 || y >= H ? ' ' : L.rows[y][x]);
   // scammer-only doors (V) are 4 tiles tall: solid for a normal WiseOne
   const vdoor = new Set(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === 'V') for (let k = 0; k < 4; k++) vdoor.add(`${x},${y - k}`);
-  const solid = (tx, ty) => tx < 0 || tx >= W ? 1 : (at(tx, ty) === '#' || at(tx, ty) === 'X' || vdoor.has(`${tx},${ty}`)) ? 1 : 0;
+  const solid = (tx, ty) => tx < 0 || tx >= W ? 1 : (at(tx, ty) === '#' || at(tx, ty) === 'X' || at(tx, ty) === 'm' || vdoor.has(`${tx},${ty}`)) ? 1 : 0;
   const seenPts = [];
   const plats = [];   // one-way surfaces {x0,x1,y}
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -93,14 +94,14 @@ for (const L of [...LEVELS, SECRET]) {   // 2027's hidden planks (h) count: the 
       if (r) queue.push([r.x, r.y]);
     }
     // jumps with one dash (horizontal at the apex, or diagonal-up early)
-    if (!process.env.NODASH) for (const dir of [-1, 1]) for (const dash of [{ at: 0.28, dx: dir, dy: 0 }, { at: 0.18, dx: dir * 0.7071, dy: -0.7071 }, { at: 0.05, dx: 0, dy: -1 }]) {
+    if (!NODASH) for (const dir of [-1, 1]) for (const dash of [{ at: 0.28, dx: dir, dy: 0 }, { at: 0.18, dx: dir * 0.7071, dy: -0.7071 }, { at: 0.05, dx: 0, dy: -1 }]) {
       const r = sim(x, y, dir, dir * RUN, Infinity, dir, dash);
       if (r) queue.push([r.x, r.y]);
     }
   }
   const ok = reached;
   if (!ok) failed++;
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${L.year} ${L.title}: ${ok ? `start → drop stall reachable${process.env.NODASH ? ' without dashing' : ''}` : `stuck near tile x=${Math.round(furthest / TS)} (stall at ${Math.round(dx0 / TS)})`}  [${seen.size} positions explored]`);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${L.year} ${L.title}: ${ok ? `start → drop stall reachable${NODASH ? ' without dashing' : ''}` : `stuck near tile x=${Math.round(furthest / TS)} (stall at ${Math.round(dx0 / TS)})`}  [${seen.size} positions explored]`);
   // every lost NFT must be collectable (or be documented as needing wall jumps / possession)
   const nfts = [];
   for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (at(x, y) === 'Y') nfts.push([x, y]);

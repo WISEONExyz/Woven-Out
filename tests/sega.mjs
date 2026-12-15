@@ -7,7 +7,7 @@ const { page, ev, wait, until, check, finish, shot } = await start({ save: { unl
 check(await ev(() => getComputedStyle(document.getElementById('pressStart')).display !== 'none'), 'PRESS START shows on the title');
 await page.mouse.click(5, 5);
 check(await ev(() => document.getElementById('boot').classList.contains('on')), 'first press shows the WISE-ONE boot logo');
-check(await ev(() => document.getElementById('pressStart').style.display === 'none'), 'PRESS START hides after the first press');
+check(await ev(() => document.getElementById('pressStart').style.visibility === 'hidden'), 'PRESS START hides after the first press (keeping its space, so the menu never moves under a press)');
 check(await ev(() => getComputedStyle(document.getElementById('boot')).pointerEvents === 'none'), 'boot logo never blocks clicks');
 await wait(1900);
 
@@ -82,6 +82,17 @@ const hs = await ev(() => ({ on: window.__trenches.initialsOn, t: window.__trenc
 check(!hs.on && hs.t?.[0]?.n === 'XIS' && hs.t[0].s === exp, `initials saved: ${hs.t?.[0]?.n} ${hs.t?.[0]?.s}`);
 check(hs.best === exp && hs.txt.includes('XIS'), 'high-score table shows the entry');
 check((await ev(() => window.__trenches.state)) === 'drop', 'Enter on the last letter confirms, it does not skip the stall');
+
+// Leaving the stall mid-tally still saves the high score, and no initials prompt follows you into the next level
+await ev(() => window.__trenches.startLevel(0)); await until(() => ['story', 'play'].includes(window.__trenches.state), 4000);
+await ev(() => { window.__trenches.advanceStory(); window.__trenches.advanceStory(); window.__trenches.advanceStory(); });
+await until(() => window.__trenches.state === 'play', 4000);
+await ev(() => { const w = window.__trenches.world; w.score = 99000; w.coins = 3; w.hits = 0; w.time = 5; w.ui.levelDone(w); });
+await until(() => window.__trenches.state === 'drop', 4000);
+await ev(() => window.__trenches.startLevel(0));   // straight on, before the count-up finishes
+await wait(2500);
+const left = await ev(() => ({ on: window.__trenches.initialsOn, top: window.__trenches.save.hiscores[1]?.[0], state: window.__trenches.state }));
+check(!left.on && left.top?.s > 99000 && left.top.n === 'XIS', `leaving mid-tally saves the score under your initials (${left.top?.n} ${left.top?.s}) and leaves no prompt open`);
 
 // CRT scanlines setting
 check(await ev(() => document.body.classList.contains('crt')), 'CRT scanlines on by default');

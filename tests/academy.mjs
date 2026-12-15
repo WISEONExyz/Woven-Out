@@ -15,10 +15,10 @@ const walkPast = async (tx, ms = 4000) => { await setTx(tx); await page.keyboard
 const setTx = (tx) => ev((tx) => { window.__tx = tx; }, tx);
 const floor = 13 * TS + 1;
 
-// ---- first play goes straight into the Academy ----
-await page.click('#btnPlay');
+// ---- the Academy has its own button on the title (Play starts the story, see judge.mjs) ----
+await page.click('#btnAcademy');
 await until(() => window.__trenches.state === 'story');
-check(await ev(() => window.__trenches.world.L.tutorial === true), 'first Play opens Trenches Academy');
+check(await ev(() => window.__trenches.world.L.tutorial === true), 'the Academy button opens Trenches Academy');
 check(await page.isVisible('#btnSkipTut'), 'the Academy story card offers "Skip training"');
 await skipStory();
 await until(() => window.__trenches.state === 'play');

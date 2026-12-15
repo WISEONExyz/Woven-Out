@@ -155,6 +155,18 @@
   @container (max-width: 560px) { .wrow { grid-template-columns: 1fr 1fr 1fr; } .wyr { grid-column: 1 / -1; text-align: left; } .nft { font-size: 11px; } }
   #titleToast { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); background: var(--lav); color: var(--navy); font-weight: 800; padding: 10px 16px; border-radius: 10px; opacity: 0; pointer-events: none; }
   #titleToast.show { animation: tt 3.2s ease forwards; }
+  /* attract mode: the title idles → the menu fades and the years play behind one-line captions */
+  #attract { display: none; position: absolute; left: 50%; bottom: 9cqh; transform: translateX(-50%); width: min(560px, 90cqw); text-align: center; pointer-events: none; }
+  #attract span { display: block; font-size: clamp(11px, 2.4cqw, 14px); font-weight: 800; letter-spacing: .2em; color: var(--sand); text-shadow: 0 2px 0 var(--deep); text-transform: uppercase; }
+  #attract b { display: block; margin: 8px 0 10px; padding: 10px 16px; background: var(--lav); color: var(--navy); border: 3px solid var(--navy); box-shadow: 0 5px 0 var(--deep); border-radius: 6px; font-size: clamp(13px, 3cqw, 18px); line-height: 1.3; animation: pop .45s ease-out; }
+  #attract small { font-size: 12px; font-weight: 800; color: var(--lav); opacity: .85; letter-spacing: .12em; animation: blink 1.1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  body.attract #attract { display: block; }
+  body.attract.shell-tall #title, body.attract.shell-short #title { box-shadow: none; background: none; }   /* phones: no dimming, the handheld shows through */
+  body.attract.shell-tall #attract { bottom: auto; top: 19cqh; }   /* portrait: caption sits inside the screen window */
+  body.attract #title > :not(#attract):not(.logo) { opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
+  body.attract #title .logo { position: absolute; top: 5cqh; left: 50%; transform: translateX(-50%) scale(.6); transform-origin: top center; margin: 0; transition: transform .6s; }
+  body.attract #title { background: linear-gradient(180deg, rgba(19,11,32,.35), rgba(19,11,32,0) 40%, rgba(19,11,32,.45)); }
   @keyframes tt { 0% { opacity: 0; transform: translate(-50%, 10px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
   /* generated art (fal), only when present */
   #title::before, #story::before { content: ''; position: absolute; inset: 0; background: var(--art, none) center / cover no-repeat; image-rendering: pixelated; z-index: -1; }
@@ -220,6 +232,10 @@
   #pills .pill.press { filter: brightness(1.15); box-shadow: 0 0 16px var(--glow); }
   #touch .round.press, #pills .pill:hover { outline: none; }
   body.shell-short #badge, body.shell-short #grille, body.shell-short #led { display: none; }
+  /* landscape phones: the title menu in two columns (Play across both), no tagline, short Academy label, so all six fit */
+  body.shell-short #title .tagline, body.shell-short #btnAcademy .sub { display: none; }
+  body.shell-short #title .col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(420px, 90cqw); }
+  body.shell-short #title #btnPlay { grid-column: 1 / -1; }
   body.shell-short .lcd { grid-template-columns: repeat(4, auto); gap: 6px; padding: 3px 6px; border-radius: 10px; }
   body.shell-short .lcd .cell { flex-direction: row; gap: 6px; padding: 0 8px; border-radius: 8px; }
   body.shell-short .lcd b { font-size: 15px; } body.shell-short .lcd small { font-size: 9px; }
@@ -285,6 +301,7 @@
   <div id="pressStart">PRESS START</div>
   <div class="col">
     <button id="btnPlay">Play</button>
+    <button id="btnAcademy" class="ghost">Academy · learn every move</button>
     <button id="btnChapters" class="ghost">Chapters</button>
     <button id="btnWallet" class="ghost">Gallery</button>
     <button class="ghost" data-open="controls">Controls</button>
@@ -293,6 +310,7 @@
   <div id="titleStats"></div>
   <div id="mediaCredits"></div>
   <div class="credit">A game by AOWISEONE, based on his true story</div>
+  <div id="attract"><span id="attractYr"></span><b id="attractCap"></b><small>PRESS ANY BUTTON</small></div>
 </div>
 
 <div id="chapters" class="screen center">

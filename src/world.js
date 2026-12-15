@@ -3,6 +3,7 @@ import { img as mediaImg } from './media.js';
 import { S, drawGroundTile, drawPlank, drawRug, drawCandles, makeBackground, makeSkyline, makeHills, hash } from './sprites.js';
 import { H, ZONES } from './levels.js';
 import { sfx } from './audio.js';
+import { MarketBoss } from './marketboss.js';
 
 export const TS = 16;
 const STEP = 1 / 240;
@@ -80,7 +81,7 @@ export class World {
         case 'T': this.ents.push({ t: 'tg', x: px + 2, y: py, w: 12, h: 16, cd: 1.5, alive: true }); break;
         case 'N': this.ents.push({ t: 'npc', x: px + 2, y: py, w: 12, h: 16, d: level.npcs[ni++], line: 0, lt: 0, gifted: false }); break;
         case '!': { const raw = level.signs[si++]; this.ents.push({ t: 'sign', x: px + 2, y: py + 5, w: 12, h: 11, text: opts.touch ? touchText(raw) : raw, raw }); break; }
-        case 'D': this.ents.push({ t: 'stall', x: px - 8, y: py + TS - 20, w: 32, h: 20, hidden: !!(level.boss || level.escort) }); break;
+        case 'D': this.ents.push({ t: 'stall', x: px - 8, y: py + TS - 20, w: 32, h: 20, hidden: !!(level.boss || level.escort || level.marketBoss) }); break;
         case 'Z': this.ents.push({ t: 'real', x: px + 3, y: py + 3, w: 10, h: 10 }); break;
         case 'W': this.ents.push({ t: 'vault', x: px - 4, y: py - 12, w: 24, h: 28, open: false, denyT: 0, anim: 0 }); break;
         case 'J': this.ents.push({ t: 'msg', x: px + 1, y: py + 2, w: 14, h: 12, m: (level.msgs || [])[mi++] || { fake: '?', truth: '?' }, revealed: false }); break;
@@ -96,8 +97,11 @@ export class World {
         case 'Y': this.ents.push({ t: 'nft', x: px + 2, y: py + 2, w: 12, h: 12, idx: this.nftN = (this.nftN ?? -1) + 1 }); break;
         case 'G': { const g = { t: 'gate', x: px + 2, y: py - 3 * TS, w: 12, h: 4 * TS, fee: level.gates[gi++] * (opts.twist === 'gas' ? 2 : 1), open: false, wait: 0, msgT: 0 }; this.ents.push(g); this.boxes.push(g); break; }
         case 'B': this.boss = { trig: px, active: false, beaten: false, hp: 3, x: px + 18 * TS, y: 40, t: 0, cd: 1.2, mic: null, micI: 0, flash: 0 }; break;
+        case 'A': this._mtrig = px; break;                                  // THE MARKET trigger
+        case 'm': (this._mx ||= new Set()).add(x); break;                    // THE MARKET floor (boxes, not tiles)
       }
     }
+    if (this._mtrig !== undefined && this._mx) this.mboss = new MarketBoss(this, this._mtrig, [...this._mx]);
     this.cp = { ...this.spawn };
     this.maxVibes = this.bear || this.twist === 'onehp' ? 1 : 3;
     this.fast = this.bear || this.twist === 'fast';
@@ -204,7 +208,9 @@ export class World {
     this.unlearned = !!(this.L.unlearnAt && p.x > this.L.unlearnAt);
     if (input.revert && this.unlearned && !this._finalMsg) { this._finalMsg = 1; sfx.scam(); this.float(p.x - 30, p.y - 14, 'WHAT IS DONE IS DONE', '#ff7a88'); this.ui.toast('No more rewinds. In 2026 you live with your moves.'); }
     if (!input.revert) this._finalMsg = 0;
-    const canRevert = input.revert && this.recN > 2 && !this.done && !this.unlearned;
+    if (input.revert && this.noRevert && !this._noRevMsg) { this._noRevMsg = 1; sfx.scam(); this.float(p.x - 40, p.y - 14, this.noRevert, '#ff7a88'); }
+    if (!input.revert) this._noRevMsg = 0;
+    const canRevert = input.revert && this.recN > 2 && !this.done && !this.unlearned && !this.noRevert;
     if (canRevert && !this.reverting && this.coins <= 0 && !this.freeRevert) {
       if (!this._gasMsg) { this._gasMsg = 1; this.ui.toast('Rewinding costs coins: collect some first'); }
     } else if (canRevert) {
@@ -219,6 +225,7 @@ export class World {
       if (this.revertCost >= 0.3) { this.revertCost -= 0.3; if (!this.freeRevert) this.coins = Math.max(0, this.coins - (this.bear ? 2 : 1)); }
       if (this.coins <= 0 && !this.freeRevert) this.reverting = false;
       if (Math.random() < 0.5) this.parts.push({ x: p.x + Math.random() * PW, y: p.y + Math.random() * PH, vx: 0, vy: -20, life: 0.4, max: 0.4, color: '#7fd0ff', grav: 0, size: 1 });
+      if (this.mboss) this.mboss.update(dt);          // THE MARKET's phase 3 reacts to the rewind
       this.frame(dt);
       return;
     }
@@ -291,7 +298,7 @@ export class World {
         p.vy = -JUMP; p.buf = 0; p.coyote = 0; p.onGround = false; p.ride = null; p.sq = 1.35; p.jumpY = p.y;
         this.flags.add('jump');
         sfx.jump(); this.burst(p.x + PW / 2, p.y + PH, 5, '#ffffff', 40, 0.3, 50);
-      } else if (p.wallCoyote > 0) {
+      } else if (p.wallCoyote > 0 && !(this.L.lessons && !this.flags.has('high') && p.airJump > 0)) {   // Academy: the DOUBLE JUMP lesson's wall must not turn its double jump into a wall jump
         const w = p.lastWall;
         p.vy = -JUMP * 0.92; p.vx = -w * WALLJUMP_X; p.lock = WALL_LOCK; p.face = -w; p.buf = 0; p.wallCoyote = 0; p.sq = 1.3;
         sfx.walljump(); this.flags.add('walljump'); this.habit.wall++; this.burst(p.x + (w > 0 ? PW : 0), p.y + PH - 4, 6, '#ffffff', 50, 0.3, 50);
@@ -351,6 +358,7 @@ export class World {
     if (p.hurt > 0) p.hurt -= dt;
     this.updEnts(dt);
     if (this.boss) this.updBoss(dt);
+    if (this.mboss) this.mboss.update(dt);
     this.updImp(dt);
     if (this.escort) this.updEscort(dt);
     this.scanCd = Math.max(0, this.scanCd - dt);
@@ -500,6 +508,7 @@ export class World {
   poundLand() {
     const p = this.p;
     p.pound = 0; this.shake = 0.3; this.hitstop = 0.04; sfx.pound(); this.flags.add('pound');
+    if (this.mboss) this.mboss.pound();
     this.rings.push({ x: p.x + PW / 2, y: p.y + PH, r: 4, life: 0.35 });
     this.burst(p.x + PW / 2, p.y + PH, 14, '#ffffff', 120, 0.35, 300);
     for (const e of this.ents) {
@@ -1029,7 +1038,8 @@ export class World {
       this.cam.x += (tx - this.cam.x) * 0.12;
       if (Math.abs(tx - this.cam.x) > vw) this.cam.x = tx;
     }
-    const ty = Math.max(0, Math.min(this.pxH - vh, p.y + PH / 2 - vh * 0.56));
+    let ty = Math.max(0, Math.min(this.pxH - vh, p.y + PH / 2 - vh * 0.56));
+    if (this.mboss && this.mboss.active && !this.mboss.beaten) ty = this.pxH - vh;   // THE MARKET: the whole arena stays in frame
     this.cam.y += (ty - this.cam.y) * (this.demo ? 1 : 0.1);
     if (this.demo) this.cam.y = this.pxH - vh;
     let cx = Math.round(this.cam.x), cy = Math.round(this.cam.y);
@@ -1207,6 +1217,7 @@ export class World {
       g.beginPath(); g.arc(bx + 16, by + 13, r, 0, 7); g.stroke();
       if (B.mic) { g.drawImage(S.mic, Math.round(B.mic.x - cx) - 1, Math.round(B.mic.y - cy) - 1 + Math.round(Math.sin(t * 6))); }
     }
+    if (this.mboss) this.mboss.draw(g, cx, cy, t);
     if (this.walls && !this.walls[0].open) for (const w of this.walls) { g.fillStyle = 'rgba(176,92,255,0.55)'; g.fillRect(Math.round(w.x - cx), 0, w.w, vh); }
     // copy-trade ghost of your best run
     if (this.ghost) {
@@ -1478,6 +1489,7 @@ export class World {
     };
     if (this.reverting) big('⟲ REWINDING', '#9fd8ff', VV.y + VV.h * 0.3);
     else if (this.p.dead > 0 && this.recN > 2 && this.coins > 0 && !this.unlearned) big(this.ui.touch ? 'HOLD ⟲ TO REWIND' : 'HOLD R TO REWIND', '#ffd34a', VV.y + VV.h * 0.4);
+    if (this.mboss) this.mboss.text(g, scale, sx, sy, VV, big, this.ui.touch);
     if (this.boss && this.boss.active && !this.boss.beaten) {
       g.font = `800 ${Math.round(5 * scale)}px system-ui, sans-serif`; g.textBaseline = 'top'; g.textAlign = 'center';
       g.lineWidth = scale; g.strokeStyle = '#14101a'; const bl = `THE SPACE  ·  ${'◆'.repeat(this.boss.hp)}`, V2 = this.view || { x: 0, y: 0, w: g.canvas.width, h: g.canvas.height }, B2 = this.boss, by = sy(B2.y + 29), bx = Math.max(V2.x + 60 * scale / 2, Math.min(V2.x + V2.w - 60 * scale / 2, sx(B2.x + 15))); g.strokeText(bl, bx, by); g.fillStyle = '#e0c0ff'; g.fillText(bl, bx, by); // label rides just under the orb

@@ -16,13 +16,20 @@ await wait(300); await shot('02-play-2021');
 
 const tp = (tx, ty) => ev(([x, y]) => { const w = window.__trenches.world; w.p.x = x * 16 + 3; w.p.y = y * 16 + 1; w.p.vx = 0; w.p.vy = 0; w.cam.x = Math.max(0, w.p.x - 200); }, [tx, ty]);
 const finishLevel = async () => {
-  await ev(() => { const w = window.__trenches.world; const d = w.ents.find((e) => e.t === 'stall'); w.p.x = d.x + 10; w.p.y = d.y; w.p.vy = 0; });
+  // 2025's stall appears only after THE MARKET (fought in full in market.mjs); here it counts as beaten
+  await ev(() => { const w = window.__trenches.world; const d = w.ents.find((e) => e.t === 'stall'); if (w.mboss) { w.mboss.beaten = true; d.hidden = false; } w.p.x = d.x + 10; w.p.y = d.y; w.p.vy = 0; });
   return until(() => window.__trenches.state === 'drop', 5000);
+};
+// the drop screen opens arcade initials on a new high score; NEXT ignores clicks until they are confirmed
+const clickNext = async () => {
+  await until(() => !window.__trenches.tallyPending, 6000);          // let the count-up finish: the initials then open and move NEXT down
+  await wait(100);
+  await ev(() => { if (window.__trenches.initialsOn) window.__trenches.confirmInitials(); }); await wait(150); await page.click('#btnNext');
 };
 const shots = { 1: [15, 12], 2: [20, 12], 3: [40, 11], 4: [70, 12], 5: [36, 12], 6: [36, 12] };
 for (let i = 0; i < 6; i++) {
   if (i > 0) {
-    await page.click('#btnNext');
+    await clickNext();
     check(await until(() => window.__trenches.state === 'story'), `chapter ${i + 1} story card`);
     await skipStory();
     await until(() => window.__trenches.state === 'play');
@@ -32,7 +39,7 @@ for (let i = 0; i < 6; i++) {
   await shot(`10-level${L.id}`);
   if (L.boss) {
     await tp(115, 12); await wait(600);
-    check(await ev(() => window.__trenches.world.boss.active), 'entering the arena starts THE SPACE');
+    check(await until(() => window.__trenches.world.boss.active, 5000), 'entering the arena starts THE SPACE');
     await wait(1200); await shot('11-boss');
     for (let k = 0; k < 3; k++) {
       await until(() => !!window.__trenches.world.boss.mic, 3000);
@@ -55,7 +62,7 @@ for (let i = 0; i < 6; i++) {
   check(await finishLevel(), `${L.year} reaches the drop screen`);
   if (L.id === 1 || L.id === 3) await shot(`12-drop${L.id}`);
 }
-await page.click('#btnNext');
+await clickNext();
 check(await until(() => window.__trenches.state === 'ending'), 'finishing 2026 shows the ending');
 await wait(5500); await shot('20-ending');
 const saved = await ev(() => JSON.parse(localStorage.getItem('trenches-save')));

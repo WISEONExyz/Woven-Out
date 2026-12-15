@@ -1,0 +1,340 @@
+// THE MARKET: the final boss of 2025 (DESIGN.md piece 2). A face made of candles that shapeshifts through four phases:
+//   1 THE CELEBRITY LAUNCH  stomp the autograph mics on the green candles; dodge the red crash; pound the merch crates
+//   2 INTO THIN AIR         the boss vanishes: hit its shadow with the fee dealer's bubbles (or dash through it)
+//   3 THE LIVESTREAM SELL-OFF  he pulls the rug: the floor drops. HOLD R. REWIND. (free here) His sell order hits him.
+//                              He pulls it again and the rewind fails. You land in the pit.
+//   4 THE COMEBACK CLIMB    the fans he called suckers are in the pit with you. Each one you reach lifts a candle:
+//                              climb the staircase they build and stomp his screen.
+// Archetypes only: no real names, faces or brands. No crypto words in anything the player sees.
+// The arena floor is the level char 'm' (solid for the reachability test); here it becomes boxes that can sink.
+// Under it is a pit with a real tile floor, so phases 3 and 4 can never kill you by falling.
+// Everything draws with fillRect: no canvases, gradients or images are created per frame.
+import { sfx } from './audio.js';
+import { S } from './sprites.js';
+
+const TS = 16, PW = 10, PH = 15, STOMP = 260;
+export const PHASES = ['THE CELEBRITY LAUNCH', 'INTO THIN AIR', 'THE LIVESTREAM SELL-OFF', 'THE COMEBACK CLIMB'];
+const LINES = {
+  p1: ["TRUST ME, FAM. WE'RE GOING TO 30 MILLION.", 'THANKS FOR JOINING MY COMMUNITY.', 'SIGNED MERCH FOR MY REAL FANS!'],
+  p2: ['Poof. Into thin air.', 'You can\'t hit what you can\'t see.'],
+  p3: ["LET'S LAUNCH. LET'S GOOO.", 'SUCKERS!'],
+  hit3: '…wait, what?', again: 'HAHA. AGAIN.', p4: "…wait, it's going UP?",
+};
+const FANS = ['npc_host', 'npc_legend', 'npc_mystic', 'npc_grandma', 'npc_dev'];
+
+export class MarketBoss {
+  constructor(w, trigX, floorXs) {
+    this.w = w; this.trig = trigX;
+    this.active = false; this.beaten = false;
+    this.phase = 0; this.hp = 12; this.pt = 0; this.cyc = -1; this.flash = 0; this.say = null; this.banner = null;
+    this.x0 = Math.min(...floorXs) * TS; this.x1 = (Math.max(...floorXs) + 1) * TS;
+    this.fy = 12 * TS; this.pitY = 16 * TS;
+    this.floor = [];
+    for (let x = this.x0; x < this.x1; x += 5 * TS) {
+      const b = { t: 'mfloor', x, y: this.fy, w: Math.min(5 * TS, this.x1 - x), h: this.pitY - this.fy, open: false, sink: 0 };
+      this.floor.push(b); w.boxes.push(b);
+    }
+    this.candles = []; this.reds = []; this.crates = []; this.mic = null; this.fans = []; this.steps = [];
+    this.bx = (this.x0 + this.x1) / 2; this.by = 104; this.vis = 1;
+    this.shadowX = this.bx; this.hitCd = 0; this.dealerT = 0;
+    this.st = ''; this.stT = 0; this.rewound = 0;
+    this.tele = w.bear ? 0.4 : 0.6;
+    this.p2need = w.bear ? 4 : 3;
+  }
+
+  // ---------- helpers ----------
+  speak(text, t = 2.2) { this.say = { text, t }; }
+  addBox(b) { this.w.boxes.push(b); return b; }
+  dropBox(b) { const i = this.w.boxes.indexOf(b); if (i >= 0) this.w.boxes.splice(i, 1); }
+  onTop(b) { const p = this.w.p; return p.x + PW > b.x && p.x < b.x + b.w && Math.abs(p.y + PH - b.y) < 2.5; }
+  overlapsP(x, y, w, h) { const p = this.w.p; return p.x < x + w && p.x + PW > x && p.y < y + h && p.y + PH > y; }
+  stomps(x, y, w, h) { const p = this.w.p; return this.overlapsP(x, y, w, h) && p.vy > 0 && p.y + PH - y < 12; }
+  hit(n = 1, label = 'HIT') {
+    const w = this.w;
+    this.hp = Math.max(0, this.hp - n); this.flash = 0.45; w.shake = 0.3; w.hitstop = 0.06; sfx.mic();
+    w.float(this.bx - 10, this.by + 30, label, '#9cff9c');
+  }
+  clearPhase() {
+    for (const c of this.candles) this.dropBox(c);
+    for (const c of this.crates) this.dropBox(c);
+    this.candles = []; this.reds = []; this.crates = []; this.mic = null;
+    for (const e of this.w.ents) if (e.t === 'shot' && !e.friendly) e.dead = true;
+  }
+  next() {
+    this.clearPhase(); this.phase++; this.pt = 0; this.cyc = -1; this.st = ''; this.stT = 0;
+    this.banner = { text: `PHASE ${this.phase + 1} · ${PHASES[this.phase]}`, t: 2.4 };
+    this.morph = 1.1; sfx.boss();
+    if (this.phase === 1) this.speak(LINES.p2[0]);
+  }
+
+  // ---------- update (called every physics step, also while rewinding) ----------
+  update(dt) {
+    const w = this.w, p = w.p;
+    if (this.beaten) return;
+    if (!this.active) {
+      if (p.x <= this.trig) return;
+      this.active = true; this.banner = { text: `THE MARKET · PHASE 1 · ${PHASES[0]}`, t: 2.6 };
+      w.walls = [{ x: this.x0 - TS, y: 0, w: TS, h: w.pxH, open: false, wall: true, label: 'LOCKED IN UNTIL THE MARKET CLOSES' }, { x: this.x1, y: 0, w: TS, h: w.pxH, open: false, wall: true }];
+      w.boxes.push(...w.walls);
+      w.lockArena(this.trig); w.cp = { x: this.trig + 6, y: this.fy - PH };
+      w.ui.toast('THE MARKET is open. Stomp the mics on the green candles!');
+      sfx.boss(); w.ui.music('boss');
+      return;
+    }
+    this.pt += dt; this.stT += dt;
+    if (this.flash > 0) this.flash -= dt;
+    if (this.say && (this.say.t -= dt) <= 0) this.say = null;
+    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null;
+    if (this.morph > 0) this.morph -= dt;
+    this.hitCd = Math.max(0, this.hitCd - dt);
+    // floor sink animation (visual only; solidity is b.open)
+    for (const b of this.floor) b.sink += ((b.open ? this.pitY - this.fy : 0) - b.sink) * Math.min(1, dt * 6);
+    // rising / sinking candles
+    for (const c of [...this.candles, ...this.steps]) {
+      const ny = c.y + Math.sign(c.ty - c.y) * Math.min(Math.abs(c.ty - c.y), 110 * dt);
+      if (this.onTop(c) && ny < c.y) p.y -= c.y - ny;            // carry the player up
+      c.h += c.y - ny; c.y = ny;
+    }
+    this.candles = this.candles.filter((c) => { if (c.gone && Math.abs(c.y - c.ty) < 1) { this.dropBox(c); return false; } return true; });
+    if (this.mic && this.mic.on) { this.mic.y = this.mic.on.y - 14; if (this.mic.on.gone) this.mic.on = null; }
+    else if (this.mic) this.mic.y = Math.min(this.fy - 14, this.mic.y + 120 * dt);
+    this.updCrates(dt);
+    if (this.phase === 0) this.phase1(dt);
+    else if (this.phase === 1) this.phase2(dt);
+    else if (this.phase === 2) this.phase3(dt);
+    else this.phase4(dt);
+  }
+
+  // phase 1: green candles pump, an autograph mic rides one; then a telegraphed red crash
+  phase1(dt) {
+    const w = this.w, p = w.p, CYC = 5.4, c = this.pt % CYC, n = Math.floor(this.pt / CYC);
+    this.bx = (this.x0 + this.x1) / 2 + Math.sin(this.pt * 0.6) * 90 - 15; this.by = 104 + Math.sin(this.pt * 2) * 3;
+    if (n !== this.cyc) {
+      this.cyc = n;
+      for (const k of this.candles) { k.ty = this.fy; k.gone = true; }
+      const slots = [3, 10, 17, 24, 31, 36].map((s) => s + ((n * 7 + s) % 3));
+      const pick = [slots[n % 6], slots[(n + 2) % 6], slots[(n + 4) % 6]];
+      pick.forEach((s, i) => this.candles.push(this.addBox({ t: 'mcandle', x: this.x0 + s * TS, y: this.fy, ty: this.fy - (28 + ((n + i) % 3) * 10), w: 2 * TS, h: 0, open: false })));
+      const on = this.candles[this.candles.length - 1 - (n % 3)];
+      this.mic = { x: on.x + 12, y: on.ty - 14, w: 8, h: 14, on };
+      this.speak(LINES.p1[0], 2);
+      this.reds = [];
+    }
+    if (c > 1.6 && c < 1.6 + dt * 1.5 && this.crates.length < 3) { this.throwCrate(); this.speak(LINES.p1[2], 1.6); }
+    const warnAt = 3.0, hitAt = warnAt + this.tele;
+    if (c >= warnAt && !this.reds.length) {
+      this.speak(LINES.p1[1], 1.8);
+      // red crash along the whole floor, except under the green candles
+      let x = this.x0;
+      const safe = this.candles.filter((k) => !k.gone).map((k) => [k.x - 2, k.x + k.w + 2]).sort((a, b) => a[0] - b[0]);
+      for (const [a, b] of safe) { if (a - x > 6) this.reds.push({ x, w: a - x, h: 0 }); x = Math.max(x, b); }
+      if (this.x1 - x > 6) this.reds.push({ x, w: this.x1 - x, h: 0 });
+      sfx.creak();
+    }
+    const live = c >= hitAt && c < hitAt + 0.9;
+    for (const r of this.reds) {
+      r.h = live ? Math.min(22, r.h + 160 * dt) : Math.max(0, r.h - 120 * dt);
+      if (live && r.h > 4 && this.overlapsP(r.x, this.fy - r.h, r.w, r.h)) w.hurt('Red candle!');
+    }
+    if (c >= hitAt + 1.2) this.reds = this.reds.filter((r) => r.h > 0);
+    if (this.mic && this.stomps(this.mic.x, this.mic.y, this.mic.w, this.mic.h)) {
+      p.vy = -STOMP; this.mic = null; this.hit(1, ['"Where is the product?"', '"Show the receipts!"', '"We see you."'][12 - this.hp] || 'HIT');
+      if (this.hp <= 9) this.next();
+    }
+  }
+  throwCrate() {
+    const k = { t: 'mcrate', x: this.bx + 10, y: this.by + 20, w: 14, h: 12, vx: (this.w.p.x - this.bx) * 0.5, vy: -60, open: true, landed: false };
+    this.crates.push(k);
+  }
+  updCrates(dt) {
+    const w = this.w, p = w.p;
+    for (const k of this.crates) {
+      if (!k.landed) {
+        k.vy += 420 * dt; k.x += k.vx * dt; k.y += k.vy * dt;
+        k.x = Math.max(this.x0 + 2, Math.min(this.x1 - k.w - 2, k.x));
+        const floorY = this.floor.some((b) => !b.open) ? this.fy : this.pitY;
+        if (k.y + k.h >= floorY) { k.y = floorY - k.h; k.landed = true; k.open = false; this.addBox(k); }
+        if (this.overlapsP(k.x, k.y, k.w, k.h) && p.hurt <= 0) w.hurt('Signed merch!');
+      }
+      // ground pound nearby or a dash into it smashes it for coins
+      const near = Math.abs(k.x + k.w / 2 - (p.x + PW / 2)) < 30 && Math.abs(k.y + k.h - (p.y + PH)) < 20;
+      if (k.landed && ((this.poundAt && near) || (p.dashT > 0 && this.overlapsP(k.x - 3, k.y, k.w + 6, k.h)))) {
+        k.dead = true; this.dropBox(k); w.coins += 3; w.burst(k.x + 7, k.y + 6, 14, '#c98a4a', 110, 0.6, 220); w.float(k.x - 10, k.y - 6, 'MERCH SMASHED +3', '#ffd34a'); sfx.pound && sfx.pound();
+      }
+    }
+    this.poundAt = false;
+    this.crates = this.crates.filter((k) => !k.dead);
+  }
+  pound() { this.poundAt = true; }
+
+  // phase 2: invisible; only its shadow shows. Fee bubbles from a possessed fee dealer (or a dash) hit it.
+  phase2(dt) {
+    const w = this.w, p = w.p, left = this.x0 + 3 * TS, right = this.x1 - 3 * TS;
+    this.shadowX = (left + right) / 2 + Math.sin(this.pt * 0.55) * (right - left) / 2 * 0.9 + Math.sin(this.pt * 1.7) * 20;
+    this.bx = this.shadowX - 15; this.by = 100;
+    // keep one fee dealer in the arena
+    const dealer = w.ents.find((e) => e.t === 'tg' && e.arena && !e.dead);
+    if (!dealer && !(p.possess && p.possess.e && p.possess.e.t === 'tg')) {
+      this.dealerT += dt;
+      if (this.dealerT > 1.2) { this.dealerT = 0; const side = p.x < (this.x0 + this.x1) / 2 ? this.x1 - 4 * TS : this.x0 + 3 * TS; w.ents.push({ t: 'tg', x: side, y: this.fy - 16, w: 12, h: 16, cd: 2.2, alive: true, arena: true }); w.float(side - 20, this.fy - 30, 'A FEE DEALER LOGS IN', '#ffd34a'); }
+    }
+    // falling puffs of thin air
+    if (Math.floor(this.pt / 2.4) !== this.cyc) {
+      this.cyc = Math.floor(this.pt / 2.4);
+      w.ents.push({ t: 'shot', kind: 'bubble', x: this.shadowX - 7, y: 100, w: 14, h: 9, vx: 0, vy: 30, g: 200, life: 3, msg: 'Into thin air' });
+    }
+    const sx0 = this.shadowX - 16, sx1 = this.shadowX + 16;
+    let hit = false;
+    for (const e of w.ents) if (e.t === 'shot' && e.friendly && !e.dead && e.x + e.w > sx0 && e.x < sx1 && e.y < this.fy) { e.dead = true; hit = true; }
+    if (!hit && p.dashT > 0 && p.x + PW > sx0 && p.x < sx1 && p.y + PH > this.fy - 70) hit = true;
+    if (hit && this.hitCd <= 0) {
+      this.hitCd = 0.7; this.hp = Math.max(6, this.hp - 3 / this.p2need); this.flash = 0.45; w.shake = 0.3; sfx.mic();
+      w.float(this.shadowX - 20, this.fy - 40, 'FOUND YOU', '#9cff9c'); this.speak(LINES.p2[1], 1.4);
+      if (this.hp <= 6.01) { this.hp = 6; for (const e of w.ents) if (e.arena) { e.dead = true; e.alive = false; } this.next(); this.speak(LINES.p3[0], 2.2); }
+    }
+  }
+
+  // phase 3: the sell-off. Floor drops; HOLD R rewinds it (free); his sell order hits him; then it drops for good.
+  phase3(dt) {
+    const w = this.w, p = w.p;
+    this.bx = (this.x0 + this.x1) / 2 - 17; this.by = 104 + Math.sin(this.pt * 2.2) * 3;
+    if (!this.st) { this.st = 'intro'; this.stT = 0; }
+    if (this.st === 'intro' && this.stT > 2.2) { this.st = 'drop'; this.stT = 0; this.speak(LINES.p3[1], 2); this.pullRug(); this.rewound = 0; }
+    else if (this.st === 'drop') {
+      this.prevFree ??= w.freeRevert; w.freeRevert = true;               // rewinding is free here
+      if (w.reverting) {
+        this.rewound += dt;
+        if (p.y + PH <= this.fy + 2) for (const b of this.floor) b.open = false;   // solid again once you are back above it
+      } else for (const b of this.floor) if (p.y + PH > this.fy + 2) b.open = true;
+      if (this.rewound > 0.5 && !w.reverting && !this.floor.some((b) => b.open)) {
+        this.hit(3, 'HIS OWN SELL ORDER'); this.speak(LINES.hit3, 1.6); this.st = 'laugh'; this.stT = 0;
+        w.freeRevert = this.prevFree; this.prevFree = undefined;
+      }
+      if (this.stT > 10 && !this.hinted) { this.hinted = true; w.ui.toast(w.ui.touch ? 'Hold ⟲ to rewind. It is free here.' : 'Hold R to rewind. It is free here.'); }
+    } else if (this.st === 'laugh' && this.stT > 2.4) {
+      this.speak(LINES.again, 2.2); this.pullRug(); w.noRevert = 'REWIND FAILED: OUT OF CREDIT'; this.st = 'fall'; this.stT = 0;
+    } else if (this.st === 'fall' && p.y + PH >= this.pitY - 2 && p.dead <= 0) {
+      this.next(); this.spawnFans(); w.ui.toast('The people he called suckers are down here with you. Reach them.');
+    }
+  }
+  pullRug() {
+    for (const b of this.floor) b.open = true;
+    this.w.shake = 0.5; sfx.scam();
+    for (const c of this.crates) this.dropBox(c); this.crates = [];
+  }
+
+  // phase 4: every fan you reach lifts one green candle; climb and stomp his screen
+  spawnFans() {
+    this.fans = [4, 11, 19, 27, 34].map((s, i) => ({ x: this.x0 + s * TS, y: this.pitY - 16, sprite: FANS[i], joined: false, hop: 0 }));
+    this.steps = [];
+  }
+  phase4(dt) {
+    const w = this.w, p = w.p;
+    w.noRevert = 'REWIND FAILED: OUT OF CREDIT';
+    for (const f of this.fans) {
+      f.hop = Math.max(0, f.hop - dt);
+      if (!f.joined && this.overlapsP(f.x, f.y, 12, 16)) {
+        f.joined = true; f.hop = 0.5; const i = this.steps.length;
+        const st = { t: 'mcandle', x: this.x0 + (6 + i * 5) * TS, y: this.pitY, ty: this.pitY - 22 * (i + 1), w: 2 * TS, h: 0, open: false };
+        this.steps.push(this.addBox(st)); sfx.pump && sfx.pump();
+        w.float(f.x - 24, f.y - 14, "WE'RE STILL HERE", '#9cff9c');
+        if (this.steps.length === this.fans.length) { this.speak(LINES.p4, 2.6); this.st = 'open'; }
+      }
+    }
+    const top = this.steps[this.fans.length - 1];
+    const tx = top ? top.x + top.w + 6 : (this.x0 + this.x1) / 2, ty = top ? top.ty - 34 : 104;
+    this.bx += (tx - this.bx) * Math.min(1, dt * 2); this.by += (ty + Math.sin(this.pt * 3) * 3 - this.by) * Math.min(1, dt * 2);
+    if (this.st === 'open' && this.hitCd <= 0 && this.stomps(this.bx, this.by, 34, 30)) {
+      p.vy = -STOMP; this.hitCd = 0.5; this.hit(1, 'BUY!');
+      if (this.hp <= 0) this.defeat();
+    }
+  }
+  defeat() {
+    const w = this.w;
+    this.beaten = true; this.clearPhase(); w.ui.music('level'); w.noRevert = null;
+    for (const wl of w.walls) wl.open = true;
+    const st = w.ents.find((e) => e.t === 'stall'); if (st) st.hidden = false;
+    w.burst(this.bx + 17, this.by + 15, 60, '#2ee86a', 190, 1, 120); w.burst(this.bx + 17, this.by + 15, 30, '#ffffff', 150, 0.8, 120);
+    for (let i = 0; i < 16; i++) { const a = Math.PI * (0.15 + 0.7 * Math.random()), sp = 120 + Math.random() * 120; w.ents.push({ t: 'scatter', x: this.bx + 15, y: this.by + 15, w: 8, h: 8, vx: -Math.cos(a) * sp, vy: -Math.sin(a) * sp, life: 6, grace: 0.3 }); }
+    w.score += 10000; w.float(this.bx - 20, this.by - 10, 'BOSS BONUS +10000', '#ffd34a');
+    w.ui.toast('THE MARKET crashed. The community decides, not the dev.'); sfx.win();
+  }
+
+  // ---------- draw (world pixels, low-res buffer) ----------
+  draw(g, cx, cy, t) {
+    if (!this.active) return;
+    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x - cx), Math.round(y - cy), Math.round(w), Math.round(h)); };
+    // the chart floor
+    for (const b of this.floor) {
+      const y = b.y + b.sink;
+      if (y > this.pitY) continue;
+      R(b.x, y, b.w, this.pitY - y, '#0d1530');
+      for (let gx = b.x + 8; gx < b.x + b.w; gx += 16) R(gx, y + 3, 1, this.pitY - y - 3, '#162246');
+      R(b.x, y, b.w, 2, b.open ? '#ff5a6a' : '#5b8cff');
+    }
+    // red crash (telegraph outline, then candles)
+    for (const r of this.reds) {
+      if (r.h <= 0) { if ((t * 10) % 2 < 1) { R(r.x, this.fy - 22, r.w, 1, '#ff2f45'); R(r.x, this.fy - 22, 1, 22, '#ff2f45'); R(r.x + r.w - 1, this.fy - 22, 1, 22, '#ff2f45'); } continue; }
+      for (let x = r.x + 2; x < r.x + r.w - 4; x += 7) { R(x + 2, this.fy - r.h - 3, 1, 3, '#ffb0b8'); R(x, this.fy - r.h, 5, r.h, '#ff2f45'); R(x, this.fy - r.h, 1, r.h, '#ff7a88'); }
+    }
+    // green candles (phase 1 platforms, phase 4 staircase)
+    for (const c of [...this.candles, ...this.steps]) {
+      if (c.h <= 0) continue;
+      R(c.x + c.w / 2 - 1, c.y - 5, 2, 5, '#b8ffcc');
+      R(c.x + 2, c.y, c.w - 4, c.h, '#1fae4e'); R(c.x + 2, c.y, 3, c.h, '#5cff8e'); R(c.x + c.w - 5, c.y, 3, c.h, '#127a34'); R(c.x + 2, c.y, c.w - 4, 2, '#b8ffcc');
+    }
+    for (const k of this.crates) { R(k.x, k.y, k.w, k.h, '#8a5a2a'); R(k.x + 1, k.y + 1, k.w - 2, k.h - 2, '#c98a4a'); R(k.x + 1, k.y + 5, k.w - 2, 1, '#8a5a2a'); R(k.x + 5, k.y + 3, 4, 4, '#ffd34a'); }
+    if (this.mic && S.mic) g.drawImage(S.mic, Math.round(this.mic.x - cx) - 1, Math.round(this.mic.y - cy) - 1 + Math.round(Math.sin(t * 6)));
+    // fans
+    for (const f of this.fans) { const sp = S[f.sprite]; if (sp) g.drawImage(f.x > this.w.p.x ? sp.l : sp.r, Math.round(f.x - cx) - 1, Math.round(f.y - cy - (f.hop > 0 ? Math.abs(Math.sin(f.hop * 12)) * 6 : 0)) - 1); if (!f.joined && (t * 3) % 2 < 1) R(f.x + 4, f.y - 8, 4, 4, '#9cff9c'); }
+    // the boss
+    if (this.beaten) return;
+    if (this.flash > 0 && (this.flash * 20) % 2 < 1) g.globalAlpha = 0.45;
+    if (this.morph > 0) this.drawFace(R, this.bx, this.by, t);
+    else if (this.phase === 0) this.drawStar(R, this.bx, this.by, t);
+    else if (this.phase === 1) this.drawShadow(R, t);
+    else this.drawPhone(R, this.bx, this.by, t);
+    g.globalAlpha = 1;
+  }
+  drawFace(R, x, y, t) {   // the candle face it shapeshifts through
+    const hs = [14, 22, 30, 22, 14];
+    hs.forEach((h, i) => { const up = i % 2 === 0; R(x + 2 + i * 7, y + 30 - h, 5, h, up ? '#2ee86a' : '#ff2f45'); R(x + 4 + i * 7, y + 26 - h, 1, 4, '#fff'); });
+    R(x + 9, y + 14, 4, 4, '#fff'); R(x + 23, y + 14, 4, 4, '#fff'); R(x + 10, y + 15, 2, 2, '#14101a'); R(x + 24, y + 15, 2, 2, '#14101a');
+  }
+  drawStar(R, x, y, t) {   // the unnamed superstar: stage light, shades, gold chain, a mic
+    R(x - 6, y + 32, 46, 3, 'rgba(255,230,140,0.35)');
+    R(x + 7, y, 20, 6, '#14101a'); R(x + 6, y + 4, 22, 16, '#8a5a3a'); R(x + 6, y + 9, 22, 4, '#14101a'); R(x + 8, y + 10, 7, 2, '#5fa8ff'); R(x + 19, y + 10, 7, 2, '#5fa8ff');
+    R(x + 12, y + 16, 10, 1, '#3a2010'); R(x + 4, y + 20, 26, 12, '#2a2a3a'); R(x + 9, y + 21, 16, 2, '#ffd34a'); R(x + 15, y + 23, 4, 3, '#ffd34a');
+    R(x + 30, y + 14 + Math.round(Math.sin(t * 8)), 3, 8, '#cfcfcf'); R(x + 29, y + 12 + Math.round(Math.sin(t * 8)), 5, 3, '#6a6a6a');
+  }
+  drawShadow(R, t) {   // INTO THIN AIR: only the shadow it casts, plus a heat shimmer
+    const x = this.shadowX, y = this.fy;
+    R(x - 16, y - 3, 32, 3, 'rgba(0,0,0,0.5)'); R(x - 12, y - 4, 24, 1, 'rgba(0,0,0,0.35)'); R(x - 20, y - 2, 40, 1, 'rgba(0,0,0,0.3)');
+    for (let i = 0; i < 6; i++) { const sx = x - 14 + i * 6 + Math.round(Math.sin(t * 9 + i) * 2); R(sx, 104 + ((t * 40 + i * 13) % 60), 1, 6, 'rgba(255,255,255,0.22)'); }
+  }
+  drawPhone(R, x, y, t) {   // the livestream: a phone with an unnamed streamer-dev and a LIVE tag
+    R(x, y, 34, 30, '#14101a'); R(x + 2, y + 2, 30, 26, '#262a44');
+    R(x + 11, y + 6, 12, 12, '#c98a5a'); R(x + 10, y + 4, 14, 4, '#3a2a6a'); R(x + 9, y + 8, 2, 6, '#3a2a6a'); R(x + 23, y + 8, 2, 6, '#3a2a6a');
+    R(x + 13, y + 10, 2, 2, '#14101a'); R(x + 19, y + 10, 2, 2, '#14101a'); R(x + 14, y + 14, 6, 1 + ((t * 6) % 2 < 1 ? 1 : 0), '#7a2a2a');
+    R(x + 8, y + 18, 18, 10, '#3a2a6a'); R(x + 3, y + 3, 9, 4, '#ff2f45'); R(x + 4, y + 4, 1, 2, '#fff'); R(x + 6, y + 4, 1, 2, '#fff'); R(x + 8, y + 4, 2, 2, '#fff');
+  }
+
+  // ---------- crisp text (full-resolution canvas) ----------
+  text(g, scale, sx, sy, VV, big, touch) {
+    if (!this.active || this.beaten) return;
+    const pips = '◆'.repeat(Math.ceil(this.hp)) + '◇'.repeat(12 - Math.ceil(this.hp));
+    g.font = `800 ${Math.round(5 * scale)}px system-ui, sans-serif`; g.textBaseline = 'top'; g.textAlign = 'center'; g.lineWidth = scale;
+    const label = `THE MARKET · ${PHASES[this.phase]}`;
+    g.strokeStyle = '#14101a'; g.strokeText(label, VV.x + VV.w / 2, VV.y + 6 * scale); g.fillStyle = '#b8ffcc'; g.fillText(label, VV.x + VV.w / 2, VV.y + 6 * scale);
+    g.font = `800 ${Math.round(4.4 * scale)}px system-ui, sans-serif`;
+    g.strokeText(pips, VV.x + VV.w / 2, VV.y + 13 * scale); g.fillStyle = '#ff7a88'; g.fillText(pips, VV.x + VV.w / 2, VV.y + 13 * scale);
+    if (this.say) {
+      g.font = `800 ${Math.round(4.6 * scale)}px system-ui, sans-serif`;
+      const x = Math.max(VV.x + 70 * scale, Math.min(VV.x + VV.w - 70 * scale, sx(this.phase === 1 ? this.shadowX : this.bx + 17))), y = sy((this.phase === 1 ? 108 : this.by + 34));
+      g.strokeText(this.say.text, x, y); g.fillStyle = '#ffffff'; g.fillText(this.say.text, x, y);
+    }
+    g.textAlign = 'left';
+    if (this.banner) big(this.banner.text, '#b8ffcc', VV.y + VV.h * 0.3);
+    else if (this.phase === 2 && this.st === 'drop' && !this.w.reverting && this.stT > 0.6) big(touch ? 'HOLD ⟲. REWIND.' : 'HOLD R. REWIND.', '#ffd34a', VV.y + VV.h * 0.36);
+  }
+}

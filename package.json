@@ -4,11 +4,11 @@
   "description": "",
   "main": "vite.config.js",
   "scripts": {
-    "test": "npm run build && node tests/reach.mjs && NODASH=1 node tests/reach.mjs && node tests/flow.mjs && node tests/mechanics.mjs && node tests/academy.mjs && node tests/finale.mjs && node tests/dragon.mjs && node tests/media.mjs && node tests/kente.mjs && node tests/court.mjs && node tests/mobile.mjs && node tests/sega.mjs && node tests/perf.mjs",
+    "test": "node tests/run-all.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:reach": "node tests/reach.mjs && NODASH=1 node tests/reach.mjs",
+    "test:reach": "node tests/reach.mjs && node tests/reach.mjs --nodash",
     "test:flow": "node tests/flow.mjs",
     "test:perf": "node tests/perf.mjs",
     "test:mechanics": "node tests/mechanics.mjs",
@@ -23,7 +23,9 @@
     "media:art": "node tools/fal.mjs all",
     "media:dry": "node tools/elevenlabs.mjs all --dry && node tools/fal.mjs all --dry",
     "test:kente": "node tests/kente.mjs",
-    "test:court": "node tests/court.mjs"
+    "test:court": "node tests/court.mjs",
+    "test:judge": "node tests/judge.mjs",
+    "test:market": "node tests/market.mjs"
   },
   "keywords": [],
   "author": "",

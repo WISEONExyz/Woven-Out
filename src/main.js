@@ -32,6 +32,13 @@ const BADGES = [
 const badgeCount = () => Object.values(save.badges).reduce((n, b) => n + BADGES.filter((x) => b[x.k]).length, 0);
 const nftCount = () => Object.values(save.nfts).reduce((n, a) => n + a.length, 0);
 const storyDone = () => save.unlocked > LEVELS.length;
+// jam build (DESIGN D1): every year, the daily twist and Bear Market are open from the first boot.
+// Badges, artworks, records and story progress are still earned; 2027 stays a secret you earn.
+const JAM_OPEN = true;
+const isOpen = (i) => JAM_OPEN || i + 1 <= save.unlocked;
+const modesOpen = () => JAM_OPEN || save.unlocked > 1;
+const bearOpen = () => JAM_OPEN || storyDone();
+const storyIdx = () => Math.min(save.unlocked, 6) - 1;   // the year Play / Continue starts
 const NFT_STYLE = ['souls', 'seun', 'holo', 'fixx', 'gold', 'chain'];
 const nftCanvas = (L, i) => S.nftArt(L.id * 3 + i + 1, NFT_STYLE[(L.id - 1 + i) % 6]);
 function skinOk(v) { return v.need === 'vaults' ? allVaults() : badgeCount() >= v.need; }
@@ -198,7 +205,7 @@ const TWISTS = [
 ];
 function today() {
   const d = Math.floor(Date.now() / 864e5), key = new Date(d * 864e5).toISOString().slice(0, 10);
-  const n = Math.max(1, Math.min(save.unlocked - 1, 6));             // chapters you have cleared
+  const n = JAM_OPEN ? 6 : Math.max(1, Math.min(save.unlocked - 1, 6));   // chapters you have cleared (all six in the jam build)
   return { key, twist: TWISTS[d % TWISTS.length], idx: (d * 5 + 2) % n };
 }
 const allVaults = () => LEVELS.every((L) => save.vaults[L.id]);
@@ -241,6 +248,7 @@ const ui = {
 };
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
 function setState(s, screen) {
+  if (state === 'drop' && s !== 'drop') settleTally();   // leaving the drop screen early never loses a high score
   state = s;
   show(screen || '');
   $('hud').classList.toggle('on', s === 'play' || s === 'pause');
@@ -255,7 +263,8 @@ function title() {
   $('hudVibes').textContent = '♥♥♥'; $('hudSats').textContent = String(Object.values(save.best).reduce((a, b) => a + b.coins, 0)); $('hudScore').textContent = String(tot); $('hudTime').textContent = '--:--'; $('hudExtra').textContent = tot ? 'TOTAL BEST' : '';
   world = new World(LEVELS[save.unlocked > 1 ? Math.min(save.unlocked, 6) - 1 : 0], ui);
   world.demo = true;
-  $('btnPlay').textContent = !save.tutorialDone ? 'Play' : save.unlocked > 1 ? `Continue · ${LEVELS[Math.min(save.unlocked, 6) - 1].year}` : 'Play · 2021';
+  $('btnPlay').textContent = save.unlocked > 1 ? `Continue · ${LEVELS[storyIdx()].year}` : 'Play · 2021';
+  $('btnAcademy').innerHTML = `Academy<span class="sub"> · ${save.tutorialDone === true ? 'graduated' : 'learn every move'}</span>`;   // the sub-label hides on landscape phones
   $('titleStats').textContent = save.unlocked > 1 || nftCount() ? `${nftCount()}/18 lost artworks · ${badgeCount()}/18 badges` : '';
   $('btnPlay').focus();
 }
@@ -268,7 +277,7 @@ function chapters() {
   t.querySelector('.st').textContent = save.tutorialDone === true ? 'Graduated · every move explained' : 'Every move, explained';
   t.onclick = () => { sfx.ui(); startLevel(-1); };
   g.appendChild(t);
-  if (save.unlocked > 1) {
+  if (modesOpen()) {
     const T = today(), L = LEVELS[T.idx], best = save.daily[T.key];
     const dcard = document.createElement('button'); dcard.className = 'chap daily';
     dcard.innerHTML = `<span class="yr">Daily twist</span><span class="nm"></span><span class="st"></span>`;
@@ -283,13 +292,13 @@ function chapters() {
     sc.onclick = () => { sfx.ui(); startLevel(100); };
     g.appendChild(sc);
   }
-  $('bearRow').style.display = storyDone() ? '' : 'none';
+  $('bearRow').style.display = bearOpen() ? '' : 'none';
   $('dragonRow').style.display = save.dragon ? '' : 'none';
   $('dragonToggle').checked = !!save.dragonOn;
   $('bearToggle').checked = !!save.bearOn;
   LEVELS.forEach((L, i) => {
     const b = document.createElement('button');
-    const locked = i + 1 > save.unlocked;
+    const locked = !isOpen(i);
     const best = save.best[L.id];
     b.className = 'chap' + (locked ? ' locked' : '');
     b.disabled = locked;
@@ -313,7 +322,7 @@ function startLevel(i, opt = {}) {
   levelIdx = i;
   nerfRun = !!opt.nerf; court = null;
   const L = cur();
-  bearRun = i >= 0 && storyDone() && !!save.bearOn;
+  bearRun = i >= 0 && bearOpen() && !!save.bearOn;
   dragonRun = i >= 0 && i !== 100 && !dailyRun && !!save.dragon && !!save.dragonOn;
   if (dailyRun && dailyRun.idx !== i) dailyRun = null;
   if (dailyRun || i === 100) bearRun = false;
@@ -366,7 +375,12 @@ function leaveCourt(won) {
 function advanceStory() {
   const L = cur();
   storyI++; storyT = 0; sfx.ui();
-  if (storyI >= L.story.length) { setState('play'); hudLabel(L); actCard(L); return; }
+  if (storyI >= L.story.length) {
+    setState('play'); hudLabel(L); actCard(L);
+    // Play starts the story; point first-timers at the Academy once
+    if (levelIdx === 0 && !save.tutorialDone && !save.academyHint) { save.academyHint = true; persist(); setTimeout(() => ui.toast(isTouch ? 'New here? The Academy (on the title screen) teaches every move.' : 'New here? The Academy (on the title screen) teaches every move. Signs here explain the basics too.'), 1300); }
+    return;
+  }
   $('storyText').textContent = L.story[storyI];
   mediaSay('me', L.story[storyI]);
   $('storyStep').textContent = `${storyI + 1} / ${L.story.length}`;
@@ -434,7 +448,7 @@ function showDrop(w) {
   $('btnNext').focus();
 }
 // ---------- Sega-style score tally + arcade initials ----------
-let tallyT = 0, initialsOn = false, initialsCtx = null;
+let tallyT = 0, initialsOn = false, initialsCtx = null, tallyPending = null;
 function scoreTally(w, L) {
   const tb = w.time <= L.par ? 5000 : w.time <= L.par * 1.5 ? 2000 : w.time <= L.par * 2 ? 1000 : 0;
   const rows = [['SCORE', w.score], ['COINS BONUS', w.coins * 100], ['TIME BONUS', tb], ['NO-HIT BONUS', w.hits === 0 ? 5000 : 0], ['ART BONUS', w.nfts.length * 1000]];
@@ -443,8 +457,10 @@ function scoreTally(w, L) {
   el.innerHTML = rows.map(([k], i) => `<div class="row"><span>${k}</span><span id="tl${i}">0</span></div>`).join('') + `<div class="row total"><span>TOTAL</span><span id="tlT">0</span></div>`;
   let i = 0, shown = 0, acc = 0;
   clearInterval(tallyT);
+  const bear = bearRun;
+  tallyPending = { L, total, bear };
   tallyT = setInterval(() => {
-    if (i >= rows.length) { clearInterval(tallyT); $('tlT').textContent = total; sfx.big(); afterTally(L, total); return; }
+    if (i >= rows.length) { clearInterval(tallyT); $('tlT').textContent = total; sfx.big(); afterTally(L, total, bear); return; }
     const target = rows[i][1], step = Math.max(10, Math.ceil(target / 18));
     shown = Math.min(target, shown + step); $('tl' + i).textContent = shown; $('tlT').textContent = acc + shown;
     if (shown % 3 === 0 || shown === target) sfx.tick();
@@ -452,15 +468,22 @@ function scoreTally(w, L) {
   }, 28);
   w.totalScore = total;
 }
-function afterTally(L, total) {
+function afterTally(L, total, bear = bearRun, quiet = false) {
+  tallyPending = null;
   const prev = save.scores[L.id] || 0;
-  if (!bearRun) { save.scores[L.id] = Math.max(prev, total); if (total > prev) board('score_' + L.id, total); }
+  if (!bear) { save.scores[L.id] = Math.max(prev, total); if (total > prev) board('score_' + L.id, total); }
   const table = save.hiscores[L.id] || (save.hiscores[L.id] = []);
-  const qualifies = !bearRun && total > 0 && (table.length < 5 || total > table[table.length - 1].s);
+  const qualifies = !bear && total > 0 && (table.length < 5 || total > table[table.length - 1].s);
   persist();
   if (!qualifies) return showHiscores(L);
   initialsOn = true; initialsCtx = { L, total, letters: save.initials.split(''), at: 0 };
-  $('initials').style.display = ''; drawInitials(); sfx.win();
+  $('initials').style.display = ''; drawInitials(); if (!quiet) sfx.win();
+}
+// the player left the drop screen before the tally or the initials finished: finish both now, silently,
+// with their last initials, so the score is still saved and no prompt is left open behind the next screen
+function settleTally() {
+  if (tallyPending) { clearInterval(tallyT); const p = tallyPending; afterTally(p.L, p.total, p.bear, true); }
+  if (initialsOn) confirmInitials(true);
 }
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 function drawInitials() {
@@ -475,10 +498,10 @@ function initialsKey(code) {
   else if (code === 'Enter' || code === 'Space') { if (C.at < 2) C.at++; else return confirmInitials(); }
   drawInitials();
 }
-function confirmInitials() {
+function confirmInitials(quiet = false) {
   const C = initialsCtx, n = C.letters.join(''); save.initials = n;
   const t = save.hiscores[C.L.id]; t.push({ n, s: C.total }); t.sort((a, b) => b.s - a.s); t.length = Math.min(5, t.length);
-  persist(); initialsOn = false; $('initials').style.display = 'none'; sfx.check(); showHiscores(C.L, C.total);
+  persist(); initialsOn = false; $('initials').style.display = 'none'; if (!quiet) sfx.check(); showHiscores(C.L, C.total);
 }
 function showHiscores(L, mine) {
   const t = save.hiscores[L.id] || [];
@@ -584,7 +607,8 @@ function onKey(code) {
 }
 
 function wire() {
-  $('btnPlay').onclick = () => { sfx.ui(); startLevel(save.tutorialDone ? Math.min(save.unlocked, 6) - 1 : -1); };
+  $('btnPlay').onclick = () => { sfx.ui(); startLevel(storyIdx()); };
+  $('btnAcademy').onclick = () => { sfx.ui(); startLevel(-1); };
   $('btnSkipTut').onclick = (e) => { e.stopPropagation(); sfx.ui(); save.tutorialDone = save.tutorialDone || 'skipped'; persist(); startLevel(Math.min(save.unlocked, 6) - 1); };
   $('btnWallet').onclick = () => { sfx.ui(); wallet(); };
   $('btnWalletBack').onclick = () => { sfx.ui(); title(); };
@@ -626,7 +650,7 @@ function wire() {
   $('selectBtn').onclick = () => { sfx.ui(); if (state === 'play') pause(true); else if (state === 'title' || state === 'chapters') wallet(); else if (state === 'wallet') title(); };
   // PRESS START: the first press plays the boot jingle (the browser allows sound only after an input)
   let booted = false;
-  const boot = () => { if (booted) return; booted = true; initAudio(); $('pressStart').style.display = 'none'; const b = $('boot'); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 1850); sfx.boot(); mediaSay('me', 'WISE-ONE!'); };
+  const boot = () => { if (booted) return; booted = true; handheldOn = true; initAudio(); $('pressStart').style.visibility = 'hidden';   /* keeps its space: the menu must not move under a press */ const b = $('boot'); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 1850); sfx.boot(); mediaSay('me', 'WISE-ONE!'); };
   addEventListener('keydown', boot, { once: true }); addEventListener('pointerdown', boot, { once: true });
   setVolumes({ music: save.music, sfx: save.sfx });
   document.addEventListener('pointerdown', () => initAudio(), { once: false });
@@ -655,6 +679,41 @@ function hud() {
 let last = performance.now();
 const prof = { avg: 0, max: 0 };
 const demoInput = { left: false, right: false, jump: false, jumpPressed: false };
+// ---------- attract mode: the title idles for 6 s → the years play behind one-line captions (any press returns) ----------
+const ATTRACT = [
+  { i: 0, x: 26, cap: 'A true story, 2021 → 2026. It starts with ₦2,000 and a new obsession.' },
+  { i: 2, x: 104, cap: 'THE SPACE: a whole room is told the fake account is you. Prove them wrong.' },
+  { i: 4, x: 62, cap: 'Dash INTO a scammer to take over their account. Fly as a scam DM. Fire their fees back.' },
+  { i: 3, x: 96, cap: 'Bull runs make you light. Bear markets rain red candles.' },
+  { i: 1, x: 40, cap: 'Made a mistake? Hold R to rewind time. It even undoes a fall.' },
+  { i: 5, x: 22, cap: 'The Kente Seal decrypts scam messages and shows the hidden path.' },
+];
+let idleT = 0, attract = -1, attractT = 0, wokeAt = -1e9, handheldOn = false;   // handheldOn: the first press booted it
+function attractStep() {
+  attract = (attract + 1) % ATTRACT.length; attractT = 0;
+  const c = ATTRACT[attract], L = LEVELS[c.i];
+  world = new World(L, ui); world.demo = true; world.cam.x = c.x * 16; setGlow(L.theme.key);
+  $('attractYr').textContent = `${L.year} · ${L.title}`;
+  const cap = $('attractCap'); cap.textContent = c.cap; cap.style.animation = 'none'; void cap.offsetWidth; cap.style.animation = '';
+}
+function endAttract() {
+  idleT = 0; if (attract < 0) return;
+  attract = -1; wokeAt = performance.now(); document.body.classList.remove('attract');
+  if (state === 'title') title();
+}
+// a press while the attract mode runs only wakes the title (it never also clicks a menu button)
+for (const type of ['keydown', 'pointerdown']) addEventListener(type, (e) => { if (attract >= 0) { e.preventDefault(); e.stopImmediatePropagation(); endAttract(); } else idleT = 0; }, true);
+addEventListener('click', (e) => { if (performance.now() - wokeAt < 450) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+function tickAttract(dt) {
+  if (state !== 'title') { if (attract >= 0) { attract = -1; document.body.classList.remove('attract'); } idleT = 0; return; }
+  if (attract >= 0 && (input.jumpPressed || input.dashPressed || input.left || input.right || input.up || input.down)) return endAttract();   // gamepad
+  if (window.__noAttract) return;                  // tests that don't test it switch it off
+  idleT += dt;
+  // longer before the first press, so it never steals a first click
+  if (attract < 0 && idleT > (handheldOn ? 6 : 12)) { document.body.classList.add('attract'); attractStep(); }
+  else if (attract >= 0 && (attractT += dt) > 5.5) attractStep();
+}
+
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000);
@@ -663,6 +722,7 @@ function loop(now) {
   musicTick();
   updateAudioFx(world, state);
   if (state === 'story') storyT += dt;
+  tickAttract(dt);
   if (!world) return;
   const t0 = performance.now();
   if (state === 'gulag' && court) {
@@ -707,5 +767,5 @@ async function boot() {
   og.onPause((p) => { setPaused(p); if (p) pause(true); });
   og.audio.onHostMute((m) => setHostMuted(m));
 }
-window.__trenches = { get initialsOn() { return initialsOn; }, confirmInitials, actCard, get court() { return court; }, enterCourt, leaveCourt, today, SECRET, get dailyRun() { return dailyRun; }, set dailyRun(v) { dailyRun = v; }, media: mediaState, prof, get world() { return world; }, get state() { return state; }, startLevel, LEVELS, TUTORIAL, save, advanceStory, wallet, chapters, title, persist };
+window.__trenches = { get attract() { return attract; }, get initialsOn() { return initialsOn; }, get tallyPending() { return !!tallyPending; }, confirmInitials, actCard, get court() { return court; }, enterCourt, leaveCourt, today, SECRET, get dailyRun() { return dailyRun; }, set dailyRun(v) { dailyRun = v; }, media: mediaState, prof, get world() { return world; }, get state() { return state; }, startLevel, LEVELS, TUTORIAL, save, advanceStory, wallet, chapters, title, persist };
 boot();

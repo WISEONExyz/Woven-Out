@@ -1,0 +1,48 @@
+// The judge path (DESIGN piece 1): a fresh save has every year and mode open, Play starts 2021 (not the Academy),
+// first-timers get one Academy hint, and the idle title runs an attract mode that any press ends without clicking anything.
+import { start } from './lib.mjs';
+const { page, ev, wait, until, check, finish, shot } = await start({ attract: true });   // brand-new player, empty save
+
+// everything open from the first boot
+await page.keyboard.press('Escape'); await wait(300);                    // first key only boots the handheld
+await page.click('#btnChapters'); await wait(300);
+const ch = await ev(() => ({ open: document.querySelectorAll('.chap:not(.locked):not(.academy):not(.daily):not(.secret)').length, locked: document.querySelectorAll('.chap.locked').length, daily: !!document.querySelector('.chap.daily'), bear: getComputedStyle(document.getElementById('bearRow')).display !== 'none' }));
+check(ch.open === 6 && ch.locked === 0, `a fresh save opens all six years (${ch.open} open, ${ch.locked} locked)`);
+check(ch.daily, 'the daily twist is on the menu from the start');
+check(ch.bear, 'Bear Market mode is offered from the start');
+check(await ev(() => !document.querySelector('.chap.secret')), '2027 stays a secret you earn');
+await shot('judge-chapters');
+await ev(() => window.__trenches.title()); await wait(300);
+
+// Play starts the story in 2021; the Academy has its own button
+check((await page.textContent('#btnPlay')).includes('2021'), 'Play says it starts 2021');
+check(await page.isVisible('#btnAcademy'), 'the title has an Academy button');
+await page.click('#btnPlay');
+await until(() => window.__trenches.state === 'story');
+check(await ev(() => window.__trenches.world.L.id === 1 && !window.__trenches.world.L.tutorial), 'Play opens the 2021 story, not the Academy');
+for (let i = 0; i < 10 && (await ev(() => window.__trenches.state)) === 'story'; i++) { await page.keyboard.press('Space'); await wait(320); }
+await until(() => window.__trenches.state === 'play');
+check(await until(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Academy')), 4000), 'first-timers get one hint about the Academy');
+check(await ev(() => window.__trenches.save.academyHint === true), 'the hint is remembered (shown once)');
+
+// attract mode
+await ev(() => window.__trenches.title()); await wait(200);
+check(await ev(() => window.__trenches.attract === -1), 'no attract mode right after the title opens');
+check(await until(() => window.__trenches.attract >= 0, 9000), 'idling on the title starts the attract mode');
+await wait(800);                                                         // let the menu finish fading out
+const a1 = await ev(() => ({ i: window.__trenches.attract, cap: document.getElementById('attractCap').textContent, cls: document.body.classList.contains('attract'), menu: getComputedStyle(document.querySelector('#title .col')).visibility }));
+check(a1.cls && a1.cap.length > 20 && a1.menu === 'hidden', `attract shows a caption and hides the menu ("${a1.cap.slice(0, 40)}…")`);
+await shot('judge-attract');
+check(await until((i) => window.__trenches.attract !== i, 8000, a1.i), 'the attract mode moves on to another year');
+check(await ev(() => /^(2021|2023|Feb 2024|2024|2025|2026) · /.test(document.getElementById('attractYr').textContent)), 'each scene names its year');
+await page.keyboard.press('Enter');                                   // Play has focus: Enter must only wake the title
+await wait(500);
+const woke = await ev(() => ({ a: window.__trenches.attract, st: window.__trenches.state, cls: document.body.classList.contains('attract') }));
+check(woke.a === -1 && !woke.cls && woke.st === 'title', `any press ends the attract mode and clicks nothing (state ${woke.st})`);
+check(await page.isVisible('#btnPlay'), 'the menu is back');
+
+// the Academy button still works
+await page.click('#btnAcademy');
+await until(() => window.__trenches.state === 'story');
+check(await ev(() => window.__trenches.world.L.tutorial === true), 'the Academy button opens Trenches Academy');
+await finish();

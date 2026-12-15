@@ -36,9 +36,9 @@ await play(5);
 check(await until(() => /studied/.test(document.getElementById('toasts').textContent), 4000), '2026 opens with the scammers having studied you');
 check(await ev(() => window.__trenches.world.topHabit === 'dash'), 'they know your habit (here: dashing out of jumps)');
 const m = await ev(() => { const e = window.__trenches.world.ents.find((e) => e.t === 'msg'); return { x: e.x, y: e.y }; });
-await tp(m.x - 10); await wait(300);
+await tp(m.x - 10); await until(() => window.__trenches.world.p.onGround && window.__trenches.world.scanCd <= 0, 3000); await wait(100);   // the Seal scans only while standing
 await shot('83-scam-message');
-await page.keyboard.press('ArrowDown'); await wait(300);
+await page.keyboard.press('ArrowDown'); await until(() => window.__trenches.world.ents.find((e) => e.t === 'msg').revealed, 1500);
 check(await ev(() => window.__trenches.world.ents.find((e) => e.t === 'msg').revealed), 'standing still and pressing ↓ scans with the Seal: the scam message decrypts');
 await shot('84-seal-scan');
 check(await ev(() => window.__trenches.world.weave.pend & 64 || window.__trenches.world.weave.rows.some((v) => v & 64)), 'a scan weaves a blue thread');
@@ -67,7 +67,7 @@ await ev(() => { window.__trenches.dailyRun = { key: 'test', twist: { key: 'gas'
 await skipStory(); await until(() => window.__trenches.state === 'play');
 check(await ev(() => { const w = window.__trenches.world, g = w.ents.find((e) => e.t === 'gate'); return w.twist === 'gas' && g.fee === w.L.gates[0] * 2; }), 'the gas twist doubles every gate fee');
 check((await page.textContent('#hudYear')).includes('GAS FEES DOUBLED'), 'the HUD names today\'s twist');
-await ev(() => { const w = window.__trenches.world, s = w.ents.find((e) => e.t === 'stall'); w.time = 30; w.p.x = s.x + 6; w.p.y = s.y; w.p.vy = 0; });
+await ev(() => { const w = window.__trenches.world, s = w.ents.find((e) => e.t === 'stall'); if (w.mboss) { w.mboss.beaten = true; s.hidden = false; } w.time = 30; w.p.x = s.x + 6; w.p.y = s.y; w.p.vy = 0; });
 await until(() => window.__trenches.state === 'drop', 4000);
 check(await ev(() => Math.abs(window.__trenches.save.daily.test - 30) < 1), 'a daily run keeps your best time for the day');
 check(!(await ev(() => window.__trenches.save.best[5])), 'daily runs do not touch the story records');

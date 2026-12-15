@@ -2,15 +2,20 @@
 // Debug handle: window.__trenches { world, state, startLevel, LEVELS, save, advanceStory }.
 import { preview } from 'vite';
 import { chromium } from 'playwright';
-export async function start({ save = null, width = 1280, height = 720, setup = null } = {}) {
+export async function start({ save = null, width = 1280, height = 720, setup = null, swiftshader = false, attract = false } = {}) {
   const server = await preview({ preview: { port: 0, open: false }, logLevel: 'silent' });
   const url = server.resolvedUrls.local[0];
-  const args = process.env.HEADLESS_GPU ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  // keep the game loop running at full rate in headless Chrome (no background or occlusion throttling)
+  const noThrottle = ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion'];
+  // real GPU by default (SwiftShader software rendering stalls the game loop on slower CPUs); SWIFTSHADER=1 forces software
+  // perf.mjs asks for SwiftShader: its 4 ms budget is CPU time measured under software rendering (stable across machines)
+  const args = [...noThrottle, ...((process.env.SWIFTSHADER || swiftshader) && !process.env.HEADLESS_GPU ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [])];
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, headless: !process.env.HEADED, args });
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()); });
+  if (!attract) await page.addInitScript(() => { window.__noAttract = true; });   // only judge.mjs tests the attract mode
   if (save) await page.addInitScript((s) => localStorage.setItem('trenches-save', JSON.stringify(s)), save);
   if (setup) await setup(page);
   await page.goto(url);
@@ -26,6 +31,6 @@ export async function start({ save = null, width = 1280, height = 720, setup = n
     console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
     process.exit(failed ? 1 : 0);
   };
-  const skipStory = async () => { for (let i = 0; i < 4 && (await ev(() => window.__trenches.state)) === 'story'; i++) { await wait(300); await page.keyboard.press('Space'); } };
+  const skipStory = async () => { for (let i = 0; i < 10 && (await ev(() => window.__trenches.state)) === 'story'; i++) { await wait(300); await page.keyboard.press('Space'); } };
   return { page, ev, wait, until, check, finish, skipStory, shot: (n) => page.screenshot({ path: `tests/shots/${n}.png` }) };
 }
