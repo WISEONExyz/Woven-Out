@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, writeFileSync } from 'node:fs';
 
 const ALL = [['reach'], ['reach', '--nodash'], ['flow'], ['mechanics'], ['academy'], ['finale'], ['dragon'], ['media'], ['kente'],
-  ['court'], ['mobile'], ['sega'], ['judge'], ['market'], ['modes'], ['perf']];
+  ['court'], ['mobile'], ['sega'], ['judge'], ['market'], ['modes'], ['lighting'], ['perf']];
 const only = process.argv.slice(2);
 const steps = only.length ? ALL.filter(([f]) => only.includes(f)) : ALL;
 const LOG = 'tests/shots/last-run.log';

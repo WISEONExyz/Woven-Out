@@ -5,6 +5,7 @@ import { drawStrip, horizontal, stitch, encode, decode } from './weave.js';
 import { Court } from './court.js';
 import CREATOR from './creator-ghosts.json';   // AOWISEONE's own runs per chapter id: { time, track } (see AGENTS.md, Modes)
 import { World } from './world.js';
+import { GI } from './gi.js';
 import { initAudio, sfx, setVolumes, setHostMuted, setPaused, playSong, musicMode, musicTick } from './audio.js';
 import { loadMedia, say as mediaSay, stopVoice, music as mediaMusic, stopMusic, updateAudioFx, imgUrl, img as mediaImg, credits as mediaCredits, mediaState } from './media.js';
 
@@ -22,6 +23,7 @@ if (save.ghost === undefined) save.ghost = true;
 if (save.crt === undefined) save.crt = true;
 save.scores ||= {}; save.hiscores ||= {}; save.initials ||= 'WIS';
 save.hoops ||= { best: 0, runs: 0 };
+save.light ||= 'auto';                       // Lighting: auto | on | off (radiance cascades, gi.js)
 // a player who already cleared a chapter before the Academy existed doesn't get forced into it
 if (save.unlocked > 1 && !save.tutorialDone) save.tutorialDone = 'skipped';
 
@@ -741,6 +743,10 @@ function wire() {
   document.body.classList.toggle('crt', !!save.crt);
   const apply = () => { save.music = +m.value; save.sfx = +s.value; save.ghost = gh.checked; save.crt = crt.checked; document.body.classList.toggle('crt', save.crt); setVolumes({ music: save.music, sfx: save.sfx }); persist(); };
   m.oninput = s.oninput = gh.onchange = crt.onchange = apply;
+  const li = $('setLight'), showLight = () => { $('lightInfo').textContent = giStatus(); };
+  li.value = save.light; showLight();
+  li.onchange = () => { save.light = li.value; giOff = ''; giSlow = 0; if (li.value !== 'off') save.lightSlow = false; persist(); sfx.ui(); showLight(); };
+  $('settings').addEventListener('transitionstart', showLight); document.querySelector('[data-open="settings"]').addEventListener('click', showLight);
   // START / SELECT on the handheld
   $('pauseBtn').onclick = () => { sfx.ui(); if (state === 'gulag' && hoops) hoopsOver(); else if (state === 'play') pause(true); else if (state === 'pause') pause(false); else if (state === 'title') $('btnPlay').click(); else if (state === 'story') advanceStory(); else if (state === 'drop' && !initialsOn) next(); };
   $('selectBtn').onclick = () => { sfx.ui(); if (state === 'play') pause(true); else if (state === 'title' || state === 'chapters') wallet(); else if (state === 'wallet') title(); };
@@ -777,6 +783,32 @@ function hud() {
 }
 
 // ---------- loop ----------
+// ---------- lighting (piece 4): radiance cascades when wanted and safe; the Canvas 2D lighting is always the fallback ----------
+let gi = null, giOff = '', giSlow = 0, giDt = 1 / 60;
+function giUse() {
+  if (save.light === 'off' || giOff) return false;
+  if (!gi) gi = new GI();
+  if (!gi.ok) return false;
+  return save.light === 'on' || (!gi.software && !save.lightSlow);   // Auto: never on a software renderer, or after this device ran it slow
+}
+function giStatus() {
+  if (save.light === 'off') return 'Off: the classic lighting.';
+  if (!gi) gi = new GI();
+  if (!gi.ok) return `Not available here (${gi.reason || 'no WebGL2'}): the classic lighting.`;
+  if (save.light === 'auto' && gi.software) return 'Auto: off (software graphics).';
+  if (save.light === 'auto' && save.lightSlow) return 'Auto: off (it ran slow on this device). Choose On to force it.';
+  if (giOff) return 'Switched off this session to keep things smooth.';
+  return 'On: every light casts soft light and shadows.';
+}
+// a frame interval over 20 ms on average for 2 s turns it off (Auto remembers; On only for this session)
+function giGuard(dt) {
+  giDt = giDt * 0.9 + dt * 0.1;
+  giSlow = giDt > 0.02 ? giSlow + dt : 0;
+  if (giSlow < 2) return;
+  giOff = 'slow'; giSlow = 0; if (save.light === 'auto') { save.lightSlow = true; persist(); }
+  ui.toast('Lighting off to keep things smooth');
+}
+
 let last = performance.now();
 const prof = { avg: 0, max: 0 };
 const demoInput = { left: false, right: false, jump: false, jumpPressed: false };
@@ -847,9 +879,16 @@ function loop(now) {
   else if (state === 'title' || state === 'chapters') { world.cam.x += dt * 20; world.update(dt, demoInput); }
   input.jumpPressed = false;
   if (state === 'pause') return;           // keep last frame on screen
+  const useGI = giUse();
+  world.giOn = useGI;
   world.render(bctx, vw, vh);
+  let frame = buf;
+  if (useGI) {
+    try { frame = gi.render(buf, world, vw, vh, world.cx, world.cy); } catch (e) { gi.ok = false; gi.reason = String(e && e.message || e); frame = buf; }
+    if (state === 'play') giGuard(dt);
+  }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(buf, 0, 0, vw, vh, ox, oy, Math.round(vw * scale), gh);
+  ctx.drawImage(frame, 0, 0, vw, vh, ox, oy, Math.round(vw * scale), gh);
   if (state === 'play') { world.view = { x: ox, y: oy, w: Math.round(vw * scale), h: gh }; ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, world.view.w, gh); ctx.clip(); world.renderText(ctx, scale, ox, oy); ctx.restore(); }
   const ms = performance.now() - t0;
   prof.avg = prof.avg * 0.97 + ms * 0.03; prof.max = Math.max(prof.max * 0.999, ms);
@@ -872,7 +911,7 @@ async function boot() {
   og.onPause((p) => { setPaused(p); if (p) pause(true); });
   og.audio.onHostMute((m) => setHostMuted(m));
 }
-window.__trenches = { get attract() { return attract; }, modes, taMenu, get taRun() { return taRun; }, get hoops() { return hoops; }, hoopsOver, boardLog, CREATOR,
+window.__trenches = { get attract() { return attract; }, get gi() { return gi; }, lighting: () => ({ mode: save.light, on: giUse(), ok: !!gi && gi.ok, software: !!gi && gi.software, float: !!gi && gi.float, renderer: gi && gi.renderer, reason: gi && gi.reason, off: giOff, status: giStatus() }), giGuard, modes, taMenu, get taRun() { return taRun; }, get hoops() { return hoops; }, hoopsOver, boardLog, CREATOR,
   // AOWISEONE: after timing each year in Time Attack, run copy(__trenches.exportGhosts()) in the console and paste it into src/creator-ghosts.json
   exportGhosts: () => JSON.stringify(Object.fromEntries(LEVELS.filter((L) => ghosts[L.id] && save.best[L.id]?.fastest).map((L) => [L.id, { time: +save.best[L.id].fastest.toFixed(2), track: ghosts[L.id] }]))), get initialsOn() { return initialsOn; }, get tallyPending() { return !!tallyPending; }, confirmInitials, actCard, get court() { return court; }, enterCourt, leaveCourt, today, SECRET, get dailyRun() { return dailyRun; }, set dailyRun(v) { dailyRun = v; }, media: mediaState, prof, get world() { return world; }, get state() { return state; }, startLevel, LEVELS, TUTORIAL, save, advanceStory, wallet, chapters, title, persist };
 boot();

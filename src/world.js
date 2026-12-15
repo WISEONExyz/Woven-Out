@@ -1358,6 +1358,15 @@ export class World {
     const B = this.boss;
     if (B && B.active && !B.beaten) { add(B.x + 15, B.y + 12, 120, 4); if (B.mic) add(B.mic.x + 4, B.mic.y + 4, 40, 0); }
     for (const a of this.amb) if (a.glow) add(a.x, a.y, 12, 1, 0.8);
+    const M = this.mboss;          // THE MARKET: its candles, red crash and face are light sources too
+    if (M && M.active) {
+      for (const c of M.candles) if (c.h > 2) add(c.x + c.w / 2, c.y + 4, 34, 5, 0.75);
+      for (const c of M.steps) if (c.h > 2) add(c.x + c.w / 2, c.y + 4, 30, 5, 0.6);
+      for (const r of M.reds) if (r.h > 2) add(r.x + r.w / 2, M.fy - r.h / 2, 40, 3, 0.8);
+      if (!M.beaten && M.phase !== 1) add(M.bx + 17, M.by + 15, 46, M.phase === 0 ? 2 : 4, 0.8);
+    }
+    this.rainK = rain;
+    if (this.giOn) return;          // radiance cascades (gi.js) light this frame from L instead
     if (dark > 0) {
       // half-resolution light map (it's soft anyway), scaled up with smoothing
       const lw = Math.ceil(vw / 2), lh = Math.ceil(vh / 2);

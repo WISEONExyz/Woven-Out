@@ -44,6 +44,8 @@
   .chap .tag { font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--accent); }
   #hoopsBoard { margin: 10px 0 16px; display: flex; flex-direction: column; gap: 3px; font-weight: 700; }
   #hoopsBoard .me { color: var(--sand); }
+  .setinfo { display: block; margin: -4px 0 8px; font-size: 12px; opacity: .75; text-align: left; }
+  #setLight { font: inherit; font-size: 14px; padding: 2px 6px; border-radius: 6px; }
   #hudTime.ahead { color: #127a34; } #hudTime.behind { color: var(--char); }
   .chap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-transform: none; min-height: 112px; height: auto; }
   .chap .yr { font-size: 26px; font-weight: 900; }
@@ -451,6 +453,8 @@
   <label>Sound effects <input id="setSfx" type="range" min="0" max="1" step="0.05" /></label>
   <label>Race my best-run ghost <input id="setGhost" type="checkbox" /></label>
   <label>Retro CRT scanlines <input id="setCrt" type="checkbox" /></label>
+  <label>Lighting <select id="setLight"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
+  <small id="lightInfo" class="setinfo"></small>
   <button data-close="settings" style="margin-top:8px">Back</button>
 </div></div>
 
