@@ -21,6 +21,7 @@ export async function loadMedia() {
 }
 export const has = (kind, id) => !!(M.manifest && M.manifest[kind] && M.manifest[kind][id]);
 export const credits = () => (M.manifest && M.manifest.credits) || {};
+export const count = (kind) => Object.keys((M.manifest && M.manifest[kind]) || {}).length;   // how many generated files of a kind
 export function img(id) { const im = M.imgs[id]; return im && im.complete && im.naturalWidth ? im : null; }
 export function imgUrl(id) { return has('images', id) ? url(M.manifest.images[id]) : null; }
 
@@ -52,6 +53,7 @@ export async function say(speaker, text) {
   M.voiceSrc = s; M.lastVoice = id; M.voiceUntil = ctx.currentTime + b.duration;
   // duck the music under the voice
   const g = musicBus.gain, t = ctx.currentTime;
+  M.musicVol = musicLevel();              // a voice can play before the first updateAudioFx frame (e.g. the boot chant)
   g.cancelScheduledValues(t); g.setTargetAtTime(M.musicVol * 0.35, t, 0.05); g.setTargetAtTime(M.musicVol, t + b.duration, 0.25);
   s.onended = () => { if (M.voiceSrc === s) M.voiceSrc = null; };
   return true;
@@ -99,13 +101,16 @@ function stopTrack() { if (M.track) { try { M.track.src.stop(); } catch {} M.tra
 export function stopMusic() { M.want = null; M.pending = null; stopTrack(); setProcedural(true); }
 const pos = () => { const { ctx } = audioParts(); const T = M.track; return ((ctx.currentTime - T.t0) * 1) % T.buf.duration; };
 
+// the music bus level (always a finite number, whatever the save holds)
+function musicLevel() { const v = +audioParts().vol.music; return (Number.isFinite(v) ? v : 0.5) * 0.32; }
+
 // called every frame with the live world: the soundtrack reacts to what is happening
 export function updateAudioFx(world, state) {
   const { ctx, lp, hp, musicBus, vol } = audioParts();
   if (!ctx) return;
   wrapSfx();
   if (M.want && !M.pending && (!M.track || M.track.key !== M.want) && has('music', M.want)) music(M.want);
-  M.musicVol = vol.music * 0.32;
+  M.musicVol = musicLevel();
   let lpf = 20000, hpf = 10, rate = 1, reverse = false;
   if (world && state === 'play') {
     const m = world.market, p = world.p;

@@ -28,7 +28,7 @@ function apply() {
   sfxBus.gain.value = vol.sfx * 0.55;
   voiceBus.gain.value = Math.min(1, vol.sfx * 1.25);
 }
-export function setVolumes(v) { Object.assign(vol, v); apply(); }
+export function setVolumes(v) { for (const k of ['music', 'sfx']) if (Number.isFinite(+v[k])) vol[k] = +v[k]; apply(); }   // ignore missing / bad values
 // for src/media.js (generated audio plugs into the same buses)
 export function audioParts() { return { ctx, master, sfxBus, musicBus, voiceBus, lp, hp, vol }; }
 export function setProcedural(on) { proceduralOn = on; }

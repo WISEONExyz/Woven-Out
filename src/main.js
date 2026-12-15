@@ -8,7 +8,7 @@ import { HOOPS_FOES, hoopsCall, HOOPS_OVER } from './media-catalog.js';   // AOW
 import { World } from './world.js';
 import { GI } from './gi.js';
 import { initAudio, sfx, setVolumes, setHostMuted, setPaused, playSong, musicMode, musicTick } from './audio.js';
-import { loadMedia, say as mediaSay, stopVoice, music as mediaMusic, stopMusic, updateAudioFx, imgUrl, img as mediaImg, credits as mediaCredits, mediaState } from './media.js';
+import { loadMedia, say as mediaSay, stopVoice, music as mediaMusic, stopMusic, updateAudioFx, imgUrl, img as mediaImg, credits as mediaCredits, count as mediaCount, mediaState } from './media.js';
 
 const started = og.init();
 const $ = (id) => document.getElementById(id);
@@ -634,7 +634,10 @@ function applyMediaArt() {
   const t = imgUrl('title');
   if (t) $('title').style.setProperty('--art', `url("${t}")`);
   const c = mediaCredits(), parts = [];
-  if (c.elevenlabs) parts.push('Voices, sound & music: ElevenLabs');
+  if (c.elevenlabs) {   // name only what was generated (voices alone, or with sound / music)
+    const k = [mediaCount('voice') && 'Voices', mediaCount('sfx') && 'sound', mediaCount('music') && 'music'].filter(Boolean);
+    if (k.length) parts.push(`${k.length > 1 ? k.slice(0, -1).join(', ') + ' & ' + k.at(-1) : k[0]}: ElevenLabs`);
+  }
   if (c.fal) parts.push('Art: fal');
   if (c.ownVoice) parts.push('Voice: AOWISEONE');   // recorded with tools/own-media.mjs
   if (c.ownArt) parts.push('Artwork: AOWISEONE');
