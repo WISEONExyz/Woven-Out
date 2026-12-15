@@ -17,6 +17,7 @@ npm test                             # build + reachability + full flow + perf
 | --- | --- |
 | `npm run build` | Production build to `dist/` (what OpenGame uploads) |
 | `npm run test:reach` | **Run after every level edit.** Simulates the real jump physics from every surface and proves the start → drop stall path exists in all 6 levels, and that every lost NFT is reachable (or listed in `NFT_NEEDS` as needing a wall jump / possession). Runs in Node, no browser. |
+| `npm run test:import` | Node: the recording list numbers every voiced line once (boot chant, then story cards), import maps numbered recordings and slot-named pictures into `public/media` (temp folder), warns on .opus, empty takes, unknown numbers, stale lines, unknown slots; `--detail` |
 | `npm run test:finale` | Browser: the real airdrop (claim and walk past), the 2021-you finale (scammed and retry, waits, talks, stall appears) |
 | `npm run test:dragon` | Browser: EMBER unlock, 2023 cameo, flapping, fire breath, no records saved, Academy on foot |
 | `npm run test:kente` | Browser: weaving, vault deny/open, cloth on the drop screen, Seal scan (messages, real airdrop, fake planks), no rewinds in 2026, learning scammers, daily twist + records, stitched cloth decrypt, 2027 and its hidden path |
@@ -98,7 +99,7 @@ npm test                             # build + reachability + full flow + perf
 
 ### Generated media (ElevenLabs, fal)
 
-See **MEDIA.md**. `src/media-catalog.js` lists every voice line, sfx, music loop and image; `tools/elevenlabs.mjs` and `tools/fal.mjs` generate them into `public/media/` with a `manifest.json`; `src/media.js` uses them if present (voice on story cards, signs, NPCs, lessons, boss and finale; per-chapter loops; adaptive music: reverse on revert, slow/dark in bear markets, tape-stop on falls, phone-speaker filter while possessed). No keys in the build, nothing fetched from an API at runtime. With no manifest the game falls back to the procedural audio and pixel art. `npm run test:media` covers it with stand-in files.
+See **MEDIA.md**. Free route: `npm run media:list` writes a numbered recording list (`media-inbox/RECORDING-LIST.md`), `npm run media:import` brings in the creator's own recordings and artwork (`tools/own-media.mjs`, credits `ownVoice` / `ownArt`). `src/media-catalog.js` lists every voice line, sfx, music loop and image; `tools/elevenlabs.mjs` and `tools/fal.mjs` generate them into `public/media/` with a `manifest.json`; `src/media.js` uses them if present (voice on story cards, signs, NPCs, lessons, boss and finale; per-chapter loops; adaptive music: reverse on revert, slow/dark in bear markets, tape-stop on falls, phone-speaker filter while possessed). No keys in the build, nothing fetched from an API at runtime. With no manifest the game falls back to the procedural audio and pixel art. `npm run test:media` covers it with stand-in files.
 
 ### Trenches Academy (tutorial)
 

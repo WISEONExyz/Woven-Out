@@ -12,7 +12,7 @@ const wav = (sec, f) => { const sr = 22050, n = Math.floor(sr * sec), b = Buffer
 const png = (w, h, c) => sharp({ create: { width: w, height: h, channels: 3, background: c } }).png().toBuffer();
 const story1 = voiceKey('me', LEVELS[0].story[0]);
 const files = { 'voice/v.wav': wav(0.5, 440), 'sfx/s.wav': wav(0.2, 880), 'music/m.wav': wav(3, 220), 'img/nft.png': await png(48, 48, '#ff00aa'), 'img/story.png': await png(320, 180, '#2244ff'), 'img/title.png': await png(480, 270, '#ffaa00') };
-const manifest = { voice: {}, sfx: { stomp: 'sfx/s.wav', possess: 'sfx/s.wav' }, music: {}, images: { title: 'img/title.png', 'story-1': 'img/story.png', 'nft-1-0': 'img/nft.png' }, credits: { elevenlabs: true, fal: true } };
+const manifest = { voice: {}, sfx: { stomp: 'sfx/s.wav', possess: 'sfx/s.wav' }, music: {}, images: { title: 'img/title.png', 'story-1': 'img/story.png', 'nft-1-0': 'img/nft.png' }, credits: { elevenlabs: true, fal: true, ownVoice: true, ownArt: true } };
 for (const L of [TUTORIAL, ...LEVELS]) for (const t of L.story) manifest.voice[voiceKey('me', t)] = 'voice/v.wav';
 manifest.voice[voiceKey('boss', BOSS_LINES.live)] = 'voice/v.wav';
 for (const v of Object.values(MARKET_LINES)) for (const t of [v].flat()) manifest.voice[voiceKey(v === MARKET_LINES.fans ? 'npc' : 'market', t)] = 'voice/v.wav';
@@ -28,6 +28,7 @@ const { page, ev, wait, until, check, finish, skipStory, shot } = T;
 await page.keyboard.press('KeyA'); await wait(300);   // a gesture so the browser allows audio
 check(await until(() => !!window.__trenches.media.manifest, 4000), 'the game finds public/media/manifest.json');
 check((await page.textContent('#mediaCredits')).includes('ElevenLabs') && (await page.textContent('#mediaCredits')).includes('fal'), 'title screen credits ElevenLabs and fal');
+check(/Voice: AOWISEONE.*Artwork: AOWISEONE/.test(await page.textContent('#mediaCredits')), 'title screen credits AOWISEONE for his own recordings and artwork');
 check(await ev(() => getComputedStyle(document.getElementById('title')).getPropertyValue('--art').includes('title.png')), 'fal key art sits behind the title screen');
 check(await until(() => window.__trenches.media.track && window.__trenches.media.track.key === 'title', 4000), 'the title plays its generated music loop');
 // story card: narrated, illustrated

@@ -24,6 +24,10 @@ export const HOOPS_OVER = 'Run over. Run it back?';
 
 export const BOSS_LINES = { live: 'You are live on THE SPACE. Everyone, this is the guy.', quotes: ["That handle isn't me!", 'Check the dates!', 'I was playing ball!'] };
 
+// a line as it should be spoken (symbols and short forms spelled out); used by the voice generator and the recording list
+export const speakable = (t) => t.replace(/₦\s?([\d,]+)/g, '$1 naira').replace(/\bNFTs?\b/g, (m) => (m.endsWith('s') ? 'N F Ts' : 'N F T')).replace(/\bDM\b/g, 'D M').replace(/\bTEZ\b/g, 'tez').replace(/← → or A \/ D/g, 'the arrow keys or A and D').replace(/\(or ↑ \/ W\)/g, '(or up, or W)').replace(/◀ ▶ ▲ ▼/g, 'the arrow buttons')
+  .replace(/◀ ▶/g, 'left and right').replace(/↓/g, 'down').replace(/▲/g, 'the jump button').replace(/▼/g, 'the down button').replace(/⚡/g, 'the dash button').replace(/⟲/g, 'the rewind button').replace(/[←→↑]/g, '');;
+
 // every (speaker, text) pair the game can voice
 export function voiceLines(LEVELS, TUTORIAL, extra = {}) {
   const out = [], seen = new Set();

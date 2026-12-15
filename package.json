@@ -22,12 +22,15 @@
     "media:music": "node tools/elevenlabs.mjs music",
     "media:art": "node tools/fal.mjs all",
     "media:dry": "node tools/elevenlabs.mjs all --dry && node tools/fal.mjs all --dry",
+    "media:list": "node tools/own-media.mjs list",
+    "media:import": "node tools/own-media.mjs import",
     "test:kente": "node tests/kente.mjs",
     "test:court": "node tests/court.mjs",
     "test:judge": "node tests/judge.mjs",
     "test:market": "node tests/market.mjs",
     "test:modes": "node tests/modes.mjs",
-    "test:lighting": "node tests/lighting.mjs"
+    "test:lighting": "node tests/lighting.mjs",
+    "test:import": "node tests/import.mjs"
   },
   "keywords": [],
   "author": "",

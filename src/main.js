@@ -636,6 +636,8 @@ function applyMediaArt() {
   const c = mediaCredits(), parts = [];
   if (c.elevenlabs) parts.push('Voices, sound & music: ElevenLabs');
   if (c.fal) parts.push('Art: fal');
+  if (c.ownVoice) parts.push('Voice: AOWISEONE');   // recorded with tools/own-media.mjs
+  if (c.ownArt) parts.push('Artwork: AOWISEONE');
   $('mediaCredits').textContent = parts.join(' · ');
   if (state === 'title') mediaMusic('title');
 }

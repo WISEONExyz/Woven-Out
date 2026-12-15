@@ -16,7 +16,7 @@ import './env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { LEVELS, TUTORIAL, SECRET, CLOTH_MESSAGE } from '../src/levels.js';
-import { voiceLines, SPEAKERS, SFX, MUSIC, MUSIC_MS } from '../src/media-catalog.js';
+import { voiceLines, SPEAKERS, SFX, MUSIC, MUSIC_MS, speakable } from '../src/media-catalog.js';
 
 const API = process.env.ELEVENLABS_BASE || 'https://api.elevenlabs.io';
 const KEY = process.env.ELEVENLABS_API_KEY;
@@ -44,9 +44,6 @@ async function post(route, body, query = '') {
 }
 const write = (rel, buf) => { const f = path.join(OUT, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, buf); };
 // read currency and handles the way a person would say them
-const speakable = (t) => t.replace(/₦\s?([\d,]+)/g, '$1 naira').replace(/\bNFTs?\b/g, (m) => (m.endsWith('s') ? 'N F Ts' : 'N F T')).replace(/\bDM\b/g, 'D M').replace(/\bTEZ\b/g, 'tez').replace(/← → or A \/ D/g, 'the arrow keys or A and D').replace(/\(or ↑ \/ W\)/g, '(or up, or W)').replace(/◀ ▶ ▲ ▼/g, 'the arrow buttons')
-  .replace(/◀ ▶/g, 'left and right').replace(/↓/g, 'down').replace(/▲/g, 'the jump button').replace(/▼/g, 'the down button').replace(/⚡/g, 'the dash button').replace(/⟲/g, 'the rewind button').replace(/[←→↑]/g, '');
-
 function voiceFor(speaker) {
   const base = speaker.startsWith('npc_') ? 'npc' : speaker;
   const spec = SPEAKERS[base] || SPEAKERS.npc;

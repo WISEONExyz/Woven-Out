@@ -5,6 +5,25 @@ When you generate media with the scripts below, the game finds `public/media/man
 the files instead. Nothing is called at runtime: the files are made on your machine and built into the game,
 so API keys never reach players, and the first frame renders offline (an OpenGame review requirement).
 
+## 0. Free: your own voice and your own artwork
+
+No keys, no network. Lines you skip stay silent and slots you skip keep the game's pixel art, so any amount helps.
+
+```bash
+npm run media:list      # writes media-inbox/RECORDING-LIST.md: every line, numbered, most important first, + the art slots
+# record line 001 as 001.m4a, 002 as 002.m4a ... into media-inbox/voice/ (phone voice memos are perfect; .mp3/.wav too)
+# put pictures in media-inbox/art/ named after the slot: nft-1-0.png (Lost Souls #1), story-2.jpg, title.png ...
+npm run media:import    # copies the voice files, pixelates the art (--detail = 2x size), updates public/media/manifest.json
+npm run build
+```
+
+- Section 1 of the list (24 lines: the "WISE-ONE!" boot chant and every story card) is the part players hear most.
+- `media-inbox/` is git-ignored; what ships is `public/media/`. `lines.json` there remembers which number is which
+  line: if a line's text changes later, import refuses that old recording and says so (run `media:list` again).
+- .opus/.ogg (WhatsApp voice notes) import with a warning: older iPhones can't play them.
+- The title screen credits "Voice: AOWISEONE" / "Artwork: AOWISEONE" (`credits.ownVoice` / `ownArt`).
+- Only use pictures you made or have the rights to. Test: `npm run test:import` (in a temp folder).
+
 ## 1. ElevenLabs: voice, sound and a soundtrack that reacts to play
 
 ```bash
