@@ -8,8 +8,10 @@ const G = 1500, BG = 820, RUN = 122, JUMP = 400, PW = 10, PH = 15, FIRST_TO = 3,
 const AX = (img, x) => Math.round(x + PW / 2 - img.width / 2), AY = (img, y) => Math.round(y + PH + 1 - img.height);
 
 export class Court {
-  constructor({ theme, skill = 0.62, touch = false, onEnd }) {
+  // foe / speed / acc / react / intro / end are for 1v1 Hoops (Modes); story THE COURT uses the defaults
+  constructor({ theme, skill = 0.62, touch = false, onEnd, foe = 'FAKE YOU', speed = 1, acc = 0, react = 0, intro = null, end = null }) {
     this.theme = theme; this.skill = skill; this.touch = touch; this.onEnd = onEnd;
+    this.foe = foe; this.speed = speed; this.acc = acc; this.react = react; this.intro = intro; this.end = end;
     this.score = [0, 0]; this.time = TIME; this.t = 0; this.phase = 'intro'; this.phaseT = 3.2;
     this.texts = []; this.netT = 0; this.W = 0;
   }
@@ -66,7 +68,7 @@ export class Court {
     if (h) { const o = h === me ? bot : me; if (o.dashT > 0 && h.safe <= 0 && Math.abs(o.x - h.x) < 15 && Math.abs(o.y - h.y) < 14) { if (Math.random() < (o === bot ? 0.35 + this.skill * 0.4 : 0.6)) { b.holder = o; o.dashT = 0; this.float(o.x - 10, o.y - 12, 'STOLEN!', o === me ? '#7dffb0' : '#ff7a88'); sfx.stomp(); } o.dashT = 0; } }
   }
   moveBody(p, dir, jumpPressed, dt) {
-    const sp = p === this.bot ? RUN * (0.86 + this.skill * 0.28) : RUN;
+    const sp = p === this.bot ? RUN * (0.86 + this.skill * 0.28) * this.speed : RUN;
     if (p.dashT > 0) p.vx = p.face * 230;
     else if (dir) { p.vx += dir * 1400 * dt; if (Math.abs(p.vx) > sp) p.vx = Math.sign(p.vx) * sp; p.face = dir; }
     else if (p.ground) { const f = 1800 * dt; p.vx = Math.abs(p.vx) <= f ? 0 : p.vx - Math.sign(p.vx) * f; }
@@ -142,8 +144,8 @@ export class Court {
       if (Math.abs(target - bot.x) > 5) dir = Math.sign(target - bot.x);
       // a defender right in front: cross over sometimes
       if (me.x > bot.x && me.x - bot.x < 18 && me.ground && Math.random() < s * dt * 2.2) this.dash(bot, 1);
-      if (bot.ground && (Math.abs(target - bot.x) <= 5 || bot.hold > 2.6) && bot.think <= 0) { jump = true; bot.think = 0.4; bot.wantShot = true; }
-      if (!bot.ground && bot.wantShot && bot.vy > -40) { bot.wantShot = false; this.shoot(bot, Math.min(1, s * 0.85 + Math.random() * 0.25)); bot.spot = W * (0.4 + Math.random() * 0.3); bot.hold = 0; }
+      if (bot.ground && (Math.abs(target - bot.x) <= 5 || bot.hold > 2.6) && bot.think <= 0) { jump = true; bot.think = 0.4 + this.react; bot.wantShot = true; }
+      if (!bot.ground && bot.wantShot && bot.vy > -40) { bot.wantShot = false; this.shoot(bot, Math.max(0, Math.min(1, s * 0.85 + Math.random() * 0.25 + this.acc))); bot.spot = W * (0.4 + Math.random() * 0.3); bot.hold = 0; }
     } else if (b.holder === me) {
       const guard = me.x + 20 + (1 - s) * 8;                                  // stay between you and the hoop
       if (Math.abs(guard - bot.x) > 3) dir = Math.sign(guard - bot.x);
@@ -213,22 +215,24 @@ export class Court {
   renderText(g, scale, ox, oy) {
     const sx = (x) => ox + x * scale, sy = (y) => oy + y * scale, W = this.W;
     const text = (t, x, y, size, col, align = 'center') => { g.font = `800 ${Math.round(size * scale)}px system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.lineWidth = scale; g.strokeStyle = '#14101a'; g.strokeText(t, sx(x), sy(y)); g.fillStyle = col; g.fillText(t, sx(x), sy(y)); };
-    text(`YOU ${this.score[0]} — ${this.score[1]} FAKE YOU`, W / 2, 14, 7, '#fff6d8');
+    text(`YOU ${this.score[0]} — ${this.score[1]} ${this.foe}`, W / 2, 14, 7, '#fff6d8');
     text(`${Math.max(0, Math.ceil(this.time))}s · first to ${FIRST_TO}`, W / 2, 25, 4.2, '#c8c0d8');
     for (const q of this.texts) { g.globalAlpha = Math.min(1, q.t * 2); text(q.text, q.x + 8, q.y, 4.6, q.color); }
     g.globalAlpha = 1;
     if (this.phase === 'intro') {
       g.fillStyle = 'rgba(10,6,16,0.72)'; g.fillRect(ox, sy(62), W * scale, 78 * scale);
-      text('THE COURT', W / 2, 76, 11, '#ffd34a');
-      text('They set you up while you were out playing ball.', W / 2, 94, 4.6, '#fff6d8');
-      text('Beat the fake you to win your name back. First to 3.', W / 2, 104, 4.6, '#fff6d8');
+      const I = this.intro || ['THE COURT', 'They set you up while you were out playing ball.', 'Beat the fake you to win your name back. First to 3.'];
+      text(I[0], W / 2, 76, 11, '#ffd34a');
+      text(I[1], W / 2, 94, 4.6, '#fff6d8');
+      text(I[2], W / 2, 104, 4.6, '#fff6d8');
       text(this.touch ? 'Hold ▲ to jump, let go at the top to shoot · ⚡ steal / crossover' : 'Hold jump, let go at the top to shoot · Dash: steal / crossover', W / 2, 118, 3.8, '#c8c0d8');
       text(String(Math.ceil(this.phaseT)), W / 2, 131, 6, '#7dffb0');
     }
     if (this.phase === 'end') {
       g.fillStyle = 'rgba(10,6,16,0.72)'; g.fillRect(ox, sy(70), W * scale, 56 * scale);
-      text(this.won ? 'NAME RECOVERED' : 'THE FAKE KEEPS YOUR NAME', W / 2, 88, 9, this.won ? '#7dffb0' : '#ff7a88');
-      text(this.won ? 'Back to the trenches with 1 vibe.' : 'Start the year over. No dash, no possession until you finish it.', W / 2, 108, 4.4, '#fff6d8');
+      const E = this.end ? this.end[this.won ? 0 : 1] : this.won ? ['NAME RECOVERED', 'Back to the trenches with 1 vibe.'] : ['THE FAKE KEEPS YOUR NAME', 'Start the year over. No dash, no possession until you finish it.'];
+      text(E[0], W / 2, 88, 9, this.won ? '#7dffb0' : '#ff7a88');
+      text(E[1], W / 2, 108, 4.4, '#fff6d8');
     }
   }
 }

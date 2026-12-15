@@ -3,6 +3,7 @@ import { buildSprites, buildHero, SKINS, S } from './sprites.js';
 import { LEVELS, ENDING, TUTORIAL, SECRET, CLOTH_MESSAGE } from './levels.js';
 import { drawStrip, horizontal, stitch, encode, decode } from './weave.js';
 import { Court } from './court.js';
+import CREATOR from './creator-ghosts.json';   // AOWISEONE's own runs per chapter id: { time, track } (see AGENTS.md, Modes)
 import { World } from './world.js';
 import { initAudio, sfx, setVolumes, setHostMuted, setPaused, playSong, musicMode, musicTick } from './audio.js';
 import { loadMedia, say as mediaSay, stopVoice, music as mediaMusic, stopMusic, updateAudioFx, imgUrl, img as mediaImg, credits as mediaCredits, mediaState } from './media.js';
@@ -20,6 +21,7 @@ const saveGhosts = () => { try { localStorage.setItem(KEY + '-ghosts', JSON.stri
 if (save.ghost === undefined) save.ghost = true;
 if (save.crt === undefined) save.crt = true;
 save.scores ||= {}; save.hiscores ||= {}; save.initials ||= 'WIS';
+save.hoops ||= { best: 0, runs: 0 };
 // a player who already cleared a chapter before the Academy existed doesn't get forced into it
 if (save.unlocked > 1 && !save.tutorialDone) save.tutorialDone = 'skipped';
 
@@ -150,7 +152,7 @@ const input = { left: false, right: false, up: false, down: false, jump: false, 
 const held = new Set();
 const K = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], jump: ['Space', 'ArrowUp', 'KeyW', 'KeyZ'], dash: ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyK'], revert: ['KeyR'] };
 addEventListener('keydown', (e) => {
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) || (initialsOn && e.code === 'Enter')) e.preventDefault();
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) || (state === 'drop' && e.code === 'Enter')) e.preventDefault();   // the drop screen handles Enter itself (it must not also click the next screen's focused button)
   if (e.repeat) return;
   held.add(e.code);
   if (K.jump.includes(e.code)) input.jumpPressed = true;
@@ -197,6 +199,8 @@ function pollInput() {
 let state = 'loading', world = null, levelIdx = 0, storyI = 0, storyT = 0, bearRun = false, dragonRun = false;
 const cur = () => (levelIdx < 0 ? TUTORIAL : levelIdx === 100 ? SECRET : LEVELS[levelIdx]);
 let dailyRun = null, court = null, nerfRun = false;
+let taRun = null, hoops = null;            // Modes: Time Attack run { idx, go, ghostBy, reach, prevBest }, 1v1 Hoops ladder { rung, streak }
+const boardLog = [];                        // every leaderboard key submitted (tests read it)
 // ---------- daily twist: same rules for everyone today, seeded by the date ----------
 const TWISTS = [
   { key: 'gas', name: 'Tolls doubled', icon: '💸' }, { key: 'fast', name: 'Scammers on speed', icon: '💨' },
@@ -212,6 +216,7 @@ const allVaults = () => LEVELS.every((L) => save.vaults[L.id]);
 const vaultCount = () => LEVELS.filter((L) => save.vaults[L.id]).length;
 // ---------- leaderboards (OpenGame): chapter speedruns + the daily twist ----------
 async function board(key, value, tags) {
+  boardLog.push(key);
   try {
     const b = og.leaderboard && og.leaderboard(key); if (!b) return null;
     const sent = await (tags ? b.submitRun({ value, tags }) : b.submit(value));
@@ -277,15 +282,6 @@ function chapters() {
   t.querySelector('.st').textContent = save.tutorialDone === true ? 'Graduated · every move explained' : 'Every move, explained';
   t.onclick = () => { sfx.ui(); startLevel(-1); };
   g.appendChild(t);
-  if (modesOpen()) {
-    const T = today(), L = LEVELS[T.idx], best = save.daily[T.key];
-    const dcard = document.createElement('button'); dcard.className = 'chap daily';
-    dcard.innerHTML = `<span class="yr">Daily twist</span><span class="nm"></span><span class="st"></span>`;
-    dcard.querySelector('.nm').textContent = `${T.twist.icon} ${T.twist.name}`;
-    dcard.querySelector('.st').textContent = `${L.year} · ${L.title}` + (best ? ` · your best ${fmt(best)}` : ' · new rules today');
-    dcard.onclick = () => { sfx.ui(); dailyRun = T; startLevel(T.idx); };
-    g.appendChild(dcard);
-  }
   if (save.secret) {
     const sc = document.createElement('button'); sc.className = 'chap secret';
     sc.innerHTML = `<span class="yr">2027</span><span class="nm">Unwritten</span><span class="st">${save.secretDone ? 'Walked' : 'Decrypted from your cloth'}</span>`;
@@ -316,17 +312,103 @@ function chapters() {
   setState('chapters', 'chapters');
 }
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const fmt2 = (t) => `${fmt(t)}.${Math.floor((t % 1) * 10)}`;
+
+// ---------- Modes (DESIGN.md piece 3): Story, Time Attack, Daily Challenge, 1v1 Hoops ----------
+function modeCard(g, cls, yr, nm, st, go) {
+  const b = document.createElement('button'); b.className = 'chap mode ' + cls;
+  b.innerHTML = '<span class="yr"></span><span class="nm"></span><span class="st"></span>';
+  b.querySelector('.yr').textContent = yr; b.querySelector('.nm').textContent = nm; b.querySelector('.st').textContent = st;
+  b.onclick = () => { sfx.ui(); go(); }; g.appendChild(b); return b;
+}
+function modes() {
+  taRun = null; dailyRun = null; hoops = null; $('toasts').innerHTML = '';   // no toasts left over from a level
+  const g = $('modeGrid'); g.innerHTML = '';
+  const T = today(), DL = LEVELS[T.idx], db = save.daily[T.key];
+  modeCard(g, 'story', 'Story', 'Your 2021–2026 journey, year by year.', save.unlocked > 1 ? `Continue · ${LEVELS[storyIdx()].year}` : 'Start at 2021', () => startLevel(storyIdx()));
+  modeCard(g, 'timeattack', 'Time Attack', 'Race any year against the clock and your best ghost.', `${LEVELS.filter((L) => save.best[L.id]?.fastest).length}/6 years timed`, taMenu);
+  modeCard(g, 'daily', 'Daily Challenge', "Today's twist on a year. One shared board.", `${T.twist.icon} ${T.twist.name} · ${DL.year}` + (db ? ` · your best ${fmt(db)}` : ''), () => { dailyRun = T; startLevel(T.idx); });
+  modeCard(g, 'hoops', '1v1 Hoops', 'THE COURT: beat a ladder of basketball bots. Keep the streak alive.', save.hoops.best ? `Best streak ${save.hoops.best}` : '5 rungs · first to 3', startHoops);
+  setGlow(null); setState('modes', 'modes');
+  g.querySelector('button').focus();
+}
+// Time Attack: pick a year; the ghost is your fastest run, else AOWISEONE's creator run
+const taGhost = (id) => ghosts[id] ? { track: ghosts[id], by: 'YOU' } : CREATOR[id] ? { track: CREATOR[id].track, by: 'AOWISEONE' } : null;
+function taMenu() {
+  taRun = null;
+  const g = $('taGrid'); g.innerHTML = '';
+  LEVELS.forEach((L, i) => {
+    const best = save.best[L.id]?.fastest, gh = taGhost(L.id);
+    const b = modeCard(g, '', L.year, L.title, best ? `Best ${fmt2(best)}` : 'No time yet', () => { taRun = { idx: i }; startLevel(i); });
+    b.insertAdjacentHTML('beforeend', `<span class="tag">${gh ? 'GHOST · ' + gh.by : 'NO GHOST YET'}</span>`);
+  });
+  setState('ta', 'ta');
+  g.querySelector('button').focus();
+}
+// for each tile column, the time the ghost first reached it: split = your time there minus the ghost's
+function ghostReach(track, cols) {
+  const r = new Float32Array(cols).fill(-1);
+  for (let k = 0, far = -1; k < track.length; k += 2) { const c = Math.floor(track[k] / 16); while (far < c && far < cols - 1) r[++far] = k / 2 / 20; }
+  return r;
+}
+// 1v1 Hoops: a ladder of five bots; after the fifth it keeps going at full strength. A loss ends the run.
+const RUNGS = [
+  { foe: 'THE ROOKIE', skill: 0.36, speed: 0.92, acc: -0.1, react: 0.35, line: 'Fresh off the bench. Warm up.' },
+  { foe: 'THE HOOPER', skill: 0.5, speed: 1, acc: 0, react: 0.2, line: 'Plays every night at this court.' },
+  { foe: 'THE SHOOTER', skill: 0.62, speed: 1, acc: 0.12, react: 0.1, line: 'Pulls up from anywhere. Contest everything.' },
+  { foe: 'FAKE YOU', skill: 0.78, speed: 1.06, acc: 0.05, react: 0, line: 'BOSS: the one who took your name. Again.' },
+  { foe: 'THE ALGORITHM', skill: 0.9, speed: 1.12, acc: 0.1, react: 0, line: 'BOSS: it read every move you ever made.' },
+];
+function startHoops() { $('toasts').innerHTML = ''; hoops = { rung: 0, streak: 0 }; save.hoops.runs++; persist(); og.track?.('hoops_started', {}); hoopsGame(); }
+function hoopsGame() {
+  const r = RUNGS[Math.min(hoops.rung, RUNGS.length - 1)], extra = Math.max(0, hoops.rung - (RUNGS.length - 1));
+  const L = LEVELS[hoops.rung % LEVELS.length], label = hoops.rung < RUNGS.length ? `RUNG ${hoops.rung + 1}/${RUNGS.length}` : `OVERTIME ${extra}`;
+  if (!world) world = new World(LEVELS[0], ui);
+  initAudio(); sfx.check(); musicMode('boss'); mediaMusic('court'); setGlow(L.theme.key);
+  court = new Court({ theme: L.theme, skill: Math.min(0.95, r.skill + extra * 0.02), speed: r.speed, acc: r.acc, react: r.react, foe: r.foe, touch: isTouch,
+    intro: [`1v1 HOOPS · ${label}`, `vs ${r.foe}: ${r.line}`, `First to 3. Win to climb. Streak: ${hoops.streak}`],
+    end: [['BUCKETS', hoops.rung + 1 < RUNGS.length ? `Next up: ${RUNGS[hoops.rung + 1].foe}` : 'Overtime: they only get better.'], ['RUN OVER', `Streak: ${hoops.streak}`]],
+    onEnd: (won) => hoopsEnd(won) });
+  $('hudYear').textContent = `1V1 HOOPS · ${label} · VS ${r.foe}`;
+  $('hudVibes').textContent = '—'; $('hudSats').textContent = '—'; $('hudScore').textContent = String(hoops.streak); $('hudTime').textContent = '--:--'; $('hudExtra').textContent = 'STREAK'; hudCache = '';
+  setState('gulag', '');
+}
+function hoopsEnd(won) {
+  if (!hoops) return;
+  if (won) { hoops.streak++; hoops.rung++; ui.toast(hoops.rung === RUNGS.length ? 'Ladder cleared! Overtime: keep the streak alive.' : `Streak ${hoops.streak}. Next: ${RUNGS[Math.min(hoops.rung, RUNGS.length - 1)].foe}`); hoopsGame(); return; }
+  hoopsOver();
+}
+function hoopsOver() {
+  const s = hoops ? hoops.streak : 0, prev = save.hoops.best;
+  court = null; hoops = null; musicMode('level');
+  save.hoops.best = Math.max(prev, s); persist();
+  og.track?.('hoops_over', { streak: s });
+  $('hoopsHead').textContent = s > prev ? 'New best streak!' : 'Run over';
+  $('hoopsStats').textContent = `Streak ${s} · best ${save.hoops.best}`;
+  $('hoopsBoard').innerHTML = '';
+  board('hoops_streak', s).then((res) => { if (!res || !res.top || !res.top.entries || !res.top.entries.length) return; $('hoopsBoard').innerHTML = '<b>Longest streaks</b>' + res.top.entries.map((e) => `<span class="${e.isMe ? 'me' : ''}">${e.rank}. ${(e.name || 'Guest').replace(/[<>&]/g, '')} · ${e.score}</span>`).join(''); });
+  setState('hoopsOver', 'hoopsOver'); $('btnHoopsAgain').focus();
+}
 
 function startLevel(i, opt = {}) {
   initAudio();
   levelIdx = i;
   nerfRun = !!opt.nerf; court = null;
   const L = cur();
-  bearRun = i >= 0 && bearOpen() && !!save.bearOn;
-  dragonRun = i >= 0 && i !== 100 && !dailyRun && !!save.dragon && !!save.dragonOn;
   if (dailyRun && dailyRun.idx !== i) dailyRun = null;
+  if (taRun && taRun.idx !== i) taRun = null;
+  hoops = null;
+  bearRun = i >= 0 && bearOpen() && !!save.bearOn && !taRun;
+  dragonRun = i >= 0 && i !== 100 && !dailyRun && !taRun && !!save.dragon && !!save.dragonOn;
   if (dailyRun || i === 100) bearRun = false;
-  world = new World(L, ui, { ghost: save.ghost && !bearRun && !dragonRun && !dailyRun ? ghosts[L.id] : null, touch: isTouch, bear: bearRun, dragon: dragonRun, twist: dailyRun ? dailyRun.twist.key : null, habits: save.habits, nerf: nerfRun });
+  if (taRun || dailyRun) opt.skipStory = true;            // arcade modes: straight into play (restarts too)
+  let ghost = save.ghost && !bearRun && !dragonRun && !dailyRun ? ghosts[L.id] : null;
+  if (taRun) {                                            // Time Attack always races a ghost when there is one
+    const gh = taGhost(L.id);
+    ghost = gh ? gh.track : null;
+    Object.assign(taRun, { go: false, ghostBy: gh ? gh.by : null, reach: gh ? ghostReach(gh.track, L.rows[0].length) : null, prevBest: save.best[L.id]?.fastest || null });
+  }
+  world = new World(L, ui, { ghost, touch: isTouch, bear: bearRun, dragon: dragonRun, twist: dailyRun ? dailyRun.twist.key : null, habits: save.habits, nerf: nerfRun });
   setGlow(L.theme.key);
   if (opt.skipStory) { playSong(L.theme); mediaMusic(L.theme.key); storyI = L.story.length; setState('play'); hudLabel(L); actCard(L); og.track?.('level_restarted', { level: L.id }); return; }
   storyI = 0; storyT = 0;
@@ -354,7 +436,7 @@ function actCard(L) {
   sfx.card();
 }
 function hudLabel(L) {
-  $('hudYear').textContent = L.tutorial ? '' : `${L.year} · ${L.title}${bearRun ? ' · BEAR MARKET' : ''}${dragonRun ? ' · 🐉 DRAGON RIDE' : ''}${dailyRun ? ' · ' + dailyRun.twist.icon + ' ' + dailyRun.twist.name.toUpperCase() : ''}${nerfRun ? ' · NO DASH / POSSESSION' : ''}`;
+  $('hudYear').textContent = L.tutorial ? '' : `${taRun ? 'TIME ATTACK · ' : ''}${L.year} · ${L.title}${bearRun ? ' · BEAR MARKET' : ''}${dragonRun ? ' · 🐉 DRAGON RIDE' : ''}${dailyRun ? ' · ' + dailyRun.twist.icon + ' ' + dailyRun.twist.name.toUpperCase() : ''}${nerfRun ? ' · NO DASH / POSSESSION' : ''}`;
 }
 // ---------- THE COURT ----------
 function courtSkill() { const c = save.court; return Math.max(0.35, Math.min(0.9, 0.62 + 0.08 * c.winStreak - 0.12 * c.lossStreak)); }
@@ -389,6 +471,7 @@ function showDrop(w) {
   const L = cur();
   const d = L.drop;
   if (levelIdx < 0) return showGraduation(w);
+  const ta = taRun;                                        // Time Attack: the normal drop (records, badges, board), plus the split
   $('dropBoard').textContent = ''; $('dropCloth').style.display = 'none';
   $('dropTally').innerHTML = ''; $('hiscores').innerHTML = ''; $('initials').style.display = 'none'; initialsOn = false; clearInterval(tallyT);
   if (levelIdx !== 100) for (const k of Object.keys(save.habits)) save.habits[k] += w.habit[k] || 0;
@@ -442,8 +525,13 @@ function showDrop(w) {
   save.unlocked = Math.max(save.unlocked, L.id + 1);
   persist();
   og.track?.('level_complete', { level: L.id, score: w.coins });
-  $('btnNext').textContent = L.final ? 'Finish the story' : `Next: ${LEVELS[levelIdx + 1].year}`;
-  $('dropK').textContent = bearRun ? 'THE DROP · BEAR MARKET' : 'THE DROP';
+  $('btnNext').textContent = ta ? 'Back to Time Attack' : L.final ? 'Finish the story' : `Next: ${LEVELS[levelIdx + 1].year}`;
+  $('dropK').textContent = ta ? 'TIME ATTACK' : bearRun ? 'THE DROP · BEAR MARKET' : 'THE DROP';
+  if (ta) {
+    const pb = ta.prevBest, dlt = pb ? w.time - pb : 0;
+    $('dropResult').textContent = pb ? (dlt < 0 ? `New best: ${fmt2(w.time)} (${dlt.toFixed(1)} s)` : `${fmt2(w.time)} · best ${fmt2(pb)} (+${dlt.toFixed(1)} s)`) : `First time: ${fmt2(w.time)}`;
+    $('dropNote').textContent = ta.ghostBy === 'AOWISEONE' ? (w.time < (CREATOR[L.id]?.time || 0) ? 'You beat the creator\'s run.' : 'Raced the creator\'s run. Your fastest becomes your ghost.') : 'Your fastest run becomes your ghost.';
+  }
   setState('drop', 'drop');
   $('btnNext').focus();
 }
@@ -522,7 +610,9 @@ function showGraduation(w) {
 }
 function next() {
   sfx.ui();
-  if (dragonRun || dailyRun || levelIdx === 100) { dailyRun = null; return chapters(); }
+  if (taRun) return taMenu();
+  if (dailyRun) { dailyRun = null; return modes(); }
+  if (dragonRun || levelIdx === 100) return chapters();
   if (levelIdx < 0) return startLevel(Math.min(save.unlocked, 6) - 1);
   if (LEVELS[levelIdx].final) return ending();
   startLevel(levelIdx + 1);
@@ -602,6 +692,7 @@ function onKey(code) {
   if (state === 'story' && (code === 'Space' || code === 'Enter' || code === 'ArrowUp' || code === 'KeyW' || code === 'KeyZ')) { if (storyT > 0.25) advanceStory(); return; }
   if (state === 'play' && (code === 'Escape' || code === 'KeyP')) { pause(true); return; }
   if (state === 'pause' && (code === 'Escape' || code === 'KeyP')) { pause(false); return; }
+  if (state === 'gulag' && hoops && (code === 'Escape' || code === 'KeyP')) { hoopsOver(); return; }   // leave the ladder: the streak still counts
   if (state === 'drop' && initialsOn) { initialsKey(code); return; }
   if (state === 'drop' && (code === 'Enter' || code === 'Space')) { next(); return; }
 }
@@ -630,12 +721,17 @@ function wire() {
   addEventListener('keydown', (e) => { if (state !== 'title' || e.key.length !== 1) return; code = (code + e.key.toUpperCase()).slice(-5); if (code === 'EMBER') unlockDragon(); });
   document.querySelector('#title .logo').addEventListener('pointerdown', () => { const n = performance.now(); taps = n - tapT < 700 ? taps + 1 : 1; tapT = n; if (taps >= 5) unlockDragon(); });
   $('btnChapters').onclick = () => { sfx.ui(); chapters(); };
+  $('btnModes').onclick = () => { sfx.ui(); modes(); };
+  $('btnModesBack').onclick = () => { sfx.ui(); title(); };
+  $('btnTaBack').onclick = () => { sfx.ui(); modes(); };
+  $('btnHoopsAgain').onclick = () => { sfx.ui(); startHoops(); };
+  $('btnHoopsBack').onclick = () => { sfx.ui(); modes(); };
   $('btnChapBack').onclick = () => { sfx.ui(); title(); };
   $('btnNext').onclick = () => { if (!initialsOn) next(); };
   $('btnRetry').onclick = () => { sfx.ui(); startLevel(levelIdx); };
   $('btnResume').onclick = () => pause(false);
   $('btnRestart').onclick = () => { setPaused(false); startLevel(levelIdx); };
-  $('btnQuit').onclick = () => { setPaused(false); playSong(null); title(); };
+  $('btnQuit').onclick = () => { setPaused(false); playSong(null); if (taRun) taMenu(); else if (dailyRun) modes(); else title(); };
   $('btnEndBack').onclick = () => { sfx.ui(); playSong(null); title(); };
   $('story').onclick = () => { if (storyT > 0.25) advanceStory(); };
   for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => { sfx.ui(); $(b.dataset.open).classList.add('on'); };
@@ -646,7 +742,7 @@ function wire() {
   const apply = () => { save.music = +m.value; save.sfx = +s.value; save.ghost = gh.checked; save.crt = crt.checked; document.body.classList.toggle('crt', save.crt); setVolumes({ music: save.music, sfx: save.sfx }); persist(); };
   m.oninput = s.oninput = gh.onchange = crt.onchange = apply;
   // START / SELECT on the handheld
-  $('pauseBtn').onclick = () => { sfx.ui(); if (state === 'play') pause(true); else if (state === 'pause') pause(false); else if (state === 'title') $('btnPlay').click(); else if (state === 'story') advanceStory(); else if (state === 'drop' && !initialsOn) next(); };
+  $('pauseBtn').onclick = () => { sfx.ui(); if (state === 'gulag' && hoops) hoopsOver(); else if (state === 'play') pause(true); else if (state === 'pause') pause(false); else if (state === 'title') $('btnPlay').click(); else if (state === 'story') advanceStory(); else if (state === 'drop' && !initialsOn) next(); };
   $('selectBtn').onclick = () => { sfx.ui(); if (state === 'play') pause(true); else if (state === 'title' || state === 'chapters') wallet(); else if (state === 'wallet') title(); };
   // PRESS START: the first press plays the boot jingle (the browser allows sound only after an input)
   let booted = false;
@@ -663,7 +759,10 @@ let hudCache = '';
 function hud() {
   const w = world, p = w.p;
   const L = cur();
-  const s = `${p.vibes}|${w.coins}|${w.tokens}|${w.notes}|${Math.floor(w.time)}|${w.nfts.length}|${w.score}`;
+  // Time Attack: live split against the ghost where you are now (green ahead, red behind)
+  let split = null;
+  if (taRun && taRun.reach && taRun.go) { const c = Math.max(0, Math.min(taRun.reach.length - 1, Math.floor((p.x + 5) / 16))), gt = taRun.reach[c]; if (gt >= 0) split = Math.round((w.time - gt) * 10) / 10; }
+  const s = `${p.vibes}|${w.coins}|${w.tokens}|${w.notes}|${Math.floor(w.time)}|${w.nfts.length}|${w.score}|${split}|${taRun ? Math.floor(w.time * 10) : ''}`;
   if (s === hudCache) return;
   hudCache = s;
   const max = w.bear ? 1 : 3;
@@ -672,7 +771,9 @@ function hud() {
   $('hudScore').textContent = String(w.score);
   const nf = L.nfts ? `ART ${w.nfts.length}/${L.nfts.length}` : '';
   $('hudExtra').textContent = L.id === 4 ? `Grandma ${w.tokens}/5 · ♪ ${w.notes} · ${nf}` : nf;
-  $('hudTime').textContent = fmt(w.time);
+  $('hudTime').textContent = taRun ? fmt2(w.time) + (split === null ? '' : ` ${split <= 0 ? '−' : '+'}${Math.abs(split).toFixed(1)}`) : fmt(w.time);
+  $('hudTime').classList.toggle('ahead', split !== null && split <= 0); $('hudTime').classList.toggle('behind', split !== null && split > 0);
+  if (taRun) $('hudExtra').textContent = (taRun.ghostBy ? `GHOST · ${taRun.ghostBy}` : 'NO GHOST YET') + (taRun.go ? '' : ' · MOVE TO START');
 }
 
 // ---------- loop ----------
@@ -738,7 +839,11 @@ function loop(now) {
     const msg = performance.now() - t0g; prof.avg = prof.avg * 0.97 + msg * 0.03;
     return;
   }
-  if (state === 'play') { world.update(dt, input); hud(); }
+  if (state === 'play') {
+    world.update(dt, input);
+    if (taRun && !taRun.go) { if (input.left || input.right || input.jump || input.dash || input.up || input.down) taRun.go = true; else world.time = 0; }   // the clock waits for your first move
+    hud();
+  }
   else if (state === 'title' || state === 'chapters') { world.cam.x += dt * 20; world.update(dt, demoInput); }
   input.jumpPressed = false;
   if (state === 'pause') return;           // keep last frame on screen
@@ -767,5 +872,7 @@ async function boot() {
   og.onPause((p) => { setPaused(p); if (p) pause(true); });
   og.audio.onHostMute((m) => setHostMuted(m));
 }
-window.__trenches = { get attract() { return attract; }, get initialsOn() { return initialsOn; }, get tallyPending() { return !!tallyPending; }, confirmInitials, actCard, get court() { return court; }, enterCourt, leaveCourt, today, SECRET, get dailyRun() { return dailyRun; }, set dailyRun(v) { dailyRun = v; }, media: mediaState, prof, get world() { return world; }, get state() { return state; }, startLevel, LEVELS, TUTORIAL, save, advanceStory, wallet, chapters, title, persist };
+window.__trenches = { get attract() { return attract; }, modes, taMenu, get taRun() { return taRun; }, get hoops() { return hoops; }, hoopsOver, boardLog, CREATOR,
+  // AOWISEONE: after timing each year in Time Attack, run copy(__trenches.exportGhosts()) in the console and paste it into src/creator-ghosts.json
+  exportGhosts: () => JSON.stringify(Object.fromEntries(LEVELS.filter((L) => ghosts[L.id] && save.best[L.id]?.fastest).map((L) => [L.id, { time: +save.best[L.id].fastest.toFixed(2), track: ghosts[L.id] }]))), get initialsOn() { return initialsOn; }, get tallyPending() { return !!tallyPending; }, confirmInitials, actCard, get court() { return court; }, enterCourt, leaveCourt, today, SECRET, get dailyRun() { return dailyRun; }, set dailyRun(v) { dailyRun = v; }, media: mediaState, prof, get world() { return world; }, get state() { return state; }, startLevel, LEVELS, TUTORIAL, save, advanceStory, wallet, chapters, title, persist };
 boot();

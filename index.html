@@ -36,7 +36,15 @@
   #loading { background: var(--deep); z-index: 50; }
   /* chapters */
   #chapters { background: rgba(19,11,32,.92); }
-  #chapterGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 14px; margin: 24px 0; width: min(640px, 92cqw); }
+  #chapterGrid, #taGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 14px; margin: 24px 0; width: min(640px, 92cqw); }
+  #modeGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); gap: 14px; margin: 24px 0; width: min(640px, 92cqw); }
+  #modes, #ta, #hoopsOver { background: rgba(19,11,32,.92); }
+  .msub { margin: 6px 0 0; font-size: 14px; color: var(--body); max-width: 92cqw; }
+  .chap.mode { text-align: left; } .chap.mode .yr { font-size: 22px; } .chap.mode .nm { font-weight: 600; opacity: .85; }
+  .chap .tag { font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--accent); }
+  #hoopsBoard { margin: 10px 0 16px; display: flex; flex-direction: column; gap: 3px; font-weight: 700; }
+  #hoopsBoard .me { color: var(--sand); }
+  #hudTime.ahead { color: #127a34; } #hudTime.behind { color: var(--char); }
   .chap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-transform: none; min-height: 112px; height: auto; }
   .chap .yr { font-size: 26px; font-weight: 900; }
   .chap .nm { font-size: 15px; }
@@ -88,7 +96,7 @@
 
   /* ---------- phones & tablets ---------- */
   @container (max-width: 640px) {
-    #chapterGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    #chapterGrid, #taGrid, #modeGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .chap { min-height: 92px; }
     .chap .yr { font-size: 22px; }
     .tagline { font-size: 15px; padding: 0 18px; }
@@ -98,7 +106,8 @@
     .col { gap: 7px; width: 240px; }
     button { padding: 8px 14px; font-size: 15px; box-shadow: 0 4px 0 var(--ink); }
     .credit { display: none; }
-    #chapterGrid { margin: 10px 0; gap: 8px; }
+    #chapterGrid, #taGrid, #modeGrid { margin: 10px 0; gap: 8px; }
+    .msub { font-size: 12px; }
     .chap { min-height: 64px; padding: 8px 12px; }
     .chap .yr { font-size: 18px; }
     #storyYear { font-size: 56px; }
@@ -301,6 +310,7 @@
   <div id="pressStart">PRESS START</div>
   <div class="col">
     <button id="btnPlay">Play</button>
+    <button id="btnModes" class="ghost">Modes</button>
     <button id="btnAcademy" class="ghost">Academy · learn every move</button>
     <button id="btnChapters" class="ghost">Chapters</button>
     <button id="btnWallet" class="ghost">Gallery</button>
@@ -319,6 +329,30 @@
   <label id="bearRow" class="bearrow"><input id="bearToggle" type="checkbox" /> <span><b>Bear Market mode</b> · 1 vibe, faster scammers, red candles everywhere, rewinds cost double</span></label>
   <label id="dragonRow" class="bearrow"><input id="dragonToggle" type="checkbox" /> <span><b>🐉 Ride the Emberhold dragon</b> · jump to flap, dash to breathe fire. Just for fun: no records saved</span></label>
   <button id="btnChapBack" class="ghost">Back</button>
+</div>
+
+<div id="modes" class="screen center">
+  <h2 class="logo" style="font-size:48px">Modes</h2>
+  <div id="modeGrid"></div>
+  <button id="btnModesBack" class="ghost">Back</button>
+</div>
+
+<div id="ta" class="screen center">
+  <h2 class="logo" style="font-size:44px">Time Attack</h2>
+  <p class="msub">No story cards. The clock starts on your first move. Race your best ghost.</p>
+  <div id="taGrid"></div>
+  <button id="btnTaBack" class="ghost">Back</button>
+</div>
+
+<div id="hoopsOver" class="screen center">
+  <div class="k2">1v1 HOOPS · THE COURT</div>
+  <h2 class="logo" style="font-size:44px" id="hoopsHead">Run over</h2>
+  <p id="hoopsStats" class="msub"></p>
+  <div id="hoopsBoard" class="board"></div>
+  <div class="col">
+    <button id="btnHoopsAgain">Run it back</button>
+    <button id="btnHoopsBack" class="ghost">Modes</button>
+  </div>
 </div>
 
 <div id="wallet" class="screen center">

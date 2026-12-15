@@ -26,6 +26,7 @@ npm test                             # build + reachability + full flow + perf
 | `npm run test:mobile` | iPhone 13 portrait + landscape emulation: the handheld shell shows, no control covers the screen or another control, the pause menu sits inside the handheld, level view ≥ 240 px wide, holding ▶ moves, signs name the touch buttons |
 | `npm run test:court` | Browser: THE COURT (basketball gulag): entering on a lost life, bot play, win respawn, loss restarts the year without dash |
 | `npm run test:market` | Browser: THE MARKET (2025 final boss): all four phases with real keys (dash through the shadow, hold R in the sell-off, the failed second rewind), no death in the pit, the fans' staircase, the stall, no banned words |
+| `npm run test:modes` | Browser: the Modes menu; Time Attack (no story, clock waits for the first move, ghost + live split, speedrun board, restart and quit stay in the mode); Daily Challenge from Modes; 1v1 Hoops (ladder, streak on the LCD, `hoops_streak` board, Run it back, Escape); Story unchanged |
 | `npm run test:judge` | Browser, fresh save: everything open, Play → 2021 story, the Academy hint, attract mode and waking it without a click, the Academy button |
 | `node tests/sega.mjs` | Browser: boot logo, PRESS START, START/SELECT, year title card + freeze, stomp combo, coin scatter, LCD, score tally, initials + high scores, CRT toggle, menus inside the screen |
 | `npm run test:flow` | Browser: title → each story card → play → drop screen for all 6 chapters, the Spaces boss, the ending, saves and chapter unlocks. Screenshots in `tests/shots/` |
@@ -69,6 +70,15 @@ npm test                             # build + reachability + full flow + perf
 - **Daily twist** (main.js `TWISTS`, `today()`): date-seeded twist (`gas`, `fast`, `moon`, `candles`, `onehp`) on a date-seeded cleared chapter, from Chapters once 2021 is cleared. World `opts.twist`. Keeps only `save.daily[date]`; no story records.
 - **Leaderboards** (`opengame.json`): `chapter_1`..`chapter_6` (fastest normal clear) and `daily` (variants `twist` × `chapter`, max 48 combinations). `board()` in main.js submits and shows the top 5 on the drop screen; outside OpenGame the SDK answers `unavailable` and nothing shows.
 - **The stitched cloth + 2027**: Gallery stitches `save.cloth`; with all six seals, "Decrypt the cloth" types `CLOTH_MESSAGE` and sets `save.secret`, adding the 2027 card (`SECRET`, `startLevel(100)`): a short chapter whose path is hidden planks the Seal reveals.
+
+### Modes (title → Modes; main.js `modes()`)
+
+- **Story:** the journey (same as Play / Continue). Chapters stays on the title for picking a year with its story cards.
+- **Time Attack** (`taMenu()`, `taRun`): pick a year; no story cards (restarts too); `world.time` stays 0 until the first move; races a ghost: your fastest (`ghosts[id]`) or else AOWISEONE's (`src/creator-ghosts.json`, `{ id: { time, track } }`). The LCD TIME cell shows the live split (`ghostReach()`: the time the ghost first reached each tile column; green ahead, red behind) and `hudExtra` names the ghost. Ends on the normal drop (records, badges, `chapter_N` board) titled TIME ATTACK; NEXT goes back to the picker. No Bear Market or dragon in Time Attack.
+- **Creator ghosts (D2):** the file ships empty; nobody may invent runs for him. AOWISEONE times each year in Time Attack on the real build, then runs `copy(__trenches.exportGhosts())` in the browser console and pastes the result into `src/creator-ghosts.json` (about 15 KB per year), then rebuilds.
+- **Daily Challenge:** the daily twist, moved here from Chapters; straight into play; NEXT returns to Modes.
+- **1v1 Hoops** (`RUNGS`, `startHoops()`, `hoopsEnd()`, `hoopsOver()`): THE COURT against a ladder: THE ROOKIE, THE HOOPER, THE SHOOTER, then the bosses FAKE YOU and THE ALGORITHM (per-rung `skill`, `speed`, shot `acc`, `react` delay: new optional `Court` options; story THE COURT uses the defaults). A win climbs; after rung 5 it keeps going (OVERTIME, +0.02 skill each). A loss, Escape or START ends the run: `save.hoops.best`, board `hoops_streak` (desc; 14 boards in all). The LCD shows the streak.
+- `__trenches.boardLog` lists every board key submitted (tests).
 
 ### THE MARKET (src/marketboss.js): the final boss of 2025
 
@@ -185,7 +195,7 @@ opengame deploy . --wait --json     # private preview
 - Mechanic ideas not built yet: a "seed phrase" dialogue choice (scammer NPC asks; refusing is right), a Spaces echo chamber where your jumps repeat as sound-wave platforms, a liquidity pool you swim in while price changes water level.
 - More drop-stall flavour: pixel versions of the real art pieces from each collection; the Gallery artworks are generated stand-ins (`nftArt`).
 - Real friend names, once they say yes.
-- Already built (don't re-add): per-chapter speedrun and high-score boards, daily twist board, secret 2027 chapter, Bear Market.
+- Already built (don't re-add): per-chapter speedrun and high-score boards, daily twist board, secret 2027 chapter, Bear Market, Modes (Time Attack, Daily Challenge, 1v1 Hoops).
 
 ## Status and what's left (as of 15 Dec 2026)
 

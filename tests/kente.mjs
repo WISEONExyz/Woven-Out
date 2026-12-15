@@ -61,8 +61,8 @@ await wait(120);
 check(await ev(() => window.__trenches.world.ents.some((e) => e.t === 'egg' && e.lunge)), 'fake handles lunge toward your predicted landing spot');
 
 // ---- daily twist ----
-await ev(() => window.__trenches.chapters()); await wait(200);
-check(await page.isVisible('.chap.daily'), 'Chapters shows today\'s daily twist');
+await ev(() => window.__trenches.modes()); await wait(200);
+check(await page.isVisible('#modeGrid .chap.daily'), 'Modes shows today\'s Daily Challenge');
 await ev(() => { window.__trenches.dailyRun = { key: 'test', twist: { key: 'gas', name: 'Gas fees doubled', icon: '⛽' }, idx: 4 }; window.__trenches.startLevel(4); });
 await skipStory(); await until(() => window.__trenches.state === 'play');
 check(await ev(() => { const w = window.__trenches.world, g = w.ents.find((e) => e.t === 'gate'); return w.twist === 'gas' && g.fee === w.L.gates[0] * 2; }), 'the gas twist doubles every gate fee');

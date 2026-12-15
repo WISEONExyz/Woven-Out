@@ -34,7 +34,7 @@
     },
     {
       "key": "chapter_3",
-      "label": "Fastest Feb 2024 \u00b7 The Setup",
+      "label": "Fastest Feb 2024 · The Setup",
       "order": "asc",
       "min": 5,
       "max": 3600,
@@ -44,7 +44,7 @@
     },
     {
       "key": "chapter_4",
-      "label": "Fastest 2024 \u00b7 Thin AIR",
+      "label": "Fastest 2024 · Thin AIR",
       "order": "asc",
       "min": 5,
       "max": 3600,
@@ -54,7 +54,7 @@
     },
     {
       "key": "chapter_5",
-      "label": "Fastest 2025 \u00b7 Tolls & Platforms",
+      "label": "Fastest 2025 · Tolls & Platforms",
       "order": "asc",
       "min": 5,
       "max": 3600,
@@ -122,15 +122,15 @@
             },
             {
               "key": "c3",
-              "label": "Feb 2024 \u00b7 The Setup"
+              "label": "Feb 2024 · The Setup"
             },
             {
               "key": "c4",
-              "label": "2024 \u00b7 Thin AIR"
+              "label": "2024 · Thin AIR"
             },
             {
               "key": "c5",
-              "label": "2025 \u00b7 Tolls & Platforms"
+              "label": "2025 · Tolls & Platforms"
             },
             {
               "key": "c6",
@@ -162,7 +162,7 @@
     },
     {
       "key": "score_3",
-      "label": "High score Feb 2024 \u00b7 The Setup",
+      "label": "High score Feb 2024 · The Setup",
       "order": "desc",
       "min": 0,
       "max": 500000,
@@ -172,7 +172,7 @@
     },
     {
       "key": "score_4",
-      "label": "High score 2024 \u00b7 Thin AIR",
+      "label": "High score 2024 · Thin AIR",
       "order": "desc",
       "min": 0,
       "max": 500000,
@@ -182,7 +182,7 @@
     },
     {
       "key": "score_5",
-      "label": "High score 2025 \u00b7 Tolls & Platforms",
+      "label": "High score 2025 · Tolls & Platforms",
       "order": "desc",
       "min": 0,
       "max": 500000,
@@ -198,6 +198,16 @@
       "max": 500000,
       "format": "integer",
       "scoreLabel": "Score",
+      "keep": "best"
+    },
+    {
+      "key": "hoops_streak",
+      "label": "1v1 Hoops · longest streak",
+      "order": "desc",
+      "min": 0,
+      "max": 1000,
+      "format": "integer",
+      "scoreLabel": "Streak",
       "keep": "best"
     }
   ]

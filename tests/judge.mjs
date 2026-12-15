@@ -6,9 +6,10 @@ const { page, ev, wait, until, check, finish, shot } = await start({ attract: tr
 // everything open from the first boot
 await page.keyboard.press('Escape'); await wait(300);                    // first key only boots the handheld
 await page.click('#btnChapters'); await wait(300);
-const ch = await ev(() => ({ open: document.querySelectorAll('.chap:not(.locked):not(.academy):not(.daily):not(.secret)').length, locked: document.querySelectorAll('.chap.locked').length, daily: !!document.querySelector('.chap.daily'), bear: getComputedStyle(document.getElementById('bearRow')).display !== 'none' }));
+await ev(() => window.__trenches.modes()); await ev(() => window.__trenches.chapters());
+const ch = await ev(() => ({ open: document.querySelectorAll('#chapterGrid .chap:not(.locked):not(.academy):not(.secret)').length, locked: document.querySelectorAll('#chapterGrid .chap.locked').length, daily: !!document.querySelector('#modeGrid .chap.daily'), bear: getComputedStyle(document.getElementById('bearRow')).display !== 'none' }));
 check(ch.open === 6 && ch.locked === 0, `a fresh save opens all six years (${ch.open} open, ${ch.locked} locked)`);
-check(ch.daily, 'the daily twist is on the menu from the start');
+check(ch.daily, 'the Daily Challenge is in Modes from the start');
 check(ch.bear, 'Bear Market mode is offered from the start');
 check(await ev(() => !document.querySelector('.chap.secret')), '2027 stays a secret you earn');
 await shot('judge-chapters');
