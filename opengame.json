@@ -1,0 +1,204 @@
+{
+  "$schema": "https://opengame.io/schema/opengame.json",
+  "title": "Woven Out",
+  "tagline": "auto",
+  "description": "A pixel-art comedy platformer about one artist's real online journey, 2021 to 2026: dodge pulled rugs, toll gates, phishing links and scam DMs, and survive a Space set up against you.",
+  "genre": "auto",
+  "kind": "game",
+  "build": {
+    "command": "npm run build",
+    "output": "dist"
+  },
+  "controls": "auto",
+  "players": "auto",
+  "leaderboards": [
+    {
+      "key": "chapter_1",
+      "label": "Fastest 2021",
+      "order": "asc",
+      "min": 5,
+      "max": 3600,
+      "format": "duration_s",
+      "scoreLabel": "Time",
+      "keep": "best"
+    },
+    {
+      "key": "chapter_2",
+      "label": "Fastest 2023",
+      "order": "asc",
+      "min": 5,
+      "max": 3600,
+      "format": "duration_s",
+      "scoreLabel": "Time",
+      "keep": "best"
+    },
+    {
+      "key": "chapter_3",
+      "label": "Fastest Feb 2024 \u00b7 The Setup",
+      "order": "asc",
+      "min": 5,
+      "max": 3600,
+      "format": "duration_s",
+      "scoreLabel": "Time",
+      "keep": "best"
+    },
+    {
+      "key": "chapter_4",
+      "label": "Fastest 2024 \u00b7 Thin AIR",
+      "order": "asc",
+      "min": 5,
+      "max": 3600,
+      "format": "duration_s",
+      "scoreLabel": "Time",
+      "keep": "best"
+    },
+    {
+      "key": "chapter_5",
+      "label": "Fastest 2025 \u00b7 Tolls & Platforms",
+      "order": "asc",
+      "min": 5,
+      "max": 3600,
+      "format": "duration_s",
+      "scoreLabel": "Time",
+      "keep": "best"
+    },
+    {
+      "key": "chapter_6",
+      "label": "Fastest 2026",
+      "order": "asc",
+      "min": 5,
+      "max": 3600,
+      "format": "duration_s",
+      "scoreLabel": "Time",
+      "keep": "best"
+    },
+    {
+      "key": "daily",
+      "label": "Daily twist",
+      "order": "asc",
+      "min": 5,
+      "max": 3600,
+      "format": "duration_s",
+      "scoreLabel": "Time",
+      "keep": "best",
+      "variants": [
+        {
+          "key": "twist",
+          "label": "Twist",
+          "values": [
+            {
+              "key": "gas",
+              "label": "Tolls doubled"
+            },
+            {
+              "key": "fast",
+              "label": "Scammers on speed"
+            },
+            {
+              "key": "moon",
+              "label": "Low gravity"
+            },
+            {
+              "key": "candles",
+              "label": "Candle storm"
+            },
+            {
+              "key": "onehp",
+              "label": "One vibe only"
+            }
+          ]
+        },
+        {
+          "key": "chapter",
+          "label": "Chapter",
+          "values": [
+            {
+              "key": "c1",
+              "label": "2021"
+            },
+            {
+              "key": "c2",
+              "label": "2023"
+            },
+            {
+              "key": "c3",
+              "label": "Feb 2024 \u00b7 The Setup"
+            },
+            {
+              "key": "c4",
+              "label": "2024 \u00b7 Thin AIR"
+            },
+            {
+              "key": "c5",
+              "label": "2025 \u00b7 Tolls & Platforms"
+            },
+            {
+              "key": "c6",
+              "label": "2026"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "score_1",
+      "label": "High score 2021",
+      "order": "desc",
+      "min": 0,
+      "max": 500000,
+      "format": "integer",
+      "scoreLabel": "Score",
+      "keep": "best"
+    },
+    {
+      "key": "score_2",
+      "label": "High score 2023",
+      "order": "desc",
+      "min": 0,
+      "max": 500000,
+      "format": "integer",
+      "scoreLabel": "Score",
+      "keep": "best"
+    },
+    {
+      "key": "score_3",
+      "label": "High score Feb 2024 \u00b7 The Setup",
+      "order": "desc",
+      "min": 0,
+      "max": 500000,
+      "format": "integer",
+      "scoreLabel": "Score",
+      "keep": "best"
+    },
+    {
+      "key": "score_4",
+      "label": "High score 2024 \u00b7 Thin AIR",
+      "order": "desc",
+      "min": 0,
+      "max": 500000,
+      "format": "integer",
+      "scoreLabel": "Score",
+      "keep": "best"
+    },
+    {
+      "key": "score_5",
+      "label": "High score 2025 \u00b7 Tolls & Platforms",
+      "order": "desc",
+      "min": 0,
+      "max": 500000,
+      "format": "integer",
+      "scoreLabel": "Score",
+      "keep": "best"
+    },
+    {
+      "key": "score_6",
+      "label": "High score 2026",
+      "order": "desc",
+      "min": 0,
+      "max": 500000,
+      "format": "integer",
+      "scoreLabel": "Score",
+      "keep": "best"
+    }
+  ]
+}

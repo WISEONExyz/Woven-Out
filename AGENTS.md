@@ -1,0 +1,235 @@
+# Woven Out — guide for coding agents
+
+A pixel-art comedy platformer based on AOWISEONE's real online journey, 2021 → 2026 (crypto is the background; the game itself uses no crypto words, see Content rules). Six chapters, one per year. Each opens with a story card in his voice, plays as a short platformer level built around that year's events, and ends at a market stall showing what that year's artwork drop actually sold for. The last chapter ends with his closing message. It's built for OpenGame (opengame.io), Game Jam #1, Platformer track. **Private preview only** (deployed 15 Dec 2026 as "Woven Out", release `76badae0-6c12-482b-93e3-3e34d440eb27`; not published, not a jam entry): see "Status and what's left" below.
+
+**Priorities:** smooth 60 fps on any laptop or phone, tight jump feel, and staying true to the story. It's plain JavaScript with a Canvas 2D renderer and no engine. Out of the box there are no image or audio files: all art is pixel strings baked at boot, and all sound is synthesised. Optional generated media (ElevenLabs voice/music/sfx, fal art) loads from `public/media/manifest.json` when it exists; see MEDIA.md.
+
+## Quick start
+
+```bash
+npm install
+npx playwright install chromium      # once, for the browser tests (or set CHROME_PATH)
+npm run dev                          # http://localhost:5173
+npm test                             # build + reachability + full flow + perf
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Production build to `dist/` (what OpenGame uploads) |
+| `npm run test:reach` | **Run after every level edit.** Simulates the real jump physics from every surface and proves the start → drop stall path exists in all 6 levels, and that every lost NFT is reachable (or listed in `NFT_NEEDS` as needing a wall jump / possession). Runs in Node, no browser. |
+| `npm run test:finale` | Browser: the real airdrop (claim and walk past), the 2021-you finale (scammed and retry, waits, talks, stall appears) |
+| `npm run test:dragon` | Browser: EMBER unlock, 2023 cameo, flapping, fire breath, no records saved, Academy on foot |
+| `npm run test:kente` | Browser: weaving, vault deny/open, cloth on the drop screen, Seal scan (messages, real airdrop, fake planks), no rewinds in 2026, learning scammers, daily twist + records, stitched cloth decrypt, 2027 and its hidden path |
+| `npm run test:media` | Browser with stand-in media: manifest, credits, title/story art, narrated cards, per-chapter loops, sfx override, reverse-on-revert, bear/bull/possession/death music effects, boss loop + voice, Wallet artwork |
+| `npm run test:academy` | Browser: plays Trenches Academy with real keys (all 11 lessons, every door, the chimney, possession, flying as a DM, trader fees, graduation), then NFTs, badges, the Wallet, outfits, Bear Market, and the possession-only story NFTs |
+| `npm run test:mechanics` | Browser: drives every move and experimental mechanic with real keys: dash, pound vs FUD, revert (including undoing a death), wall jump, Impersonator, bull/bear, block time, ghost save |
+| `npm run test:mobile` | iPhone 13 portrait + landscape emulation: the handheld shell shows, no control covers the screen or another control, the pause menu sits inside the handheld, level view ≥ 240 px wide, holding ▶ moves, signs name the touch buttons |
+| `npm run test:court` | Browser: THE COURT (basketball gulag): entering on a lost life, bot play, win respawn, loss restarts the year without dash |
+| `node tests/sega.mjs` | Browser: boot logo, PRESS START, START/SELECT, year title card + freeze, stomp combo, coin scatter, LCD, score tally, initials + high scores, CRT toggle, menus inside the screen |
+| `npm run test:flow` | Browser: title → each story card → play → drop screen for all 6 chapters, the Spaces boss, the ending, saves and chapter unlocks. Screenshots in `tests/shots/` |
+| `npm run test:perf` | Browser: CPU ms per frame while running through each chapter (budget 4 ms average; now ~1.5–2.5 ms, noisy on 2-core machines) |
+
+Test environment variables: `CHROME_PATH` (use an installed Chrome), `HEADED=1` (show the window), `HEADLESS_GPU=1` (real GPU, not SwiftShader). On Windows, run the tests from Git Bash or WSL (`npm test` uses `NODASH=1 node …`), or set the variable in PowerShell first.
+
+## Moves and experimental mechanics
+
+| Mechanic | Where | How it works (code) |
+| --- | --- | --- |
+| **Dash** (Shift / X / pad B) | everywhere | 8-way, 0.14 s at 330 px/s, one per airtime; refills on ground, wall or stomp. Kills enemies, smashes FUD sideways. `step()` |
+| **Double jump** (press jump again in the air) | everywhere | Every jump is full height (no hold-to-jump-higher). One extra mid-air jump at `DJUMP` × jump speed; refills on ground, wall contact, stomp and leaving a possessed body. `step()` |
+| **Wall slide / wall jump** | everywhere | Hold into a wall in the air → slide at 70 px/s; jump kicks off with a 0.14 s input lock. `step()` |
+| **Ground pound** (↓ in air) | everywhere | Brief hang, then 640 px/s down; smashes FUD below; shockwave defeats enemies within 44 px. `poundLand()` |
+| **Revert Transaction** (hold R / bumpers) | everywhere | Player state recorded at 60 Hz for 4 s in a ring buffer (`rec`). Holding R rewinds at 2×, costs 1 sat per 0.3 s, and can undo a death during the 1.3 s death window. World entities freeze while reverting. `update()` |
+| **The Impersonator** | Feb 2024 (`I` marker) | A fake WiseOne replays the *same ring buffer* 84 samples (1.4 s) behind you. Touch = hurt; stomp/dash = stunned 2.5 s. Hidden in the boss arena. `updImp()` |
+| **Bull / bear market** | 2024 Thin AIR (`market: true`) | 7 s phases. Bull: gravity ×0.68, run ×1.1 (moon coins reachable). Bear: red candles fall near you with a ground warning. Live candle chart in the HUD. `updMarket()` |
+| **Block time** | 2025, 2026 (`K` / `k`) | Platforms confirm on alternating beats (period = 8 music steps) and flash white 0.35 s before switching. `updPlat()` |
+| **Copy-trade ghost** | everywhere | Your fastest clear per chapter is saved (`trenches-save-ghosts`) and replayed as a pale ghost. Toggle in Settings. |
+| **Possession** (dash INTO a scammer) | everywhere | Take over the account: fake handle (6 s, walk in disguise, scammers ignore you), scam DM (5 s, free flight), Telegram trader (6 s, its fee bubbles fire at scammers and smash FUD). Dash again to log out; getting hit blows the disguise (no vibe lost). `contact()`, `possessStart/End/Move()`, `friendlyShot()` |
+| **SCAMMERS ONLY doors** (`V`) | Academy, Setup, Tolls & Platforms, 2026 | Solid for WiseOne, open while possessed. Each story chapter hides one NFT in an alcove behind one, just left of the start. |
+| **Lost NFTs** (`Y`) | 3 per chapter | Names in each level's `nfts` (matched left to right). Kept forever in `save.nfts`; shown in the Wallet. |
+| **Badges** | per chapter | ◆ Steady Hands (no falls), ⚡ Speedrunner (beat `L.par`, ≈ 2.6× the flat-run time), ▣ Collector (all 3 NFTs, across runs). Stored in `save.badges`. Badge totals unlock outfits (`SKINS` in `sprites.js`: 3, 6, 9, 12, 15). |
+| **Bear Market mode** | after the story | Toggle in Chapters. 1 vibe, faster fake handles, faster trader fire, faster DMs, red candles all chapter, rewinds cost 2 sats. Best times in `save.bear`; normal records and ghosts untouched. `opts.bear` |
+
+### Story surprises (2026 + crossover)
+
+- **The real gift** (`Z`, 2026): a golden "FREE GIFT!" coin, labelled exactly like the purple phishing links, on an optional ledge that looks like every scam. Grab it: +50 sats and the Genesis Airdrop card (`world.realDrop = 'claimed'`). Walk 6 tiles past: Never Fell For It (`'resisted'`). Internal names (`realDrop`, `save.airdrop`) are unchanged. Both are kept in `save.airdrop` and change the ending line.
+- **The finale: walk 2021 you to the stall** (`Q` trigger, `L.escort`, `L.kidLines`, `L.finale`): walls close (like the boss), a pale beardless 2021 WiseOne (`S.kid_*`) walks right at 30 px/s and narrates. If he touches a live fake handle, trader, DM or fake airdrop he gets scammed and starts over; you clear them (stomp, dash, possess, or take a fake airdrop's hit yourself). At the stall he waits for you, they talk (`say()` bubbles), he fades into light, the stall appears. `updEscort()`.
+- **Emberhold crossover**: in 2023 (`cameo: true`) the Emberhold dragon crosses the sky every ~30 s (`world.cameo`). Typing EMBER on the title screen (or tapping the logo 5 times) unlocks a Dragon ride toggle in Chapters (`save.dragon`, `save.dragonOn`): jump flaps, dash breathes fire (`kind: 'fire'` friendly shots), `dragonMove()`. Dragon runs save no records, NFTs or badges; the Academy is always on foot.
+
+### Kente update: cloth, seals, Seal, unlearning, daily, 2027
+
+- **Woven cloth** (`src/weave.js`, `world.weave`): one weft row per new tile column reached. Bits 0-1 = height band (0-3); threads (`TH` in world.js): GOLD 4 = lost artwork, COIN 8 = sats, RED 16 = hit/fall, PURPLE 32 = possession, BLUE 64 = Seal scan. `drawStrip()` renders a Kente-*inspired* strip (alternating warp-stripe and motif blocks, event wefts), `horizontal()` for the drop screen (CSS weave reveal, "Save cloth image"), `stitch()` for the Gallery. Saved per chapter as `save.cloth[id]` (`encode`/`decode`). Not recorded in the Academy.
+- **Sealed .seun vaults** (`W`, `L.vault` in levels.js: `name`, `need`, `lore`, `test(rows)`): the vault opens on touch only if the run's rows satisfy the motif; otherwise the brute-force bot keeps guessing. `save.vaults[id]`. All six unlock the Kente outfit (`SKINS.kente`, `need: 'vaults'`) and the cloth decrypt. 2021 **Emaa Da**, 2025 **Sika Fre Mogya** and 2026 **Adwinasa** are real Asante Kente pattern names with their documented meanings (`meaning`, shown when a vault opens); 2023, The Setup and Thin AIR still use original English names. Add a real name only once verified, with its meaning.
+- **Kente Seal** (`L.seal`, 2026 and 2027): on the ground, press down to scan (radius 110, 0.8 s cooldown, `world.scan()`): scam messages (`J`, `L.msgs[{fake, truth}]`) decrypt, the real airdrop shows SEAL: GENUINE, fake golden planks (`L`) are exposed, hidden planks (`h`) appear for 5 s.
+- **Arenas** (THE SPACE, the finale): when the walls close, `lockArena()` moves the checkpoint inside and clears the rewind buffer, so a fall or a rewind can never leave you locked outside. The wall shows why it is there (`walls[0].label`).
+- **Unlearning** (`L.unlearnAt`, px): past it, holding R shows WHAT IS DONE IS DONE and never rewinds (`world.unlearned`). **Fake golden planks** (`L`) give way 0.05 s after landing.
+- **Scammers that learn** (`L.learn`): habits (`world.habit`: double, dash, pound, wall) add up in `save.habits` across chapters; in 2026 `topHabit` picks a bias and fake handles lunge (78 px/s) toward `predictLand()`, DMs aim there too. A toast names the habit.
+- **Daily twist** (main.js `TWISTS`, `today()`): date-seeded twist (`gas`, `fast`, `moon`, `candles`, `onehp`) on a date-seeded cleared chapter, from Chapters once 2021 is cleared. World `opts.twist`. Keeps only `save.daily[date]`; no story records.
+- **Leaderboards** (`opengame.json`): `chapter_1`..`chapter_6` (fastest normal clear) and `daily` (variants `twist` × `chapter`, max 48 combinations). `board()` in main.js submits and shows the top 5 on the drop screen; outside OpenGame the SDK answers `unavailable` and nothing shows.
+- **The stitched cloth + 2027**: Gallery stitches `save.cloth`; with all six seals, "Decrypt the cloth" types `CLOTH_MESSAGE` and sets `save.secret`, adding the 2027 card (`SECRET`, `startLevel(100)`): a short chapter whose path is hidden planks the Seal reveals.
+
+### THE COURT (src/court.js)
+
+- **When:** your last heart is knocked out by an enemy or hazard (`die('hit')`), once per attempt at a year (`world.gulagUsed`). Pit falls (`die('fall')`), the Academy and dragon rides respawn as normal.
+- **What:** 1v1 half-court streetball at night against the fake WiseOne (the story: "they set you up while you were out playing ball"). First to 3, make-it-take-it, 60 s, tie goes to you. Same buttons: jump to jump, **release jump** to shoot (quality = how close to the top of the jump; layups +0.3, contested −0.3; the ring over your head shows it), dash = steal on defence / crossover on offence. The bot drives to a spot, shoots at its apex, crosses over, guards between you and the hoop, contests and blocks. Its skill adapts to your streak (`save.court`, `courtSkill()` in main.js, 0.35 to 0.9).
+- **Win:** `world.gulagWin()`: back at your last safe ground (`world.lastSafe`), 1 vibe, 2 s of safety, an orange comeback thread (`TH.ORANGE` 128) in your cloth.
+- **Lose:** the whole year restarts from the start (`startLevel(i, { nerf: true, skipStory: true })`) with **no dash and no possession** until you finish it (`world.nerf`, HUD says NO DASH / POSSESSION). `npm run test:reach` also proves every year is finishable without dashing (`NODASH=1`), so the penalty never makes a year impossible.
+- Main loop state `gulag`; the court's static scenery is baked once per size (~0.3 ms/frame). Music: generated `court` loop if present, else the chiptune boss mode. Test: `npm run test:court`.
+
+### Generated media (ElevenLabs, fal)
+
+See **MEDIA.md**. `src/media-catalog.js` lists every voice line, sfx, music loop and image; `tools/elevenlabs.mjs` and `tools/fal.mjs` generate them into `public/media/` with a `manifest.json`; `src/media.js` uses them if present (voice on story cards, signs, NPCs, lessons, boss and finale; per-chapter loops; adaptive music: reverse on revert, slow/dark in bear markets, tape-stop on falls, phone-speaker filter while possessed). No keys in the build, nothing fetched from an API at runtime. With no manifest the game falls back to the procedural audio and pixel art. `npm run test:media` covers it with stand-in files.
+
+### Trenches Academy (tutorial)
+
+`TUTORIAL` in `levels.js` (id 0, `tutorial: true`, `freeRevert: true`). First Play goes there (`save.tutorialDone`); the story card has "Skip training"; it's always in Chapters as the first card. It has one `U` lesson door per entry in `lessons` (`{ flag, title, text, touch }`, matched left to right). A door opens when `world.flags` contains its flag; the coach panel at the top shows the next lesson (touch wording on phones) and then `finale`. Flags set by the world: `move jump high stomp dash walljump pound revert possess_egg possess_dm possess_tg scamdoor tgshot`. To add a lesson: add a section + `U` door to `L0()`, add the lesson in the same order, and add it to `tests/academy.mjs`.
+
+Graphics:
+- **Hero** (`sprites.js`, `H_TOP` / `H_LEGS` / `ARM` / `H_FRAMES`): 16×20 shaded pixel sprite composed from a head+torso template, per-pose legs and arm overlays (front and back arm). Frames: `stand`, `stand2` (idle breathing), `runA`–`runD` (4-frame run with arm swing and body bob), `jump`, `fall`, `wall`, `dash`, `pound`, `hurt`. Skins give only base colours (`c k s e h o j w m`); `heroPal()` derives the shades. The Impersonator (`fake_*`) and ghost use the same frames. Hero-sized sprites are drawn bottom-centred on the 10×15 hitbox (`AX` / `AY` in `world.js`). Keep `POSES` in `world.js` in sync with the frames (the Impersonator records the pose index).
+- **Backgrounds** (`makeBackground`, `makeHills`, `makeSkyline`), all baked once per resize: ordered-dither (Bayer) sky bands, sun with halo (low striped sunset in 2021), moon / crescent, stars with sparkles, pixel clouds with flat undersides, and per-chapter motifs from `theme.art` (aurora, Spaces bubbles, block cubes, matrix glyphs, birds). Then three parallax layers: seamless hills (with palms and a lagoon in 2021), far and near cities with roof shapes, edge lighting, lit floors, billboards, fire escapes and horizon haze. Per-chapter settings: `THEMES.*.art` and `THEMES.*.flowers` in `levels.js`.
+- **Tiles and hazards**: ground tiles darken with depth and have buried stones, shaded exposed sides, a lit lip with drips and two-tone grass (plus flowers); planks have grain and nails; the rug has a Persian pattern; red candlesticks have wicks and a glow (`drawCandles`); the FUD block is bevelled stone with stencil letters; the fake handle is a default-avatar enemy with angry eyes; the scam DM is a shaded envelope on bat wings with a seal, eyes and a red notification badge; the Telegram trader is built from the hero frame (suit, shades, gold chain, glowing phone, paper-plane cap); THE SPACE boss is a shaded orb with a LIVE badge, angry eyes and a 2-frame waveform mouth (`S.space` / `S.space2`), with its HP label riding under it.
+- Also: a 2D lighting pass (darkness map at half resolution with lights punched out, then additive coloured glows; `theme.dark`, `theme.darkCol`), baked props per theme (`theme.props`: lamp, bush, palm, bus, umbrella, server; lamps and servers emit light), a front grass layer, ambient particles (`theme.amb`: fire, confetti, sparks, pollen, blocks, matrix), dash afterimages, pound shockwave rings, a vignette, market and revert colour grades.
+
+## Project map
+
+| File | Owns |
+| --- | --- |
+| `src/levels.js` | **All content.** The level builder, 6 level layouts, themes (palettes and music), story cards, signs, NPC lines, gas-gate fees, drop results, ending text |
+| `src/world.js` | Runtime for one level: tile grid, fixed-step physics (240 Hz), player feel, every hazard, enemy and platform type, the boss, particles, camera, rendering, in-world text. Exports `PHYS` (used by the reachability test) |
+| `src/sprites.js` | Pixel-art sprites as strings, baked to canvases with auto-outline; tile, rug, plank and background painters |
+| `src/audio.js` | Synth sound effects and a looping chiptune per chapter (`theme.music`), boss mode |
+| `src/main.js` | Boot, low-res buffer scaled to the screen, input (keys, touch, gamepad), screens (title, chapters, story, drop with badges, ending, pause, Wallet), Academy flow, badges, outfits, Bear Market, saves, HUD, OpenGame SDK |
+| `index.html` | All menu, HUD and screen markup and CSS |
+| `tests/` | `reach.mjs` (Node); `flow.mjs`, `mechanics.mjs`, `academy.mjs`, `mobile.mjs`, `perf.mjs` (Playwright, most via `lib.mjs`) |
+
+### Level grammar (`src/levels.js`)
+
+Levels are 17 tiles tall (16 px tiles) and built with the `Builder`: `ground(x0, x1, h)` (top surface at row `17 - h`; default h = 3 means you stand on row 13), `plat(x, y, w, char)`, `coins(x, y, n, char)`, `arc()`, `put(x, y, char)`.
+
+| Char | Thing | Char | Thing |
+| --- | --- | --- | --- |
+| `#` | ground | `=` | one-way plank |
+| `^` | red candles (spikes) | `S` | start |
+| `o` / `O` | sat / big coin (+10) | `f` | fake airdrop (drains 30%) |
+| `H` | vibe (heart) | `C` | checkpoint |
+| `F` | fake handle (walker) | `E` | scam DM (homing flyer) |
+| `T` | Telegram trader (shoots "unlock fee") | `N` | NPC (next entry in `npcs`) |
+| `!` | sign (next entry in `signs`) | `D` | drop stall (level end) |
+| `R` | rug: crumbles 0.42 s after you land | `P` | pump rocket: rises 5 tiles, then dumps |
+| `b` | AIR balloon: pops 0.55 s after you land | `M` | moving plank |
+| `G` | gas gate (next fee in `gates`; fee halves if you wait 3.5 s) | `B` | boss trigger (THE SPACE arena) |
+| `X` | FUD block: solid, breaks on dash or pound | `K` / `k` | block-time platform, beat phase A / B |
+| `I` | Impersonator starts when you pass this x | `V` | SCAMMERS ONLY door (4 tall, open only while possessed) |
+| `U` | lesson door (Academy; next entry in `lessons`) | `Y` | lost NFT (next entry in `nfts`) |
+| `g` | Dope Grandma token (5 = bonus) | `n` | music note |
+
+`Builder.block(x0, y0, x1, y1, char)` fills a rectangle (use `' '` to carve pits).
+
+Signs, NPCs, gate fees, NFTs and lesson doors are matched **left to right by x**. Keep each list in that order. If an NFT needs more than running, jumping and dashing, add it to `NFT_NEEDS` (index by x order) so the reach test reports it instead of failing.
+
+Jump reach: about 3.5 tiles up with one jump, about 6 with a double jump; about 5 tiles across on flat ground, more with a double jump or dash. The reachability test models double jumps and dashes (horizontal at apex, diagonal up, straight up), so a gap that needs a dash still passes. Anything that needs a wall jump, bull gravity or a FUD smash must be optional. Run `npm run test:reach` after every layout change.
+
+### Debug handle
+
+`window.__trenches` exposes `world` (current `World`: `p` player (`p.possess`), `ents`, `plats`, `boss`, `coins`, `imp`, `market`, `fud`, `ghost`, `flags`, `nfts`, `bear`), `state`, `startLevel(i)` (`-1` = Academy), `advanceStory()`, `LEVELS`, `TUTORIAL`, `save`, `wallet()`, `chapters()`, `title()`, `persist()` and `prof` (`avg` and `max` ms per frame). Example: `__trenches.world.p.hurt = 999` makes the player invulnerable.
+
+## Mobile layout
+
+Every device gets the handheld shell (see "Handheld shell + Sega touches" below). `resize()` in `main.js` picks `tall` (portrait), `short` (phone landscape) or `wide`, and touch devices also get `body.touch` plus `body.portrait` or `body.landscape`. The controls are shell buttons around the screen window and never cover it. Text overlays (`renderText`) use `world.view`, the game rectangle inside the canvas. Signs are rewritten for touch by `touchText()` in `world.js`. If you change controls, keep `npm run test:mobile` (tests/mobile.mjs) passing.
+
+## Performance rules
+
+1. The world renders to a low-resolution buffer (240 px tall) and is scaled up with nearest-neighbour. Text draws afterwards on the full-resolution canvas, so it stays crisp. Keep the buffer small.
+2. Tiles are baked into one canvas per level and backgrounds are baked per screen size. Never draw tiles one by one each frame.
+3. Sprites are baked once in `buildSprites()`. Never create canvases, gradients or images in the frame loop.
+4. Physics runs at a fixed 240 Hz with at most 14 steps per frame, so feel is identical at 30, 60 or 144 fps.
+5. Particles are capped at 400. Dead entities are compacted. The HUD only writes the DOM when a value changes.
+6. Budget: `npm run test:perf` must stay under 4 ms average per frame (about 2.5 ms under headless software rendering; a profile shows render 0.85 ms, of which lighting 0.18 ms, and update 0.05 ms).
+7. Lighting: one darkness map at half resolution plus one additive glow pass. Lights are a flat reused array. Don't add per-light canvases or gradients in the loop.
+
+## Content rules (from the author)
+
+- **Player-facing words:** the collectibles are **lost artworks** and the gallery screen is the **Gallery**. Fake-airdrop coins are **phishing links** ("FREE GIFT!"), and the real one is **the real gift**. Never show "NFT", "wallet" or "airdrop" in game text (OpenGame's rules ban NFTs, tokens, wallets and blockchains inside games; crypto as a *story topic* is fine). Internal names (`nfts`, `save.nfts`, `wallet()`, `#wallet`, `t: 'nft'`) stay as they are so saves keep working.
+- **No crypto words anywhere players see or hear** (story, signs, menus, toasts, artwork names, voice-line text, `opengame.json`; decided 15 Dec 2026). The story is told as an online journey. Wording map: Bitcoin → "online money" / "the ₦2,000 prize"; Tezos / TEZ → "a new art platform", "The Legend", "credits"; gas → **toll** (toll gates); chains → **platforms** (2025 = "Tolls & Platforms"); FUD → **LIE** blocks; Revert Transaction → **Rewind**; "transactions are final" → "WHAT IS DONE IS DONE"; block time → **beat blocks**; rug pull → **pulled rug**; pump rocket → **hype rocket**; memecoin → **hype project**; Telegram / P2P trader → **fee dealer**; tokens (Grandma) → badges; Diamond Hands → **Steady Hands**; Laser Eyes → Red Eyes; Tezos Blue → Lagoon Blue. Bull run / bear market / red candles stay (general market words). Code names (`btc`, `tezos`, `chains`, `gas`, `fud`, `tg`, `ZONES`) stay internal.
+
+- **No real people's names or handles** without the author confirming their permission. Friends from the story appear as "The Tezos Legend", "The Mystic" and so on. The people who set him up stay unnamed.
+- The story's low point (Q2 2024) is a short, gentle rain section, not a drama. Keep it that way.
+- Keep the humour aimed at the situations (rugs, gas, scams), never at a nationality.
+
+## OpenGame
+
+CLI: `npm i -g @opengamehq/cli`, then `opengame setup`. Read the `AGENTS.md` in that package and https://opengame.io/for-agents.md. Run `opengame skills add .` once to add the OpenGame skills to this project (`opengame-performance`, `opengame-game-feel`, `opengame-quality-bar`, `opengame-mobile`).
+
+```bash
+opengame check . --build --json     # clean today
+opengame login --json               # the creator approves the link
+opengame deploy . --wait --json     # private preview
+```
+
+- **Always ask the creator (AOWISEONE) before any `deploy` or `publish`.** Show the build and the title, and wait for a clear yes. During OpenGame's Game Jam #1, a new game goes up only as a jam entry (2 per account; Emberhold may already use one).
+- Never put a token in a command, file or reply.
+- Saves live in `localStorage` under `trenches-save` (`unlocked, best, music, sfx, ghost, tutorialDone, nfts, badges, skin, bear, bearOn`). Keep the key and shape so players keep progress; new fields need defaults in `main.js`.
+- The SDK is bundled: `og.init()` first, `og.ready()` once the title screen is live, plus pause and mute from the host. No in-game fullscreen button.
+
+## Upgrade ideas
+
+- Mechanic ideas not built yet: a "seed phrase" dialogue choice (scammer NPC asks; refusing is right), a Spaces echo chamber where your jumps repeat as sound-wave platforms, a liquidity pool you swim in while price changes water level.
+- More drop-stall flavour: pixel versions of the real art pieces from each collection; the Gallery artworks are generated stand-ins (`nftArt`).
+- Real friend names, once they say yes.
+- Already built (don't re-add): per-chapter speedrun and high-score boards, daily twist board, secret 2027 chapter, Bear Market.
+
+## Status and what's left (as of 15 Dec 2026)
+
+Everything above is built and `npm test` passes. Remaining, in order:
+
+1. **Jam deadline:** OpenGame Game Jam #1 entries close **18 Dec 2026, 11:59 pm PT** (19 Dec, 8:59 am Lagos).
+2. **Sign in:** `opengame login --json` prints a link + code; AOWISEONE approves it in the browser, then `opengame login --continue --json`. The CLI talks to `api.opengame.gg` and `media.opengame.gg` (uploads), not only opengame.io.
+3. **Check + private preview:** `npm test`, `opengame check . --build --json`, then (after AOWISEONE says yes) `opengame deploy . --wait --json`. Share the preview link; AOWISEONE plays it on his phone and laptop (Safari/Firefox too: the menus use CSS `zoom` and container queries).
+4. **Jam entry:** only with a clear yes on the build and the title "Woven Out". 2 entries per account; decide whether Emberhold takes the other. Follow the CLI's own AGENTS.md and https://opengame.io/for-agents.md for the jam/publish steps: don't guess commands.
+5. **Optional sponsor-prize media** (ElevenLabs, fal): copy `.env.example` to `.env`, fill the keys and voice ids, `npm run media:dry` to see the plan, then `npm run media:voice`, `media:music`, `media:sfx`, `media:art`. Includes the "WISE-ONE!" boot line. Media is generated at build time into `public/media/`; keys never go into the game. Rerun `npm test` after.
+6. **Submission text:** a short description, screenshots/GIF (`tests/shots/` has fresh ones after `npm test`), Platformer track.
+
+Jam rules to respect: no wallets, tokens, NFTs, blockchains or mining *in* the game (crypto as a story topic is fine; in-game wording is "lost artworks", "Gallery", "coins"); no payments, ads or sign-in walls; API keys stay server-side; the first frame renders offline; at most 25 leaderboards and 48 variant combinations per board.
+
+## Handheld shell + Sega touches
+The whole page is a handheld console (no "POCKET EDITION" text, no third-party logos). `resize()` in main.js
+lays it out in three modes and writes CSS vars (`--sx/--sy/--sw/--sh` screen window, `--dx/--dy/--ds` D-pad,
+`--ax/--bbx/--rx` A/B/R, `--px/--py` pills):
+- `wide` (desktop): D-pad left, A/B/R right, LCD above the screen, SELECT/START below.
+- `tall` (phone portrait): screen on top, D-pad and A/B/R below; A/B/R always sit right of the D-pad.
+- `short` (phone landscape, H < 520): no badge/LED/grille, SELECT under the D-pad column, START under the buttons.
+The canvas covers only the screen window (opaque, `alpha:false`) so fill and composite cost stay low.
+`fitView()` zooms the world in for the handheld: about 2.8 screen px per world px on desktop, 1.8 on phones,
+with the view 176-240 world px tall and 240-480 wide (`vh`, `vw`). THE COURT always uses a 240 px view.
+
+**Colours** come from six reference palettes, as CSS variables at the top of index.html:
+Iris Violet dark mode (`--surface #201633`, `--deep #130B20`, `--hover #1A112A`, `--divider #473E58`,
+`--text #F6F2FF`, `--body #938CA1`, `--accent #7848C0`, `--focus #8053C4`), Charred Memory (`--bone #CAC2AF`,
+`--char #BF4000`), Lavender Mist (`--lav #D1D1DF`), Pinstripe Navy (`--navy #27334B`), Cobalt Blue
+(`--cobalt #20408D`), Desert Sand (`--sand #E3B075`). The old roles map onto them (`--y` = sand, `--o` = char,
+`--ink` = deep, `--paper` = bone). Body = Iris surface; LCD = Lavender cells in a Navy frame; D-pad = Navy;
+A = Charred, B = Cobalt, R = Sand; SELECT/START = bone; menus = Iris, primary buttons Sand, cards bone,
+panels/toasts Lavender. Year rim colours (`GLOW`): 2021 Charred, 2023 Sand, Setup Cobalt, AIR Lavender,
+2025 Iris focus, 2026 Iris accent, 2027 bone; title = Iris accent.
+
+**Menus live inside the handheld** (`--mx --my --mw --mh`, scaled by `--mz` via CSS `zoom`):
+in the screen window on desktop, over the screen + buttons in portrait, over the whole body in landscape.
+Every `.screen` / `.panel` is a size container, so menu CSS uses `cqw/cqh` and `@container` queries
+(not `vw/vh` or `@media`). Tests check the pause menu stays inside.
+Shell buttons ARE the touch controls (`data-touch`), and light up on keyboard presses (`pressFx`).
+Glow colour per year: `GLOW` map + `setGlow(theme.key)`.
+
+- Badge: "WOVEN OUT" on the title, the chapter label in play. LCD: VIBES / COINS / SCORE / TIME (+ art count). The collectible is called coins everywhere in player text.
+- START: title → play, play ↔ pause, story → next card. SELECT: pause in play, Gallery from menus.
+- Boot: first key/tap shows the WISE-ONE logo + procedural jingle (`sfx.boot`, voice line "WISE-ONE!"), hides PRESS START.
+- Year title card (`actCard`): "2021 / ₦2,000 OF BITCOIN / ACT 1" (Academy = TRAINING, 2027 = ACT ?). World freezes
+  `world.freeze = 1.1` s, but any move/jump/dash ends the freeze at once.
+- Stomp combo: 100 / 200 / 500 / 1000 per stomp, resets on landing (`world.combo`, `world.score`).
+- Hit scatter: a hit throws up to 12 coins out (`scatter` entities, 0.45 s grace, 3 s life, blink in the last second).
+  Not in the Academy. `world.hits` counts hits + falls for the no-hit bonus.
+- Stall tally (`scoreTally`): score + coins×100 + time bonus (≤ par 5000, ≤ 1.5× 2000, ≤ 2× 1000) + no-hit 5000 + art×1000.
+  Best per year in `save.scores`, board `score_<id>` (6 boards, desc). Top-5 table with 3-letter initials in
+  `save.hiscores` (↑↓ letter, ←→ slot, Enter/Space next/confirm, tap a slot to cycle). Enter is blocked from
+  clicking NEXT while initials are open. Bear Market runs don't score.
+- Settings: CRT scanlines (`save.crt`, default on, `body.crt`).
+- Test: tests/sega.mjs. tests/mobile.mjs checks no control covers the screen or another control.

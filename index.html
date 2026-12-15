@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Woven Out</title>
+<meta name="claude:search" content="Woven Out is a pixel-art comedy platformer about a Nigerian artist's four-year online journey from 2021 to 2026. Run and jump through pulled rugs, toll gates, phishing links, scam DMs and a Spaces boss fight, then see what each art drop sold for." />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23f7931a%22/%3E%3C/svg%3E" />
+<style>
+  :root {
+    /* Iris Violet (dark mode) */
+    --surface: #201633; --deep: #130B20; --hover: #1A112A; --divider: #473E58; --text: #F6F2FF; --body: #938CA1; --seltext: #948E9F; --accent: #7848C0; --focus: #8053C4;
+    /* Charred Memory · Lavender Mist · Pinstripe Navy · Cobalt Blue · Desert Sand */
+    --bone: #CAC2AF; --char: #BF4000; --lav: #D1D1DF; --navy: #27334B; --cobalt: #20408D; --sand: #E3B075;
+    /* the game's UI roles, mapped onto that palette */
+    --o: var(--char); --y: var(--sand); --ink: var(--deep); --paper: var(--bone); --p: var(--accent);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--deep); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #game { position: fixed; left: 0; top: 0; image-rendering: pixelated; border-radius: 6px; }
+  .screen { position: fixed; inset: 0; display: none; z-index: 20; }
+  .screen.on { display: flex; }
+  .center { align-items: center; justify-content: safe center; flex-direction: column; text-align: center; }
+  h1, h2 { margin: 0; font-weight: 900; letter-spacing: .02em; }
+  .logo { font-size: clamp(34px, min(9cqw, 14cqh), 108px); line-height: .92; color: var(--y); text-shadow: 0 5px 0 #8a3a0a, 0 10px 0 var(--ink); text-transform: uppercase; }
+  .logo span { display: block; font-size: .42em; color: #fff; text-shadow: 0 3px 0 var(--ink); letter-spacing: .3em; }
+  .tagline { margin: 22px 0 30px; font-size: 18px; max-width: 520px; color: var(--lav); text-shadow: 0 2px 0 var(--ink); }
+  .col { display: flex; flex-direction: column; gap: 10px; width: 280px; }
+  button { font: 800 18px system-ui, sans-serif; color: var(--ink); background: var(--y); border: 3px solid var(--ink); border-radius: 4px; padding: 12px 18px; cursor: pointer; box-shadow: 0 5px 0 var(--ink); text-transform: uppercase; letter-spacing: .04em; }
+  button:hover, button:focus-visible { background: var(--text); outline: 3px solid var(--focus); outline-offset: 2px; transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
+  button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+  button.ghost { background: var(--hover); color: var(--text); border-color: var(--divider); box-shadow: 0 5px 0 var(--deep); }
+  button.ghost:hover, button.ghost:focus-visible { background: var(--surface); color: var(--text); border-color: var(--focus); }
+  #title { background: linear-gradient(180deg, rgba(19,11,32,.6), rgba(19,11,32,.15) 45%, rgba(19,11,32,.7)); }
+  .credit { margin-top: 10px; font-size: 13px; opacity: .75; }
+  #loading { background: var(--deep); z-index: 50; }
+  /* chapters */
+  #chapters { background: rgba(19,11,32,.92); }
+  #chapterGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 14px; margin: 24px 0; width: min(640px, 92cqw); }
+  .chap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-transform: none; min-height: 112px; height: auto; }
+  .chap .yr { font-size: 26px; font-weight: 900; }
+  .chap .nm { font-size: 15px; }
+  .chap .st { font-size: 12px; font-weight: 600; opacity: .75; }
+  .chap.locked { background: var(--hover); color: var(--body); border-color: var(--divider); box-shadow: 0 5px 0 var(--deep); cursor: not-allowed; }
+  /* story */
+  #story { background: radial-gradient(circle at 50% 40%, var(--surface), var(--deep)); cursor: pointer; }
+  #storyYear { font-size: clamp(64px, 12cqw, 140px); font-weight: 900; color: var(--sand); text-shadow: 0 6px 0 var(--char), 0 11px 0 var(--deep); line-height: 1; }
+  #storyTitle { font-size: 22px; letter-spacing: .3em; text-transform: uppercase; margin: 6px 0 34px; color: var(--bone); }
+  #storyText { font-size: clamp(19px, 2.4cqw, 26px); max-width: 760px; line-height: 1.45; min-height: 3em; padding: 0 24px; }
+  .hint { margin-top: 30px; font-size: 13px; opacity: .6; }
+  #storyStep { font-size: 13px; opacity: .6; margin-top: 10px; }
+  /* drop result */
+  #drop { background: rgba(19,11,32,.9); overflow-y: auto; justify-content: safe center; }
+  #drop .stallcard { margin: 34px 0 18px; flex-shrink: 0; }
+  .stallcard { background: var(--paper); color: var(--ink); border: 4px solid var(--ink); box-shadow: 0 10px 0 var(--ink); padding: 26px 34px 30px; width: min(560px, 92cqw); border-radius: 6px; position: relative; }
+  .stallcard::before { content: ''; position: absolute; left: -4px; right: -4px; top: -26px; height: 24px; background: repeating-linear-gradient(90deg, var(--char) 0 28px, #efe9da 28px 56px); border: 4px solid var(--ink); border-bottom: 0; border-radius: 6px 6px 0 0; }
+  .stallcard .k { font-size: 12px; letter-spacing: .25em; font-weight: 800; color: var(--char); }
+  #dropTitle { font-size: 30px; margin-top: 6px; }
+  #dropSub { font-size: 14px; color: var(--navy); }
+  #dropResult { font-size: 34px; font-weight: 900; color: var(--char); margin: 18px 0 8px; }
+  #dropNote { font-size: 16px; line-height: 1.45; min-height: 1em; }
+  #dropStats { font-size: 13px; font-weight: 700; margin-top: 16px; color: var(--navy); }
+  .row { display: flex; gap: 10px; margin-top: 22px; justify-content: center; }
+  /* ending */
+  #ending { background: radial-gradient(circle at 50% 30%, var(--surface), var(--deep)); }
+  #endingLines p { font-size: clamp(20px, 2.6cqw, 30px); margin: 10px 24px; opacity: 0; animation: fade 1s forwards; max-width: 800px; }
+  #endingLines p:last-child { color: var(--y); font-weight: 800; }
+  @keyframes fade { to { opacity: 1; } }
+  #endingStats { margin: 26px 0 4px; opacity: .7; }
+  .by { font-size: 15px; letter-spacing: .3em; margin: 18px 0 26px; color: var(--o); font-weight: 800; }
+  /* pause + panels */
+  #pause { background: rgba(19,11,32,.82); }
+  .panel { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: safe center; background: rgba(19,11,32,.8); }
+  .panel.on { display: flex; }
+  .card { background: var(--lav); color: var(--navy); border: 4px solid var(--ink); box-shadow: 0 8px 0 var(--ink); padding: 24px 30px; border-radius: 6px; width: min(520px, 92cqw); }
+  .card h2 { margin-bottom: 12px; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; font-size: 15px; }
+  .keys b { font-weight: 900; }
+  .card label { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; font-weight: 700; }
+  input[type=range] { accent-color: var(--o); width: 55%; }
+  /* HUD */
+  .toast { background: var(--lav); color: var(--navy); border: 3px solid var(--navy); box-shadow: 0 4px 0 var(--deep); padding: 7px 14px; font-weight: 800; font-size: 15px; border-radius: 4px; transition: opacity .4s, transform .4s; }
+  .toast.out { opacity: 0; transform: translateY(-8px); }
+  /* touch */
+  .touch-only { display: none; }
+  body.touch .touch-only { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); }
+  body.touch .kb-only { display: none; }
+
+  /* ---------- phones & tablets ---------- */
+  @container (max-width: 640px) {
+    #chapterGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .chap { min-height: 92px; }
+    .chap .yr { font-size: 22px; }
+    .tagline { font-size: 15px; padding: 0 18px; }
+  }
+  @container (max-height: 520px) {
+    .tagline { margin: 8px 0 14px; font-size: 14px; }
+    .col { gap: 7px; width: 240px; }
+    button { padding: 8px 14px; font-size: 15px; box-shadow: 0 4px 0 var(--ink); }
+    .credit { display: none; }
+    #chapterGrid { margin: 10px 0; gap: 8px; }
+    .chap { min-height: 64px; padding: 8px 12px; }
+    .chap .yr { font-size: 18px; }
+    #storyYear { font-size: 56px; }
+    #storyTitle { margin: 4px 0 14px; font-size: 15px; }
+    #storyText { font-size: 17px; }
+    .hint { margin-top: 12px; }
+    .stallcard { padding: 14px 22px 18px; }
+    #dropTitle { font-size: 22px; }
+    #dropResult { font-size: 24px; margin: 8px 0 4px; }
+    #dropNote { font-size: 14px; }
+    .row { margin-top: 12px; }
+    .card { padding: 14px 20px; max-height: 92cqh; overflow: auto; }
+    .keys { font-size: 13px; }
+  }
+  /* touch controls: a band of their own, never over the level */
+  body.portrait .toast { font-size: 13px; text-align: center; }
+  body.landscape #hudYear { font-size: 12px; top: 10px; }
+  body.landscape #hudTime { font-size: 12px; top: 28px; }
+  body.landscape #pauseBtn { top: 48px; padding: 4px 10px; font-size: 12px; }
+  body.landscape .toast { font-size: 13px; padding: 5px 10px; }
+  body.touch #pauseBtn { display: block; }
+
+  #titleStats { margin-top: 14px; font-weight: 800; color: var(--lav); font-size: 14px; min-height: 1em; }
+  .chap .bd { display: flex; gap: 6px; align-items: center; justify-content: center; margin-top: 6px; font-size: 13px; }
+  .chap .bd i { font-style: normal; opacity: .25; }
+  .chap .bd i.on { opacity: 1; color: var(--y); }
+  .chap .bd em { font-style: normal; font-size: 11px; opacity: .75; }
+  .chap .bd em.bear { color: #ff7a7a; opacity: 1; }
+  .chap.academy { border-style: dashed; }
+  .bearrow { display: flex; gap: 10px; align-items: center; max-width: 640px; font-size: 14px; margin: 0 0 16px; text-align: left; }
+  #dropBadges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0 4px; }
+  .badge { flex: 0 0 104px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: 6px 10px; border: 2px solid #14101a; border-radius: 10px; font-size: 12px; font-weight: 800; opacity: .35; min-width: 92px; }
+  .badge b { font-size: 20px; }
+  .badge small { font-weight: 600; font-size: 11px; }
+  .badge.on { opacity: 1; background: #efe9da; }
+  .badge.new { animation: pop .5s ease-out; background: var(--sand); }
+  @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  #wallet { overflow-y: auto; padding: 20px 0; background: rgba(19,11,32,.94); justify-content: flex-start; }
+  #walletStats { font-weight: 800; color: var(--y); margin: 6px 0 12px; }
+  #walletGrid { display: grid; gap: 8px; width: min(680px, 94cqw); }
+  .wrow { display: grid; grid-template-columns: 90px repeat(3, 1fr); gap: 8px; align-items: center; }
+  .wyr { font-weight: 900; font-size: 14px; color: var(--bone); text-align: right; }
+  .nft { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: var(--hover); border: 1px solid var(--divider); font-size: 12px; font-weight: 700; min-height: 48px; }
+  .nft canvas, .nft .q { width: 36px; height: 36px; flex: none; image-rendering: pixelated; border-radius: 4px; }
+  .nft .q { display: grid; place-items: center; background: rgba(0,0,0,.4); font-size: 20px; opacity: .6; }
+  .nft:not(.got) span { opacity: .5; }
+  .k2 { margin: 16px 0 8px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; font-size: 13px; }
+  #skinRow { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: min(680px, 94cqw); }
+  .skin { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px; font-size: 12px; min-width: 88px; }
+  .skin canvas { width: 36px; height: 48px; image-rendering: pixelated; }
+  .skin.on { outline: 3px solid var(--y); }
+  .skin.locked { opacity: .45; }
+  .whint { font-size: 13px; max-width: 640px; opacity: .8; margin: 12px 8px; }
+  @container (max-width: 560px) { .wrow { grid-template-columns: 1fr 1fr 1fr; } .wyr { grid-column: 1 / -1; text-align: left; } .nft { font-size: 11px; } }
+  #titleToast { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); background: var(--lav); color: var(--navy); font-weight: 800; padding: 10px 16px; border-radius: 10px; opacity: 0; pointer-events: none; }
+  #titleToast.show { animation: tt 3.2s ease forwards; }
+  @keyframes tt { 0% { opacity: 0; transform: translate(-50%, 10px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+  /* generated art (fal), only when present */
+  #title::before, #story::before { content: ''; position: absolute; inset: 0; background: var(--art, none) center / cover no-repeat; image-rendering: pixelated; z-index: -1; }
+  #title::before { opacity: .55; }
+  #story::before { opacity: .42; }
+  #title, #story { isolation: isolate; }
+  #mediaCredits { margin-top: 6px; font-size: 12px; opacity: .7; min-height: 1em; }
+  .nft img { width: 36px; height: 36px; flex: none; image-rendering: pixelated; border-radius: 4px; }
+  /* woven cloth + Kente */
+  #dropCloth { margin: 10px auto 0; max-width: 92cqw; }
+  #clothCv { display: block; margin: 4px auto; width: 100%; height: auto; max-height: 56px; object-fit: fill; image-rendering: pixelated; border: 2px solid #14100c; box-sizing: border-box; }
+  #clothCv.weave { animation: weave 1.8s steps(40) both; }
+  @keyframes weave { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  #clothInfo { font-size: 13px; font-weight: 700; margin: 4px 0; }
+  .ghost.small { font-size: 12px; padding: 6px 10px; }
+  #dropBoard { display: flex; flex-direction: column; gap: 2px; font-size: 13px; margin-top: 8px; min-height: 0; }
+  #dropBoard .me { color: var(--y); font-weight: 800; }
+  #kente { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  #kenteCv { height: min(42cqh, 340px); image-rendering: pixelated; border: 3px solid #14100c; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+  #kenteCv.decrypt { animation: decrypt 2.4s ease both; }
+  @keyframes decrypt { 0% { filter: none; } 40% { filter: brightness(1.8) saturate(1.6); transform: scale(1.03); } 100% { filter: brightness(.85); } }
+  #wallet > * { flex-shrink: 0; }
+  #kenteLabels { display: grid; grid-template-columns: repeat(6, 1fr); width: min(420px, 92cqw); font-size: 10px; text-align: center; opacity: .75; }
+  #kenteLabels .on { color: var(--y); opacity: 1; font-weight: 800; }
+  #kenteStatus { font-weight: 800; margin: 6px 0; font-size: 14px; }
+  #kenteMsg { max-width: 520px; margin: 6px auto 0; font-size: 15px; line-height: 1.45; color: var(--sand); min-height: 0; font-style: italic; }
+  .chap.daily { border-color: #f2b705; }
+  .chap.secret { border-color: #1f7a3a; background: linear-gradient(135deg, rgba(242,183,5,.15), rgba(31,122,58,.15)); }
+
+  /* ================= the handheld shell ================= */
+  :root { --glow: #7848C0; --rim: color-mix(in srgb, var(--glow) 80%, #F6F2FF); --sx: 0px; --sy: 0px; --sw: 100vw; --sh: 100vh; }
+  #game { z-index: 2; pointer-events: none; }
+  #shell { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  #shell #body { position: absolute; left: var(--bx); top: var(--by); width: var(--bw); height: var(--bh); border-radius: var(--br, 48px); background: linear-gradient(160deg, #2b1f45, var(--surface) 42%, var(--hover)); border: 4px solid var(--rim); box-shadow: 0 0 0 2px var(--deep), 0 0 30px color-mix(in srgb, var(--glow) 45%, transparent), inset 0 2px 0 rgba(246,242,255,.08), inset 0 0 44px rgba(19,11,32,.7); }
+  #led { position: absolute; left: 26px; top: 22px; width: 14px; height: 14px; border-radius: 50%; background: var(--rim); box-shadow: 0 0 10px var(--glow); }
+  #grille { position: absolute; right: 34px; bottom: 30px; width: 90px; height: 44px; border-radius: 50%; background: repeating-linear-gradient(90deg, var(--divider) 0 3px, var(--deep) 3px 7px); opacity: .9; }
+  #badge { position: absolute; left: 50%; transform: translateX(-50%); top: var(--badgeY); padding: 8px 28px; border-radius: 24px; background: var(--deep); border: 2px solid var(--divider); color: var(--text); font-weight: 900; letter-spacing: .12em; font-size: 15px; white-space: nowrap; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 2px 6px rgba(0,0,0,.5); }
+  #badge #hudYear { text-transform: uppercase; }
+  .lcd { position: absolute; left: var(--lx); top: var(--ly); width: var(--lw); height: var(--lh); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 6px; box-sizing: border-box; border: 3px solid var(--navy); border-radius: 14px; background: var(--navy); box-shadow: 0 4px 0 var(--deep), inset 0 1px 0 rgba(209,209,223,.18); }
+  .lcd .cell { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid #9a9db3; border-radius: 10px; background: linear-gradient(#e4e4ee, var(--lav)); color: var(--navy); min-width: 0; box-shadow: inset 0 2px 4px rgba(39,51,75,.25); }
+  .lcd small { font-size: 11px; opacity: .7; font-weight: 700; letter-spacing: .06em; }
+  .lcd b { font-size: 20px; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+  #hudVibes { color: var(--char); letter-spacing: 1px; }
+  #hudSats { color: var(--cobalt); }
+  #hudExtra { position: absolute; right: 10px; bottom: -18px; font-size: 11px; font-weight: 800; color: var(--lav); }
+  #bezel { position: absolute; left: calc(var(--sx) - 12px); top: calc(var(--sy) - 12px); width: calc(var(--sw) + 24px); height: calc(var(--sh) + 24px); border-radius: 18px; background: #000; border: 3px solid var(--rim); box-shadow: inset 0 0 0 8px var(--navy), 0 0 0 3px var(--navy), 0 0 22px color-mix(in srgb, var(--glow) 45%, transparent); box-sizing: border-box; }
+  #touch { position: absolute; inset: 0; pointer-events: none; }
+  #touch button { pointer-events: auto; position: absolute; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #dpad { position: absolute; left: var(--dx); top: var(--dy); width: var(--ds); height: var(--ds); display: grid; grid-template: 1fr 1fr 1fr / 1fr 1fr 1fr; }
+  #dpad button { position: static; border-radius: 6px; background: linear-gradient(#34425f, var(--navy)); border: 3px solid var(--divider); color: var(--lav); font-size: calc(var(--ds) / 7); padding: 0; box-shadow: 0 4px 0 var(--deep); }
+  #dpad [data-touch=up] { grid-area: 1 / 2; } #dpad [data-touch=left] { grid-area: 2 / 1; } #dpad .hub { grid-area: 2 / 2; background: var(--navy); border-top: 3px solid var(--divider); border-bottom: 3px solid var(--divider); }
+  #dpad [data-touch=right] { grid-area: 2 / 3; } #dpad [data-touch=down] { grid-area: 3 / 2; }
+  #touch .round { width: var(--bs); height: var(--bs); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a62c0, var(--cobalt) 70%); border: 4px solid #13285a; color: var(--lav); font-size: calc(var(--bs) / 2.6); font-weight: 900; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; box-shadow: 0 5px 0 var(--deep), 0 0 14px color-mix(in srgb, var(--glow) 30%, transparent); }
+  #touch .round small { font-size: calc(var(--bs) / 7.5); margin-top: 3px; letter-spacing: .04em; }
+  #touch .round.a { border-color: #7a2900; color: var(--bone); background: radial-gradient(circle at 35% 30%, #dd6a2a, var(--char) 70%); }
+  #touch .round.small { border-color: #9a6a32; color: var(--navy); background: radial-gradient(circle at 35% 30%, #f3d0a3, var(--sand) 70%); }
+  #touch .round.small { width: calc(var(--bs) * .62); height: calc(var(--bs) * .62); font-size: calc(var(--bs) / 4); }
+  #touch .round.small small { font-size: calc(var(--bs) / 11); letter-spacing: 0; margin-top: 1px; }
+  #btnA { left: var(--ax); top: var(--ay); } #btnB { left: var(--bbx); top: var(--bby); } #btnR { left: var(--rx); top: var(--ry); }
+  #touch button.press, #touch button:active, #dpad button.press { filter: brightness(1.25); transform: translateY(3px); box-shadow: 0 0 20px var(--glow), 0 2px 0 var(--deep); }
+  #pills { position: absolute; left: var(--px); top: var(--py); display: flex; gap: 18px; transform: translateX(-50%); }
+  #pills .pill { pointer-events: auto; padding: 7px 18px; border-radius: 20px; background: var(--bone); border: 3px solid #8f8873; color: var(--deep); font-weight: 900; font-size: 14px; letter-spacing: .06em; box-shadow: 0 4px 0 var(--deep); }
+  #pills .pill.press { filter: brightness(1.15); box-shadow: 0 0 16px var(--glow); }
+  #touch .round.press, #pills .pill:hover { outline: none; }
+  body.shell-short #badge, body.shell-short #grille, body.shell-short #led { display: none; }
+  body.shell-short .lcd { grid-template-columns: repeat(4, auto); gap: 6px; padding: 3px 6px; border-radius: 10px; }
+  body.shell-short .lcd .cell { flex-direction: row; gap: 6px; padding: 0 8px; border-radius: 8px; }
+  body.shell-short .lcd b { font-size: 15px; } body.shell-short .lcd small { font-size: 9px; }
+  body.shell-short #hudExtra { bottom: auto; top: 50%; transform: translateY(-50%); right: calc(100% + 10px); white-space: nowrap; }
+  /* phone landscape: SELECT under the D-pad column, START under the buttons column */
+  body.shell-short #pills { left: var(--bx); width: var(--bw); transform: none; justify-content: space-between; padding: 0 calc(var(--cw) * .12); box-sizing: border-box; gap: 0; }
+  body.shell-short #pills .pill { width: calc(var(--cw) * .76); font-size: 12px; padding: 6px 0; }
+  body.shell-wide #hudExtra { bottom: auto; top: 50%; transform: translateY(-50%); right: auto; left: calc(100% + 12px); white-space: nowrap; font-size: 13px; }
+  body.shell-tall #grille { width: 54px; height: 28px; right: 20px; bottom: 22px; }
+  body.shell-tall #badge { font-size: 12px; letter-spacing: .07em; padding: 7px 18px; max-width: calc(100vw - 110px); }
+  /* menus live inside the handheld: in the screen on desktop, over the screen + buttons on phones.
+     --mz scales each menu down to fit its window (zoom also scales left/top/size, hence the divisions). */
+  .screen, .panel { inset: auto; left: calc(var(--mx) / var(--mz)); top: calc(var(--my) / var(--mz)); width: calc(var(--mw) / var(--mz)); height: calc(var(--mh) / var(--mz)); zoom: var(--mz); container-type: size; overflow: auto; border-radius: 12px; }
+  body.shell-tall .screen, body.shell-short .screen { box-shadow: inset 0 0 0 3000px rgba(19,11,32,.9); }
+  body.shell-tall .screen { box-shadow: inset 0 0 0 3000px rgba(19,11,32,.9), 0 0 0 3px var(--rim); }
+  #toasts { position: fixed; top: calc(var(--sy) + 10px); left: calc(var(--sx) + var(--sw) / 2); transform: translateX(-50%); width: min(92vw, calc(var(--sw) - 20px)); z-index: 15; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+  #crt { position: fixed; left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); z-index: 3; pointer-events: none; display: none; border-radius: 4px;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 62%, rgba(0,0,0,.34)); mix-blend-mode: multiply; }
+  body.crt #crt { display: block; }
+  /* Sega-style year title card */
+  #actCard { position: fixed; left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); z-index: 4; pointer-events: none; display: none; overflow: hidden; font-weight: 900; color: #fff; text-shadow: 3px 3px 0 var(--deep); }
+  #actCard.on { display: block; }
+  #actCard .band { position: absolute; left: -10%; top: 0; width: 34%; height: 100%; background: var(--glow); transform: skewX(-14deg) translateX(-120%); box-shadow: 8px 0 0 var(--deep); }
+  #actCard .yr { position: absolute; right: 8%; top: 26%; font-size: clamp(34px, calc(var(--sh) * .2), 96px); letter-spacing: .04em; transform: translateX(120%); }
+  #actCard .nm { position: absolute; right: 8%; top: 52%; font-size: clamp(14px, calc(var(--sh) * .065), 32px); text-transform: uppercase; letter-spacing: .08em; background: var(--deep); padding: 6px 14px; transform: translateX(140%); }
+  #actCard .act { position: absolute; right: 8%; top: 68%; font-size: clamp(12px, calc(var(--sh) * .05), 22px); color: var(--y); letter-spacing: .3em; transform: translateX(160%); }
+  #actCard.on .band { animation: card-in 2.3s cubic-bezier(.2,.9,.2,1) both; }
+  #actCard.on .yr { animation: card-in 2.3s .08s cubic-bezier(.2,.9,.2,1) both; }
+  #actCard.on .nm { animation: card-in 2.3s .16s cubic-bezier(.2,.9,.2,1) both; }
+  #actCard.on .act { animation: card-in 2.3s .24s cubic-bezier(.2,.9,.2,1) both; }
+  @keyframes card-in { 0% { transform: translateX(var(--from, 140%)); } 22%, 78% { transform: translateX(0) skewX(var(--sk, 0)); } 100% { transform: translateX(-160vw); } }
+  #actCard .band { --from: -120%; --sk: -14deg; }
+  /* boot jingle logo */
+  #boot { position: fixed; left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); z-index: 25; pointer-events: none; display: none; align-items: center; justify-content: center; background: var(--deep); }
+  #boot.on { display: flex; animation: boot-out 1.8s ease forwards; }
+  #boot .logo8 { font-weight: 900; font-size: clamp(32px, calc(var(--sh) * .2), 110px); letter-spacing: .06em; color: var(--text); text-shadow: 0 0 18px var(--glow); background: linear-gradient(100deg, var(--text) 40%, var(--sand) 50%, var(--text) 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shine 1.2s .2s ease both, drop 0.5s cubic-bezier(.2,1.6,.4,1) both; }
+  #boot .logo8 span { -webkit-text-fill-color: var(--o); }
+  @keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @keyframes drop { from { transform: translateY(-60%) scale(1.3); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes boot-out { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+  #pressStart { margin: 4px 0 16px; font-weight: 900; letter-spacing: .25em; color: var(--y); animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  /* score tally + arcade initials */
+  #dropTally { margin: 8px auto 0; width: min(360px, 100%); font-weight: 800; font-size: 14px; }
+  #dropTally .row { display: flex; justify-content: space-between; padding: 1px 0; }
+  #dropTally .row.total { border-top: 3px solid var(--ink); margin-top: 4px; padding-top: 4px; font-size: 18px; color: #b8650a; }
+  #initials { margin: 8px auto 0; font-weight: 900; }
+  #initials .slots { display: flex; gap: 10px; justify-content: center; margin: 6px 0; }
+  #initials .slots button { width: 44px; height: 52px; font-size: 28px; padding: 0; }
+  #initials .slots button.cur { outline: 3px solid var(--o); }
+  #hiscores { margin: 6px auto 0; font-size: 13px; font-weight: 800; display: grid; grid-template-columns: auto auto auto; gap: 2px 14px; justify-content: center; }
+  #hiscores .me { color: #b8650a; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="loading" class="screen on center"><h1 class="logo">Woven<span>out</span></h1></div>
+
+<div id="title" class="screen center">
+  <h1 class="logo">Woven<span>out</span></h1>
+  <p class="tagline">2021 to 2026. Pulled rugs, hidden fees, phishing links and a whole Space against you. Weave your way out.</p>
+  <div id="pressStart">PRESS START</div>
+  <div class="col">
+    <button id="btnPlay">Play</button>
+    <button id="btnChapters" class="ghost">Chapters</button>
+    <button id="btnWallet" class="ghost">Gallery</button>
+    <button class="ghost" data-open="controls">Controls</button>
+    <button class="ghost" data-open="settings">Settings</button>
+  </div>
+  <div id="titleStats"></div>
+  <div id="mediaCredits"></div>
+  <div class="credit">A game by AOWISEONE, based on his true story</div>
+</div>
+
+<div id="chapters" class="screen center">
+  <h2 class="logo" style="font-size:48px">Chapters</h2>
+  <div id="chapterGrid"></div>
+  <label id="bearRow" class="bearrow"><input id="bearToggle" type="checkbox" /> <span><b>Bear Market mode</b> · 1 vibe, faster scammers, red candles everywhere, rewinds cost double</span></label>
+  <label id="dragonRow" class="bearrow"><input id="dragonToggle" type="checkbox" /> <span><b>🐉 Ride the Emberhold dragon</b> · jump to flap, dash to breathe fire. Just for fun: no records saved</span></label>
+  <button id="btnChapBack" class="ghost">Back</button>
+</div>
+
+<div id="wallet" class="screen center">
+  <h2 class="logo" style="font-size:44px">Gallery</h2>
+  <div id="walletStats"></div>
+  <div id="walletGrid"></div>
+  <div class="k2">Your Kente · six runs, stitched</div>
+  <div id="kente"><canvas id="kenteCv"></canvas><div id="kenteLabels"></div></div>
+  <div id="kenteStatus"></div>
+  <button id="btnDecrypt" class="ghost" style="display:none">Decrypt the cloth</button>
+  <p id="kenteMsg"></p>
+  <div class="k2">Outfits · earn badges to unlock</div>
+  <div id="skinRow"></div>
+  <p class="whint">Badges per chapter: ◆ Steady Hands (no falls) · ⚡ Speedrunner (beat par) · ▣ Collector (all 3 lost artworks). Some artworks need a wall jump or a possessed scammer to reach. Seen something with wings over 2023? Type the name of its home on the title screen.</p>
+  <button id="btnWalletBack" class="ghost">Back</button>
+</div>
+
+<div id="story" class="screen center">
+  <div id="storyYear"></div>
+  <div id="storyTitle"></div>
+  <div id="storyText"></div>
+  <div id="storyStep"></div>
+  <div class="hint">Space, click or tap to continue</div>
+  <button id="btnSkipTut" class="ghost" style="display:none;margin-top:18px">Skip training</button>
+</div>
+
+<div id="drop" class="screen center">
+  <div class="stallcard">
+    <div class="k" id="dropK">THE DROP</div>
+    <h2 id="dropTitle"></h2>
+    <div id="dropSub"></div>
+    <div id="dropResult"></div>
+    <div id="dropNote"></div>
+    <div id="dropStats"></div>
+    <div id="dropTally"></div>
+    <div id="initials" style="display:none"><div>NEW HIGH SCORE! ENTER YOUR INITIALS</div><div class="slots"><button data-i="0">A</button><button data-i="1">A</button><button data-i="2">A</button></div><button id="initOk" class="ghost small">OK</button></div>
+    <div id="hiscores"></div>
+    <div id="dropBadges"></div>
+    <div id="dropCloth" style="display:none"><div class="k2">Your run, woven</div><canvas id="clothCv"></canvas><div id="clothInfo"></div><button id="btnClothSave" class="ghost small">Save cloth image</button></div>
+    <div id="dropBoard"></div>
+    <div class="row"><button id="btnRetry" class="ghost" style="color:#14101a;border-color:#14101a;background:#fff">Replay</button><button id="btnNext">Next</button></div>
+  </div>
+</div>
+
+<div id="ending" class="screen center">
+  <div id="endingLines"></div>
+  <div id="endingStats"></div>
+  <div class="by">WOVEN OUT · A GAME BY AOWISEONE</div>
+  <button id="btnEndBack">Back to title</button>
+</div>
+
+<div id="pause" class="screen center">
+  <h2 class="logo" style="font-size:64px">Paused</h2>
+  <div class="col" style="margin-top:26px">
+    <button id="btnResume">Resume</button>
+    <button id="btnRestart" class="ghost">Restart chapter</button>
+    <button class="ghost" data-open="controls">Controls</button>
+    <button class="ghost" data-open="settings">Settings</button>
+    <button id="btnQuit" class="ghost">Quit to title</button>
+  </div>
+</div>
+
+<div id="controls" class="panel"><div class="card">
+  <h2>Controls</h2>
+  <div class="keys touch-only">
+    <b>◀ ▶</b><span>Move</span>
+    <b>▲</b><span>Jump · tap again in the air to double jump</span>
+    <b>⚡</b><span>Dash in the direction you're holding (one per jump)</span>
+    <b>▼ in the air</b><span>Ground pound: smash LIE blocks</span>
+    <b>▼ on the ground (2026)</b><span>Kente Seal: scan to decrypt scams, spot fakes, reveal hidden paths</span>
+    <b>Hold ◀ or ▶ into a wall</b><span>Wall slide, then ▲ to wall jump</span>
+    <b>Hold ⟲</b><span>Rewind time (costs coins)</span>
+    <b>⚡ into a scammer</b><span>Possess it: fly as a DM, shoot fees as a dealer, open SCAMMERS ONLY doors. ⚡ again to leave</span>
+    <b>II</b><span>Pause</span>
+  </div>
+  <div class="keys kb-only">
+    <b>← → / A D</b><span>Move</span>
+    <b>Space / ↑ / W</b><span>Jump · press again in the air to double jump</span>
+    <b>Shift / X</b><span>Dash in any direction (one per jump). Dash through enemies &amp; LIE walls</span>
+    <b>↓ in the air</b><span>Ground pound: smash LIE blocks, shake enemies nearby</span>
+    <b>↓ on the ground (2026)</b><span>Kente Seal: scan to decrypt scams, spot fakes, reveal hidden paths</span>
+    <b>Hold toward wall</b><span>Wall slide, then jump to wall jump</span>
+    <b>Hold R</b><span>Rewind time (costs coins). Even undoes a fall</span>
+    <b>Land on top</b><span>Block fake handles &amp; scam DMs</span>
+    <b>Dash into a scammer</b><span>Possess it: fly as a DM, shoot fees as a fee dealer, walk through SCAMMERS ONLY doors. Dash again to leave</span>
+    <b>Esc / P</b><span>Pause</span>
+    <b>Gamepad</b><span>Stick · A jump · B/X dash · bumpers rewind</span>
+  </div>
+  <p style="font-size:14px;margin:14px 0 0">New here? Trenches Academy (in Chapters) teaches every move. Your fastest run of each chapter replays as a pale ghost: race it. Toll gates take coins. Can't afford it? Wait beside the gate: the toll drops. Purple coins that say CLAIM are phishing links. Don't touch them.</p>
+  <button data-close="controls" style="margin-top:16px">Back</button>
+</div></div>
+
+<div id="settings" class="panel"><div class="card">
+  <h2>Settings</h2>
+  <label>Music <input id="setMusic" type="range" min="0" max="1" step="0.05" /></label>
+  <label>Sound effects <input id="setSfx" type="range" min="0" max="1" step="0.05" /></label>
+  <label>Race my best-run ghost <input id="setGhost" type="checkbox" /></label>
+  <label>Retro CRT scanlines <input id="setCrt" type="checkbox" /></label>
+  <button data-close="settings" style="margin-top:8px">Back</button>
+</div></div>
+
+
+<!-- the handheld: drawn behind the (transparent) game canvas; the game shows through the screen window -->
+<div id="shell" aria-hidden="false">
+  <div id="body"><span id="led"></span><span id="grille"></span></div>
+  <div id="badge"><span id="hudYear">WOVEN OUT</span></div>
+  <div id="hud" class="lcd">
+    <div class="cell"><small>VIBES</small><b id="hudVibes">♥♥♥</b></div>
+    <div class="cell"><small>COINS</small><b id="hudSats">0</b></div>
+    <div class="cell"><small>SCORE</small><b id="hudScore">0</b></div>
+    <div class="cell"><small>TIME</small><b id="hudTime">0:00</b></div>
+    <div id="hudExtra"></div>
+  </div>
+  <div id="bezel"></div>
+  <div id="touch">
+    <div id="dpad"><button data-touch="up" aria-label="Up">▲</button><button data-touch="left" aria-label="Left">◀</button><span class="hub"></span><button data-touch="right" aria-label="Right">▶</button><button data-touch="down" aria-label="Down">▼</button></div>
+    <button id="btnR" data-touch="revert" class="round small" aria-label="Rewind">R<small>REWIND</small></button>
+    <button id="btnB" data-touch="dash" class="round" aria-label="Dash">B<small>DASH</small></button>
+    <button id="btnA" data-touch="jump" class="round a" aria-label="Jump">A<small>JUMP</small></button>
+  </div>
+  <div id="pills"><button id="selectBtn" class="pill">SELECT</button><button id="pauseBtn" class="pill">START</button></div>
+</div>
+<div id="crt"></div>
+<div id="actCard"><div class="band"></div><div class="yr"></div><div class="nm"></div><div class="act"></div></div>
+<div id="boot"><div class="logo8">WISE<span>ONE</span></div></div>
+<div id="toasts"></div>
+
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

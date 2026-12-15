@@ -1,0 +1,7 @@
+node_modules
+dist
+.opengame
+tests/shots
+media-raw
+.env
+.opengame/

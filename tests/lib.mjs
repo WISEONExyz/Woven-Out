@@ -1,0 +1,31 @@
+// Shared harness: serves dist/ with vite preview and drives the game in Chromium.
+// Debug handle: window.__trenches { world, state, startLevel, LEVELS, save, advanceStory }.
+import { preview } from 'vite';
+import { chromium } from 'playwright';
+export async function start({ save = null, width = 1280, height = 720, setup = null } = {}) {
+  const server = await preview({ preview: { port: 0, open: false }, logLevel: 'silent' });
+  const url = server.resolvedUrls.local[0];
+  const args = process.env.HEADLESS_GPU ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, headless: !process.env.HEADED, args });
+  const page = await browser.newPage({ viewport: { width, height } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()); });
+  if (save) await page.addInitScript((s) => localStorage.setItem('trenches-save', JSON.stringify(s)), save);
+  if (setup) await setup(page);
+  await page.goto(url);
+  await page.waitForSelector('#title.on', { timeout: 30000 });
+  const ev = (fn, arg) => page.evaluate(fn, arg);
+  const wait = (ms) => page.waitForTimeout(ms);
+  const until = async (pred, ms = 8000, arg) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(pred, arg)) return true; await wait(100); } return false; };
+  let failed = 0;
+  const check = (ok, label) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}`); if (!ok) failed++; };
+  const finish = async () => {
+    check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
+    await browser.close(); await server.close();
+    console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
+    process.exit(failed ? 1 : 0);
+  };
+  const skipStory = async () => { for (let i = 0; i < 4 && (await ev(() => window.__trenches.state)) === 'story'; i++) { await wait(300); await page.keyboard.press('Space'); } };
+  return { page, ev, wait, until, check, finish, skipStory, shot: (n) => page.screenshot({ path: `tests/shots/${n}.png` }) };
+}
