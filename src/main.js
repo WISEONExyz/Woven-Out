@@ -120,6 +120,7 @@ function resize() {
   canvas.width = Math.round(v.sw * dpr); canvas.height = Math.round(v.sh * dpr);
   Object.assign(canvas.style, { left: v.sx + 'px', top: v.sy + 'px', width: v.sw + 'px', height: v.sh + 'px' });
   fitFor = null; fitView(state === 'gulag' ? 'court' : 'world');
+  document.body.classList.add('laid');
 }
 // How many world pixels the screen shows. The world zooms in so WiseOne stays big inside the
 // handheld (about 2.8 screen px per world px on desktop, 1.8 on phones), between 176 and 240

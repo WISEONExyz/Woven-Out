@@ -46,4 +46,22 @@ check(await page.isVisible('#btnPlay'), 'the menu is back');
 await page.click('#btnAcademy');
 await until(() => window.__trenches.state === 'story');
 check(await ev(() => window.__trenches.world.L.tutorial === true), 'the Academy button opens Trenches Academy');
+
+// first paint: while the game's script is still loading, only the full-window loading screen shows (nothing piled in the top-left)
+const ctx2 = await page.context().browser().newContext({ viewport: page.viewportSize() }), p2 = await ctx2.newPage();
+let release; const gate = new Promise((r) => { release = r; });
+await p2.route(/\.js(\?|$)/, async (route) => { await gate; await route.continue(); });
+p2.goto(page.url()).catch(() => {});
+await p2.waitForSelector('#loading', { state: 'attached' }); await p2.waitForTimeout(400);
+const early = await p2.evaluate(() => {
+  const r = document.getElementById('loading').getBoundingClientRect(), vis = (id) => getComputedStyle(document.getElementById(id)).visibility;
+  return { full: r.left === 0 && r.top === 0 && r.width === innerWidth && r.height === innerHeight, shell: vis('shell'), canvas: vis('game'), title: vis('title') };
+});
+check(early.full, 'before the script runs, the loading screen fills the window');
+check(early.shell === 'hidden' && early.canvas === 'hidden' && early.title === 'hidden', `before the layout, the handheld and canvas stay hidden (${early.shell}/${early.canvas}/${early.title})`);
+release();
+await p2.waitForSelector('#title.on', { timeout: 30000 });
+const late = await p2.evaluate(() => ({ laid: document.body.classList.contains('laid'), shell: getComputedStyle(document.getElementById('shell')).visibility, loading: getComputedStyle(document.getElementById('loading')).display }));
+check(late.laid && late.shell === 'visible' && late.loading === 'none', 'once laid out, the handheld shows and the loading screen goes');
+await ctx2.close();
 await finish();

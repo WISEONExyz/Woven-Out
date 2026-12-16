@@ -4,7 +4,7 @@ Status: **draft for AOWISEONE's approval** (15 Dec 2026, updated 18:30 Lagos: pa
 Read with AGENTS.md (how the game works today) and CLAUDE.md (rules for agents).
 
 ---
-
+    
 ## 1. Why this document exists
 
 The game is built. It went up as a **private preview** on 15 Dec 2026 (titled "Woven Out", crypto words removed from all player text), but it isn't published or entered in the jam yet. Not every test passes on a slower machine: `tests/flow.mjs` never confirms the high-score initials, and several browser tests fail on timing. The creator's feeling: *"this game is missing something… a mechanic or a dope boss fight or something that just says yep, this is a top 3 project."* He also wants modes that bring people back, and an experimental rendering technique (radiance cascades) on top.
