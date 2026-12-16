@@ -31,7 +31,9 @@
     "test:modes": "node tests/modes.mjs",
     "test:lighting": "node tests/lighting.mjs",
     "test:import": "node tests/import.mjs",
-    "test:edge": "node tests/edge.mjs"
+    "test:edge": "node tests/edge.mjs",
+    "test:submission": "node tests/submission.mjs",
+    "clip": "node tools/clip.mjs"
   },
   "keywords": [],
   "author": "",
