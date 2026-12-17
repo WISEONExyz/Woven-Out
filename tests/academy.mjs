@@ -91,16 +91,29 @@ await tp(129 * TS, floor); await setTx(133); check(await walkPast(133) && await 
 // 9 possess a fake handle and walk through the SCAMMERS ONLY door
 await tp(137 * TS, 9 * TS); await wait(500);
 check(!(await walkPast(148, 1500)), 'the SCAMMERS ONLY door blocks a normal WiseOne');
-const egg2 = await ev(() => { const e = window.__trenches.world.ents.find((e) => e.t === 'egg' && e.x > 138 * 16 && e.x < 146 * 16 && !e.dead); return e && { x: e.x, y: e.y }; });
-await tp(Math.min(egg2.x + 30, 144 * TS), egg2.y + 1); await wait(30);
-await page.keyboard.down('ArrowLeft'); await page.keyboard.press('ShiftLeft');
-await until(() => !!window.__trenches.world.p.possess, 800); await page.keyboard.up('ArrowLeft');
+// dash into a fake handle in the pen; it keeps walking (and can bump you back first), so look it up again and retry like a player would
+for (let i = 0; i < 5 && !(await W()).poss; i++) {
+  const egg2 = await ev(() => { const e = window.__trenches.world.ents.find((e) => e.t === 'egg' && e.x > 138 * 16 && e.x < 146 * 16 && !e.dead); return e && { x: e.x, y: e.y }; });
+  if (!egg2) break;
+  await tp(Math.min(egg2.x + 30, 144 * TS), egg2.y + 1); await ev(() => { window.__trenches.world.p.hurt = 0; }); await wait(60);
+  await page.keyboard.down('ArrowLeft'); await page.keyboard.press('ShiftLeft');
+  await until(() => !!window.__trenches.world.p.possess, 800); await page.keyboard.up('ArrowLeft');
+  if (!(await W()).poss) await wait(400);   // the dash refills on the ground
+}
 // hop out of the pen and walk through the door, still in disguise
-await page.keyboard.down('ArrowRight'); await setTx(143.6); await until(() => window.__trenches.world.p.x > window.__tx * 16, 2000);
-await page.keyboard.down('Space'); await wait(250); await page.keyboard.up('Space');
 check(await until(() => !!window.__trenches.world.p.possess, 1000), 'lesson 9: dashing INTO a fake handle possesses it');
 await shot('43-possessed');
-await setTx(149); await until(() => window.__trenches.world.p.x > 149 * 16, 4000); await page.keyboard.up('ArrowRight');
+// hold right and hop the pen's 1-tile wall (tile 145) like a player: jump again whenever the body is on the ground and stuck
+// before it. One timed press was flaky under load: a press that landed mid-air outlived the jump buffer and left it stuck.
+await page.keyboard.down('ArrowRight');
+let lastX = -1;
+for (let i = 0; i < 60; i++) {
+  const s = await W();
+  if (!s.poss || s.x > 149 * 16) break;
+  if (s.ground && s.x < 145 * 16 && (s.x > 143.4 * 16 || Math.abs(s.x - lastX) < 1)) { await page.keyboard.down('Space'); await wait(200); await page.keyboard.up('Space'); }
+  lastX = s.x; await wait(80);
+}
+await page.keyboard.up('ArrowRight');
 check(await flag('scamdoor'), 'possessed, you walk through the SCAMMERS ONLY door');
 await wait(150); await page.keyboard.press('ShiftLeft'); await wait(200);
 check(!(await W()).poss, 'dash again logs out of the account');

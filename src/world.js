@@ -19,6 +19,26 @@ export const TH = { GOLD: 4, COIN: 8, RED: 16, PURPLE: 32, BLUE: 64, ORANGE: 128
 const POSES = ['stand', 'stand2', 'runA', 'runB', 'runC', 'runD', 'jump', 'fall', 'dash', 'wall', 'pound'];
 // hero-sized sprites are drawn bottom-centred on the 10×15 hitbox
 const AX = (img, x) => Math.round(x + PW / 2 - img.width / 2), AY = (img, y) => Math.round(y + PH + 1 - img.height);
+// "first time" beats fire once per play session (until the page reloads), not once per level (UPDATE.md tasks 1-2)
+const SESSION = { possess: false, rewind: false };
+const TAKEOVER_LINE = 'They can borrow your name. They cannot borrow your history.';   // an existing voice line (me-1b2e12d3)
+const SLOWMO = 0.5, SLOWMO_K = 0.25;                                                      // first takeover: 0.5 s of real time at 0.25×
+const REWIND_LINE = 'You will lose some. You will learn more.';                           // an existing voice line (me-60766dab)
+const VHS_T = 1;                                                                          // first rewind: seconds of the heavier VHS look
+const SCAM_NEAR = 10 * 16;                                                                // scammers this close notice a takeover (task 4)
+
+// the "?" that scammers show while you wear one of their accounts: 6×8 white pixels with a dark outline, baked once
+let QM = null;
+function bakeQuestion() {
+  const rows = ['.XXXX.', 'XX..XX', '....XX', '...XX.', '..XX..', '..XX..', '......', '..XX..'];
+  const c = document.createElement('canvas'); c.width = 8; c.height = 10;
+  const g = c.getContext('2d');
+  const paint = (col, ox, oy) => { g.fillStyle = col; rows.forEach((r, y) => { for (let x = 0; x < 6; x++) if (r[x] === 'X') g.fillRect(x + 1 + ox, y + 1 + oy, 1, 1); }); };
+  for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) paint('#14101a', ox, oy);
+  paint('#ffffff', 0, 0);
+  return c;
+}
+const isScammer = (e) => !e.dead && (e.t === 'egg' || e.t === 'dm' || e.t === 'tg');
 
 // Signs teach keyboard keys; on phones, name the on-screen buttons instead.
 function touchText(t) {
@@ -54,7 +74,7 @@ export class World {
     this.solid = new Uint8Array(this.w * this.h);       // 1 solid, 2 one-way, 3 spike
     this.ents = []; this.plats = []; this.boxes = []; this.parts = []; this.texts = [];
     this.coins = 0; this.time = 0; this.deaths = 0; this.tokens = 0; this.notes = 0; this.done = false;
-    this.shake = 0; this.hitstop = 0; this.windOn = false;
+    this.shake = 0; this.hitstop = 0; this.slowmo = 0; this.stamp = null; this.session = SESSION; this.windOn = false;
     const P = (this.p = { x: 0, y: 0, vx: 0, vy: 0, onGround: false, coyote: 0, buf: 0, face: 1, hurt: 0, vibes: 3, anim: 0, sq: 1, ride: null, dead: 0, wasGround: false,
       canDash: true, dashT: 0, dx: 0, dy: 0, wall: 0, wallCoyote: 0, lock: 0, pound: 0, poundT: 0, pose: 0 });
     let si = 0, ni = 0, gi = 0, mi = 0;
@@ -117,6 +137,15 @@ export class World {
     }
     this.totalCoins = this.ents.reduce((s, e) => s + (e.t === 'coin' ? 1 : e.t === 'big' ? 10 : 0), 0);
     this.blockPeriod = (level.theme.music.tempo || 0.14) * 8;
+    // 2021 (story only): the fake you watches from a rooftop in the background, then glitches away when you get close (task 3)
+    this.watcher = level.id === 1 && !level.lessons && !opts.ta && !this.twist ? { x: 28 * TS, st: 'watch', t: 0 } : null;
+    if (this.watcher) {
+      const im = S.fake_stand.l, c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      const cg = c.getContext('2d'); cg.drawImage(im, 0, 0); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = '#0c0814'; cg.fillRect(0, 0, c.width, c.height);
+      this.watchDark = c;                                     // a dark copy laid over him: a silhouette, not a character
+    }
+    if (!QM) QM = bakeQuestion();
+    this.qN = 0;
     this.bake();
     this.cam = { x: 0, y: 0 };
   }
@@ -203,6 +232,8 @@ export class World {
 
   // ---------- update ----------
   update(dt, input) {
+    if (this.stamp && (this.stamp.t += dt) >= this.stamp.max) this.stamp = null;   // full-width stamp: real time, even through hitstop
+    if (this.vhs > 0) this.vhs = Math.max(0, this.vhs - dt);
     if (this.freeze > 0) { if (input && (input.left || input.right || input.jumpPressed || input.dashPressed)) this.freeze = 0; else { this.freeze -= dt; this.frame(dt); return; } }
     if (this.hitstop > 0) { this.hitstop -= dt; return; }
     const p = this.p;
@@ -216,7 +247,11 @@ export class World {
     if (canRevert && !this.reverting && this.coins <= 0 && !this.freeRevert) {
       if (!this._gasMsg) { this._gasMsg = 1; this.ui.toast('Rewinding costs coins: collect some first'); }
     } else if (canRevert) {
-      if (!this.reverting) { this.reverting = true; sfx.revertStart(); this.revertCost = 0; this.revertT = 0; if (p.possess) p.possess = null; }
+      if (!this.reverting) {
+        this.reverting = true; sfx.revertStart(); this.revertCost = 0; this.revertT = 0; this.slowmo = 0; if (p.possess) p.possess = null;
+        // the first rewind of the session is an event: a REWIND stamp and 1 s of a heavier VHS look; a voice line when it ends
+        if (!SESSION.rewind && !this.demo) { SESSION.rewind = true; this.firstRew = true; this.vhs = VHS_T; this.stamp = { text: 'REWIND', color: '#9fd8ff', t: 0, max: 1.2 }; }
+      }
       this.revertT += dt; if (this.revertT > 0.4) this.flags.add('revert');
       const n = Math.min(this.recN - 1, Math.max(1, Math.round(dt * REC_HZ * 2)));
       this.recN -= n; this.recHead = (this.recHead - n + REC_N) % REC_N;
@@ -232,8 +267,12 @@ export class World {
       return;
     }
     if (this.reverting) { this.reverting = false; sfx.revertEnd(); this.hitstop = 0.05; }
+    if (this.firstRew && !this.reverting) { this.firstRew = false; if (this.ui.say) this.ui.say('me', REWIND_LINE); }   // (also when it stopped because the coins ran out)
     if (!input.revert) this._gasMsg = 0;
-    this.acc = (this.acc || 0) + Math.min(dt, 0.05);
+    // first takeover's slow motion: physics and particles run at 0.25× for 0.5 s of real time; the recorder below keeps the real rate
+    let sdt = dt;
+    if (this.slowmo > 0) { this.slowmo -= dt; sdt = dt * SLOWMO_K; }
+    this.acc = (this.acc || 0) + Math.min(sdt, 0.05);
     let n = 0;
     while (this.acc >= STEP && n++ < 14) { this.step(STEP, input); this.acc -= STEP; input.jumpPressed = false; input.dashPressed = false; input.downPressed = false; }
     // record for revert, the Impersonator and the ghost
@@ -246,7 +285,7 @@ export class World {
       this.recHead = (this.recHead + 1) % REC_N; this.recN = Math.min(REC_N, this.recN + 1);
       if (this.track.length < 20000 && (this.recHead % 3 === 0)) this.track.push(Math.round(p.x), Math.round(p.y));
     }
-    this.frame(dt);
+    this.frame(sdt);
   }
 
   step(dt, input) {
@@ -723,6 +762,15 @@ export class World {
     sfx.possess(); this.hitstop = 0.08; this.shake = 0.15;
     this.burst(p.x + PW / 2, p.y + PH / 2, 20, '#b04cff', 110, 0.5, 0);
     this.float(p.x - 18, p.y - 12, ['ACCOUNT TAKEN OVER', e.t === 'egg' ? 'walk in disguise' : e.t === 'dm' ? 'you can fly!' : 'fees fire back'].join(' · '), '#d9a0ff');
+    // the first takeover of the session is an event: slow motion, a full-width stamp, a heavier sting, one voice line
+    if (!SESSION.possess && !this.demo) {
+      SESSION.possess = true;
+      this.slowmo = SLOWMO; this.shake = 0.3;
+      this.stamp = { text: 'ACCOUNT TAKEN OVER', color: '#d9a0ff', t: 0, max: 1.2 };
+      this.burst(p.x + PW / 2, p.y + PH / 2, 40, '#d9a0ff', 170, 0.8, 0);
+      sfx.takeover();
+      if (this.ui.say) this.ui.say('me', TAKEOVER_LINE);
+    }
   }
   possessEnd(blown) {
     const p = this.p, P = p.possess;
@@ -731,6 +779,11 @@ export class World {
     sfx.unpossess(); this.shake = 0.12;
     this.burst(p.x + PW / 2, p.y + PH / 2, 18, '#ffffff', 100, 0.4, 150);
     this.float(p.x - 14, p.y - 10, blown ? 'DISGUISE BLOWN' : 'LOGGED OUT', blown ? '#ff8a8a' : '#d9a0ff');
+    if (!blown) {                            // a normal log-out: the nearest scammer works it out (task 4)
+      let near = null, bd = SCAM_NEAR;
+      for (const e of this.ents) if (isScammer(e) && Math.abs(e.y - p.y) < 120 && Math.abs(e.x - p.x) <= bd) { bd = Math.abs(e.x - p.x); near = e; }
+      if (near) this.float(near.x - 26, near.y - 16, 'wait… that wasn\'t me', '#ffd0e0');
+    }
   }
   possessMove(dt, input, grav) {
     const p = this.p, P = p.possess;
@@ -1005,6 +1058,9 @@ export class World {
       }
     }
     if (this._nerfMsg) this._nerfMsg = Math.max(0, this._nerfMsg - dt);
+    const R = this.watcher;                // the rooftop fake you: within 8 tiles he glitches hard for 0.3 s and is gone for the level
+    if (R && R.st === 'watch' && !this.demo && p.x + PW / 2 > R.x - 8 * TS) { R.st = 'glitch'; R.t = 0; sfx.static(); }
+    else if (R && R.st === 'glitch' && (R.t += dt) > 0.3) R.st = 'gone';
     p.sq += (1 - p.sq) * Math.min(1, dt * 14);
     p.anim += dt * (Math.abs(p.vx) / 40 + 1);
     for (let i = this.parts.length - 1; i >= 0; i--) {
@@ -1087,6 +1143,24 @@ export class World {
       }
     }
     par(this.hills, 0.06, -14); par(this.far, 0.15, -10); par(this.near, 0.35, 12);
+    const R = this.watcher;
+    if (R && R.st !== 'gone') {
+      // a rooftop between the skyline and the level (parallax 0.5), the fake you on its edge: dim, dark, glitching
+      const im = S.fake_stand.l, sx = Math.round(vw / 2 + (R.x - (cx + vw / 2)) * 0.5), roof = Math.round(13 * TS - 58 - cy);
+      if (sx > -40 && sx < vw + 40) {
+        g.fillStyle = '#120c1c'; g.fillRect(sx - 14, roof, 38, vh - roof);
+        g.fillStyle = '#261b36'; g.fillRect(sx - 16, roof, 42, 2); g.fillRect(sx + 18, roof - 10, 1, 10); g.fillRect(sx + 16, roof - 10, 5, 1);
+        g.fillStyle = '#3a2c1a'; g.fillRect(sx - 8, roof + 8, 3, 4); g.fillRect(sx + 12, roof + 20, 3, 4);
+        const x0 = sx - (im.width >> 1) + 5, y0 = roof - im.height + 1;
+        if (R.st === 'glitch') {             // the hard glitch: every frame a burst, jumping sideways, flickering
+          const j = ((R.t * 60) | 0) % 3 - 1;
+          drawGlitch(g, im, x0 + j * 3, y0, (R.t * 0.2) % 0.08, ((R.t * 40) | 0) % 2 ? 0.95 : 0.35);
+        } else {
+          drawGlitch(g, im, x0, y0, this.time, 0.5);
+          g.globalAlpha = 0.5; g.drawImage(this.watchDark, x0, y0); g.globalAlpha = 1;
+        }
+      }
+    }
     g.drawImage(this.back, cx, cy, vw, vh, 0, 0, vw, vh);
     // rain overlay zone
     const rain = this.L.rainUntil ? Math.max(0, Math.min(1, (this.L.rainUntil - p.x) / 120)) : 0;
@@ -1281,6 +1355,13 @@ export class World {
       g.fillStyle = '#14101a'; g.fillRect(px - 1, py - 8, img.width + 2, 4);
       g.fillStyle = f > 0.3 ? '#b04cff' : '#ff2f5a'; g.fillRect(px, py - 7, Math.round(img.width * f), 2);
     }
+    // while you wear a scammer's account, the scammers nearby are fooled, then confused: a bobbing "?" over each (task 4)
+    let qn = 0;
+    if (p.possess) for (const e of this.ents) {
+      if (!isScammer(e) || Math.abs(e.x - p.x) > SCAM_NEAR || Math.abs(e.y - p.y) > 120) continue;
+      qn++; g.drawImage(QM, Math.round(e.x + e.w / 2 - 4 - cx), Math.round(e.y - 14 - cy + Math.sin(t * 3 + e.x * 0.1) * 1.5));
+    }
+    this.qN = qn;
     // 2021 you
     const K = this.kid;
     if (K && K.st !== 'gone') {
@@ -1330,6 +1411,22 @@ export class World {
     if (this.reverting) {
       g.fillStyle = 'rgba(70,140,255,0.22)'; g.fillRect(0, 0, vw, vh);
       g.fillStyle = 'rgba(255,255,255,0.06)'; for (let y = (t * 120) % 3 | 0; y < vh; y += 3) g.fillRect(0, y, vw, 1);
+    }
+    if (this.vhs > 0) {                       // first rewind: a heavier VHS look for 1 s (no extra canvas: the frame drawn onto itself + fillRects)
+      const k = Math.min(1, this.vhs / 0.3), sep = this.vhs > 0.5 ? 3 : 2, vt = VHS_T - this.vhs;   // (world time stands still while rewinding)
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.22 * k; g.drawImage(g.canvas, 0, 0, vw, vh, sep, 0, vw, vh);              // the colour split: a ghost of the frame…
+      g.fillStyle = '#ff2050'; g.globalAlpha = 0.07 * k; g.fillRect(0, 0, vw, vh);                  // …tinted red on one side
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = '#2fb8ff'; g.globalAlpha = 0.28 * k;
+      for (let y = 0; y < vh; y += 6) g.fillRect(0, y, sep, 3);                                      // blue fringe down the left edge
+      g.globalAlpha = 0.3 * k; g.fillStyle = '#000';
+      for (let y = 0; y < vh; y += 2) g.fillRect(0, y, vw, 1);                                      // scanlines
+      const ty = (vt * 260) % (vh + 20) - 10;                                                         // a tracking bar rolling down
+      g.globalAlpha = 0.35 * k; g.fillStyle = '#d8ecff'; g.fillRect(0, ty, vw, 2);
+      g.globalAlpha = 0.18 * k; g.fillRect(0, ty + 3, vw, 5);
+      for (let i = 0; i < 3; i++) { const y = ((vt * 97 * 7 + i * 71) % vh) | 0; g.drawImage(g.canvas, 0, y, vw, 3, (i % 2 ? sep : -sep), y, vw, 3); }   // torn lines
+      g.globalAlpha = 1;
     }
     if (p.dead > 0 && this.recN > 2) { g.fillStyle = `rgba(0,0,0,${Math.min(0.5, (1.3 - p.dead))})`; g.fillRect(0, 0, vw, vh); }
     if (!this.vig || this.vig.width !== vw || this.vig.height !== vh) {
@@ -1519,6 +1616,18 @@ export class World {
       g.lineWidth = scale * 1.4; g.strokeStyle = '#14101a'; g.strokeText(text, VV.x + VV.w / 2, y); g.fillStyle = color; g.fillText(text, VV.x + VV.w / 2, y);
       g.textAlign = 'left';
     };
+    // full-width stamp (first takeover / first rewind): a dark band across the middle, the word scales in fast, fades at the end
+    const st = this.stamp;
+    if (st) {
+      const k = Math.min(1, st.t / 0.12), fade = Math.min(1, (st.max - st.t) / 0.25), sc = 1.7 - 0.7 * k * k;
+      const fs = Math.round(Math.min(10 * scale, VV.w / st.text.length * 1.7)), cy = VV.y + VV.h * 0.46;
+      g.globalAlpha = 0.6 * fade; g.fillStyle = '#14101a'; g.fillRect(VV.x, cy - fs * 0.85, VV.w, fs * 1.7);
+      g.globalAlpha = fade; g.fillStyle = st.color; g.fillRect(VV.x, cy - fs * 0.85, VV.w, Math.max(1, scale * 0.6)); g.fillRect(VV.x, cy + fs * 0.85 - Math.max(1, scale * 0.6), VV.w, Math.max(1, scale * 0.6));
+      g.save(); g.translate(VV.x + VV.w / 2, cy); g.scale(sc, sc);
+      g.font = `900 ${fs}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = scale * 1.6; g.strokeStyle = '#14101a'; g.strokeText(st.text, 0, 0); g.fillStyle = st.color; g.fillText(st.text, 0, 0);
+      g.restore(); g.globalAlpha = 1; g.textAlign = 'left';
+    }
     if (this.reverting) big('⟲ REWINDING', '#9fd8ff', VV.y + VV.h * 0.3);
     else if (this.p.dead > 0 && this.recN > 2 && this.coins > 0 && !this.unlearned) big(this.ui.touch ? 'HOLD ⟲ TO REWIND' : 'HOLD R TO REWIND', '#ffd34a', VV.y + VV.h * 0.4);
     if (this.mboss) this.mboss.text(g, scale, sx, sy, VV, big, this.ui.touch);

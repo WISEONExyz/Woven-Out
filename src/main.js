@@ -414,7 +414,9 @@ function startLevel(i, opt = {}) {
     ghost = gh ? gh.track : null;
     Object.assign(taRun, { go: false, ghostBy: gh ? gh.by : null, reach: gh ? ghostReach(gh.track, L.rows[0].length) : null, prevBest: save.best[L.id]?.fastest || null });
   }
-  world = new World(L, ui, { ghost, touch: isTouch, bear: bearRun, dragon: dragonRun, twist: dailyRun ? dailyRun.twist.key : null, habits: save.habits, nerf: nerfRun });
+  world = new World(L, ui, { ghost, touch: isTouch, bear: bearRun, dragon: dragonRun, twist: dailyRun ? dailyRun.twist.key : null, habits: save.habits, nerf: nerfRun, ta: !!taRun });
+  // the fake you steals your name in the badge once per story year from 2023 on, somewhere in the middle (UPDATE.md task 5)
+  world.nameAt = !taRun && !dailyRun && !L.tutorial && L.id >= 2 ? Math.round(L.rows[0].length * 16 * (0.35 + Math.random() * 0.25)) : null;
   setGlow(L.theme.key);
   if (opt.skipStory) { playSong(L.theme); mediaMusic(L.theme.key); storyI = L.story.length; setState('play'); hudLabel(L); actCard(L); og.track?.('level_restarted', { level: L.id }); return; }
   storyI = 0; storyT = 0;
@@ -791,6 +793,22 @@ function hud() {
   if (taRun) $('hudExtra').textContent = (taRun.ghostBy ? `GHOST · ${taRun.ghostBy}` : 'NO GHOST YET') + (taRun.go ? '' : ' · MOVE TO START');
 }
 
+// the fake you borrows your name: the badge reads FAKE_WISEONE for 1.5 s, then snaps back with a burst of static
+// never in a boss fight, THE MARKET, the finale or THE COURT (state 'gulag'), never in Time Attack / Daily (nameAt is null there)
+function nameTick(w) {
+  if (!w.nameAt || w.nameStolen || w.p.x < w.nameAt || w.p.dead > 0 || w.reverting) return;
+  if ((w.boss && w.boss.active && !w.boss.beaten) || (w.mboss && w.mboss.active && !w.mboss.beaten) || (w.escort && w.escort.active && !w.escort.done)) return;
+  w.nameStolen = true;
+  const el = $('hudYear'), b = $('badge'), was = el.textContent;
+  b.style.width = getComputedStyle(b).width;              // pinned while the text is swapped: no layout shift
+  el.textContent = 'FAKE_WISEONE'; b.classList.add('stolen');
+  setTimeout(() => {
+    b.classList.remove('stolen'); b.style.width = '';
+    if (world !== w) return;                              // a new level or screen already wrote its own label
+    el.textContent = was; if (state === 'play') sfx.static();
+  }, 1500);
+}
+
 // ---------- loop ----------
 // ---------- lighting (piece 4): radiance cascades when wanted and safe; the Canvas 2D lighting is always the fallback ----------
 let gi = null, giOff = '', giSlow = 0, giDt = 1 / 60;
@@ -883,7 +901,7 @@ function loop(now) {
   if (state === 'play') {
     world.update(dt, input);
     if (taRun && !taRun.go) { if (input.left || input.right || input.jump || input.dash || input.up || input.down) taRun.go = true; else world.time = 0; }   // the clock waits for your first move
-    hud();
+    hud(); nameTick(world);
   }
   else if (state === 'title' || state === 'chapters') { world.cam.x += dt * 20; world.update(dt, demoInput); }
   input.jumpPressed = false;

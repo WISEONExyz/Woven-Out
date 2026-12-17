@@ -90,6 +90,15 @@ export const sfx = {
   revertStart: () => { tone(1200, 'sine', 0.35, 0.2, 0, 300); noise(0.3, 0.15, 5000); },
   revertEnd: () => tone(300, 'sine', 0.2, 0.2, 0, 900),
   possess: () => { tone(200, 'sawtooth', 0.35, 0.18, 0, 700); arp(330, [0, 6, 12], 'square', 0.05, 0.12); },
+  // the first takeover of a session: a low hit, then a glitch that climbs (noise stutters rising in pitch over a sawtooth sweep)
+  takeover: () => {
+    tone(80, 'sine', 0.55, 0.7, 0, 32); noise(0.28, 0.4, 260);
+    tone(140, 'sawtooth', 0.7, 0.14, 0.06, 1600);
+    for (let i = 0; i < 7; i++) noise(0.035, 0.2, 1200 + i * 650, 0.1 + i * 0.065);
+    arp(330, [0, 6, 12, 18, 24], 'square', 0.07, 0.1, 0.08);
+  },
+  // a short burst of static (the rooftop fake you vanishing, your name snapping back in the badge)
+  static: () => { for (let i = 0; i < 4; i++) noise(0.03, 0.22, 2500 + i * 900, i * 0.045); tone(1800, 'square', 0.04, 0.05, 0.02, 600); },
   unpossess: () => { tone(700, 'sawtooth', 0.25, 0.15, 0, 180); noise(0.12, 0.2, 2500); },
   nft: () => { arp(523, [0, 7, 12, 19, 24], 'triangle', 0.06, 0.2); arp(1047, [0, 12], 'square', 0.08, 0.06); },
 };
