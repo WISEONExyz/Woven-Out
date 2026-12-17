@@ -247,6 +247,15 @@
   body.shell-short #title .tagline, body.shell-short #btnAcademy .sub { display: none; }
   body.shell-short #title .col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(420px, 90cqw); }
   body.shell-short #title #btnPlay { grid-column: 1 / -1; }
+  /* a short menu window (desktops at 1280×800, 1366×768): two columns, Play on its own row, so every button fits without scrolling */
+  @container (max-height: 640px) {
+    #title .col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(460px, 92cqw); }
+    #title #btnPlay { grid-column: 1 / -1; }
+    #title .col button { padding: 9px 12px; font-size: 16px; }
+    #btnAcademy .sub { display: none; }
+    #title .tagline { margin: 4px 0 8px; }
+    #title #titleStats { margin-top: 8px; }
+  }
   body.shell-short .lcd { grid-template-columns: repeat(4, auto); gap: 6px; padding: 3px 6px; border-radius: 10px; }
   body.shell-short .lcd .cell { flex-direction: row; gap: 6px; padding: 0 8px; border-radius: 8px; }
   body.shell-short .lcd b { font-size: 15px; } body.shell-short .lcd small { font-size: 9px; }
@@ -290,6 +299,12 @@
   @keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
   @keyframes drop { from { transform: translateY(-60%) scale(1.3); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes boot-out { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+  /* story cards: the handheld's own A button, not a line of grey words; "Space" only on keyboard devices */
+  #story .hint { display: inline-flex; align-items: center; gap: 8px; opacity: 1; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--bone); animation: softblink 1.6s ease-in-out infinite; }
+  @keyframes softblink { 50% { opacity: .62; } }
+  #story .hint .abtn { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--char); color: var(--bone); font-size: 14px; letter-spacing: 0; box-shadow: inset 0 -3px 0 rgba(19,11,32,.35), 0 2px 0 var(--deep); }
+  #story .hint .kb { font-size: 11px; letter-spacing: .08em; opacity: .6; font-weight: 700; }
+  body.touch #story .hint .kb { display: none; }
   #pressStart { margin: 4px 0 16px; font-weight: 900; letter-spacing: .25em; color: var(--y); animation: blink 1s steps(2) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
   /* score tally + arcade initials */
@@ -380,7 +395,7 @@
   <div id="storyTitle"></div>
   <div id="storyText"></div>
   <div id="storyStep"></div>
-  <div class="hint">Space, click or tap to continue</div>
+  <div class="hint"><span class="abtn">A</span>continue<small class="kb">Space</small></div>
   <button id="btnSkipTut" class="ghost" style="display:none;margin-top:18px">Skip training</button>
 </div>
 

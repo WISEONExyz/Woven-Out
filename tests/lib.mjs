@@ -2,6 +2,8 @@
 // Debug handle: window.__trenches { world, state, startLevel, LEVELS, save, advanceStory }.
 import { preview } from 'vite';
 import { chromium } from 'playwright';
+// failures count across every start() block in a file (lighting.mjs runs two), so the summary and exit code never hide one
+let totalFailed = 0;
 export async function start({ save = null, width = 1280, height = 720, setup = null, swiftshader = false, attract = false, gpu = false } = {}) {
   const server = await preview({ preview: { port: 0, open: false }, logLevel: 'silent' });
   const url = server.resolvedUrls.local[0];
@@ -26,15 +28,14 @@ export async function start({ save = null, width = 1280, height = 720, setup = n
   const ev = (fn, arg) => page.evaluate(fn, arg);
   const wait = (ms) => page.waitForTimeout(ms);
   const until = async (pred, ms = 8000, arg) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(pred, arg)) return true; await wait(100); } return false; };
-  let failed = 0;
-  const check = (ok, label) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}`); if (!ok) failed++; };
+  const check = (ok, label) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}`); if (!ok) totalFailed++; };
   // finish({ keep: true }) closes this browser but lets the file go on (a second start() block); failures still count
   const finish = async ({ keep = false } = {}) => {
     check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
     await browser.close(); await server.close();
-    if (failed) process.exitCode = 1;
+    if (totalFailed) process.exitCode = 1;
     if (keep) return;
-    console.log(process.exitCode ? `\n${failed} check(s) failed` : '\nall checks passed');
+    console.log(totalFailed ? `\n${totalFailed} check(s) failed` : '\nall checks passed');
     process.exit(process.exitCode || 0);
   };
   const skipStory = async () => { for (let i = 0; i < 10 && (await ev(() => window.__trenches.state)) === 'story'; i++) { await wait(300); await page.keyboard.press('Space'); } };

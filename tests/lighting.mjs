@@ -41,7 +41,7 @@ const clip = { x: 252, y: 177, width: 776, height: 448 };
   // the Settings choice persists
   await page.keyboard.press('Escape'); await wait(200); await page.click('#btnQuit'); await until(() => window.__trenches.state === 'title', 3000);
   await page.click('[data-open="settings"]'); await wait(200);
-  check(/ran slow/.test(await page.textContent('#lightInfo')), 'Settings explains why Auto is off');
+  check(/ran slow|software graphics/.test(await page.textContent('#lightInfo')), 'Settings explains why Auto is off');
   await page.selectOption('#setLight', 'off'); await wait(100);
   await page.reload(); await page.waitForSelector('#title.on'); await wait(300);
   check(await ev(() => window.__trenches.save.light === 'off' && document.getElementById('setLight').value === 'off' && !window.__trenches.lighting().on), 'Lighting: Off is saved and kept after a reload');

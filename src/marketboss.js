@@ -38,7 +38,10 @@ export class MarketBoss {
   }
 
   // ---------- helpers ----------
-  speak(text, t = 2.2) { this.say = { text, t }; this.w.ui.say && this.w.ui.say('market', text); }   // voiced when the generated line exists
+  speak(text, t = 2.2) {   // voiced when the generated line exists
+    if (this.phase === 0 && this.banner) { if (!this.queued) this.queued = { text, t }; return; }   // the opening: his first line waits for the banner to fade (lines said meanwhile come round again next cycle)
+    this.say = { text, t }; this.w.ui.say && this.w.ui.say('market', text);
+  }
   addBox(b) { this.w.boxes.push(b); return b; }
   dropBox(b) { const i = this.w.boxes.indexOf(b); if (i >= 0) this.w.boxes.splice(i, 1); }
   onTop(b) { const p = this.w.p; return p.x + PW > b.x && p.x < b.x + b.w && Math.abs(p.y + PH - b.y) < 2.5; }
@@ -68,18 +71,19 @@ export class MarketBoss {
     if (this.beaten) return;
     if (!this.active) {
       if (p.x <= this.trig) return;
-      this.active = true; this.banner = { text: `THE MARKET · PHASE 1 · ${PHASES[0]}`, t: 2.6 };
+      // one message at a time: the banner (with the instruction under it) waits for the year card to leave, then his first line
+      this.active = true; this.banner = { text: `THE MARKET · PHASE 1 · ${PHASES[0]}`, sub: 'Stomp the mics on the green candles!', t: 2.6, wait: Math.min(2.4, w.ui.cardLeft ? w.ui.cardLeft() : 0) };
       w.walls = [{ x: this.x0 - TS, y: 0, w: TS, h: w.pxH, open: false, wall: true, label: 'LOCKED IN UNTIL THE MARKET CLOSES' }, { x: this.x1, y: 0, w: TS, h: w.pxH, open: false, wall: true }];
       w.boxes.push(...w.walls);
       w.lockArena(this.trig); w.cp = { x: this.trig + 6, y: this.fy - PH };
-      w.ui.toast('THE MARKET is open. Stomp the mics on the green candles!');
       sfx.boss(); w.ui.music('market');
       return;
     }
     this.pt += dt; this.stT += dt;
     if (this.flash > 0) this.flash -= dt;
     if (this.say && (this.say.t -= dt) <= 0) this.say = null;
-    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null;
+    if (this.banner) { if (this.banner.wait > 0) this.banner.wait -= dt; else if ((this.banner.t -= dt) <= 0) this.banner = null; }
+    if (this.queued && !this.banner) { const q = this.queued; this.queued = null; this.speak(q.text, q.t); }
     if (this.morph > 0) this.morph -= dt;
     this.hitCd = Math.max(0, this.hitCd - dt);
     // floor sink animation (visual only; solidity is b.open)
@@ -167,6 +171,7 @@ export class MarketBoss {
     const w = this.w, p = w.p, left = this.x0 + 3 * TS, right = this.x1 - 3 * TS;
     this.shadowX = (left + right) / 2 + Math.sin(this.pt * 0.55) * (right - left) / 2 * 0.9 + Math.sin(this.pt * 1.7) * 20;
     this.bx = this.shadowX - 15; this.by = 100;
+    if ((this.dustT = (this.dustT || 0) + dt) > 0.3) { this.dustT = 0; for (let i = 0; i < 3; i++) w.parts.push({ x: this.shadowX + (Math.random() - 0.5) * 30, y: this.fy - 1, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 30, life: 0.5, max: 0.5, color: '#9aa6c8', grav: 60, size: 1 }); }
     // keep one fee dealer in the arena
     const dealer = w.ents.find((e) => e.t === 'tg' && e.arena && !e.dead);
     if (!dealer && !(p.possess && p.possess.e && p.possess.e.t === 'tg')) {
@@ -263,9 +268,18 @@ export class MarketBoss {
     // the chart floor
     for (const b of this.floor) {
       const y = b.y + b.sink;
-      if (y > this.pitY) continue;
-      R(b.x, y, b.w, this.pitY - y, '#0d1530');
-      for (let gx = b.x + 8; gx < b.x + b.w; gx += 16) R(gx, y + 3, 1, this.pitY - y - 3, '#162246');
+      const H = this.pitY - y;
+      if (H <= 0) continue;
+      R(b.x, y, b.w, H, '#0d1530');
+      for (let gx = b.x + 8; gx < b.x + b.w; gx += 16) R(gx, y + 3, 1, H - 3, '#162246');
+      for (let gy = y + 18; gy < this.pitY - 14; gy += 14) R(b.x, gy, b.w, 1, '#1c2b5a');                 // price grid: chart paper
+      if (H > 12) for (let i = 4; i < b.w; i += 8) { const k = (b.x + i) >> 3;                          // ticker lights, like an order book
+        R(b.x + i - 1, y + 7, 2, 2, (t * 3 + k * 7) % 5 < 1 ? '#2ee86a' : (t * 2 + k * 5) % 7 < 1 ? '#ff2f45' : '#22305e'); }
+      if (H > 20) for (let i = 2; i < b.w - 8; i += 13) {                                              // the crowd below (the fans of phase 4)
+        const hx = b.x + i + ((b.x + i * 7) % 3), hy = this.pitY - 12 - (((b.x + i) / 13 | 0) % 2) * 2;
+        R(hx + 2, hy, 5, 5, '#0a0f22'); R(hx, hy + 5, 9, this.pitY - hy - 5, '#0a0f22'); R(hx + 2, hy, 5, 1, '#24346a'); R(hx, hy + 5, 2, 1, '#24346a'); R(hx + 7, hy + 5, 2, 1, '#24346a');   // a faint rim light so they read
+      }
+      R(b.x, this.pitY - 4, b.w, 4, 'rgba(255,47,69,0.15)');                                            // the pit glows red: the drop is coming
       R(b.x, y, b.w, 2, b.open ? '#ff5a6a' : '#5b8cff');
     }
     // red crash (telegraph outline, then candles)
@@ -304,9 +318,11 @@ export class MarketBoss {
     R(x + 30, y + 14 + Math.round(Math.sin(t * 8)), 3, 8, '#cfcfcf'); R(x + 29, y + 12 + Math.round(Math.sin(t * 8)), 5, 3, '#6a6a6a');
   }
   drawShadow(R, t) {   // INTO THIN AIR: only the shadow it casts, plus a heat shimmer
-    const x = this.shadowX, y = this.fy;
-    R(x - 16, y - 3, 32, 3, 'rgba(0,0,0,0.5)'); R(x - 12, y - 4, 24, 1, 'rgba(0,0,0,0.35)'); R(x - 20, y - 2, 40, 1, 'rgba(0,0,0,0.3)');
-    for (let i = 0; i < 6; i++) { const sx = x - 14 + i * 6 + Math.round(Math.sin(t * 9 + i) * 2); R(sx, 104 + ((t * 40 + i * 13) % 60), 1, 6, 'rgba(255,255,255,0.22)'); }
+    const x = this.shadowX, y = this.fy, p = this.w.p;
+    R(x - 24, y - 2, 48, 2, 'rgba(0,0,0,0.3)'); R(x - 18, y - 4, 36, 4, 'rgba(0,0,0,0.6)'); R(x - 12, y - 5, 24, 1, 'rgba(0,0,0,0.4)');
+    // heat shimmer rising from the shadow (follows it, up to 40 px), readable with the lighting off too
+    for (let i = 0; i < 6; i++) { const sx = x - 15 + i * 6 + Math.round(Math.sin(t * 9 + i) * 2); R(sx, y - 8 - ((t * 40 + i * 13) % 34), 2, 6, 'rgba(255,255,255,0.45)'); }
+    if (Math.abs(p.x + PW / 2 - x) < 40 && (t * 60 | 0) % 10 === 0) { R(x - 10, y - 46, 8, 3, 'rgba(95,168,255,0.7)'); R(x + 2, y - 46, 8, 3, 'rgba(95,168,255,0.7)'); R(x - 2, y - 46, 4, 1, 'rgba(95,168,255,0.7)'); }   // his shades flicker in up close
   }
   drawPhone(R, x, y, t) {   // the livestream: a phone with an unnamed streamer-dev and a LIVE tag
     R(x, y, 34, 30, '#14101a'); R(x + 2, y + 2, 30, 26, '#262a44');
@@ -331,7 +347,15 @@ export class MarketBoss {
       g.strokeText(this.say.text, x, y); g.fillStyle = '#ffffff'; g.fillText(this.say.text, x, y);
     }
     g.textAlign = 'left';
-    if (this.banner) big(this.banner.text, '#b8ffcc', VV.y + VV.h * 0.3);
+    if (this.banner) {
+      if (this.banner.wait > 0) return;
+      big(this.banner.text, '#b8ffcc', VV.y + VV.h * 0.3);
+      if (this.banner.sub) {
+        g.font = `800 ${Math.round(Math.min(6 * scale, VV.w / this.banner.sub.length * 1.7))}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = scale * 1.2;
+        g.strokeStyle = '#14101a'; g.strokeText(this.banner.sub, VV.x + VV.w / 2, VV.y + VV.h * 0.3 + 10 * scale); g.fillStyle = '#ffffff'; g.fillText(this.banner.sub, VV.x + VV.w / 2, VV.y + VV.h * 0.3 + 10 * scale);
+        g.textAlign = 'left';
+      }
+    }
     else if (this.phase === 2 && this.st === 'drop' && !this.w.reverting && this.stT > 0.6) big(touch ? 'HOLD ⟲. REWIND.' : 'HOLD R. REWIND.', '#ffd34a', VV.y + VV.h * 0.36);
   }
 }

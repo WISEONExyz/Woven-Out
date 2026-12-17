@@ -38,6 +38,14 @@ check(await ev(() => document.querySelector('#taGrid .chap .tag').textContent.in
 // race it: the split shows on the LCD
 await page.click('#taGrid .chap >> nth=0'); await until(() => window.__trenches.state === 'play', 3000); await wait(300);
 check(await ev(() => window.__trenches.taRun.ghostBy === 'YOU' && !!window.__trenches.world.ghost), 'the second run races your ghost');
+await until(() => window.__trenches.world.freeze <= 0, 2000);   // the world runs again, the year card is still up
+await ev(() => { const w = window.__trenches.world, n = w.ents.find((e) => e.t === 'npc'); w.p.x = n.x - 20; w.p.y = n.y + 1; w.p.vx = w.p.vy = 0; }); await wait(250);   // stand by the Church guy
+const npcNear = () => ev(() => { const w = window.__trenches.world, p = w.p, close = w.ents.filter((e) => e.t === 'npc' && Math.abs(p.x - e.x) < 46 && Math.abs(p.y - e.y) < 30); return { card: w.ui.cardLeft(), close: close.length, talking: close.filter((e) => e.near).length }; });
+const under = await npcNear(); await shot('91-time-attack-card');
+check(under.card > 0 && under.close > 0 && under.talking === 0, `no NPC speech under the year card (card ${under.card.toFixed(1)} s, ${under.close} NPC close, ${under.talking} talking)`);
+await until(() => window.__trenches.world.ui.cardLeft() <= 0, 3000); await wait(200);
+const after = await npcNear();
+check(after.close > 0 && after.talking === after.close, `once the card leaves, a nearby NPC talks (${after.talking}/${after.close})`);
 await page.keyboard.down('ArrowRight'); await wait(1500);
 const hudT = await page.textContent('#hudTime'); await page.keyboard.up('ArrowRight');
 check(/[−+]\d+\.\d/.test(hudT) && await ev(() => /ahead|behind/.test(document.getElementById('hudTime').className)), `the TIME cell shows the live split, coloured (${hudT})`);

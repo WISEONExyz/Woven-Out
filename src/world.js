@@ -661,7 +661,7 @@ export class World {
           else if (touch) { e.dead = true; this.hurt(e.msg); }
           break;
         case 'npc': {
-          const near = Math.abs(p.x - e.x) < 46 && Math.abs(p.y - e.y) < 30;
+          const near = Math.abs(p.x - e.x) < 46 && Math.abs(p.y - e.y) < 30 && !(this.ui.cardLeft && this.ui.cardLeft() > 0);   // no speech under the year card: it starts, in full, once the card leaves
           if (near && !e.near && this.ui.say) this.ui.say('npc_' + e.d.sprite, e.d.lines[e.line]);
           e.near = near;
           if (near) { e.lt += dt; if (e.lt > 2.6) { e.lt = 0; e.line = (e.line + 1) % e.d.lines.length; if (this.ui.say) this.ui.say('npc_' + e.d.sprite, e.d.lines[e.line]); } }

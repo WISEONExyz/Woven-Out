@@ -11,6 +11,12 @@ check(await MB(() => !!window.__trenches.world.mboss && window.__trenches.world.
 await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = 196 * 16; w.p.y = 12 * 16 - 15; w.p.vx = 0; w.p.vy = 0; });
 check(await until(() => window.__trenches.world.mboss.active, 4000), 'entering the arena opens THE MARKET');
 check(await MB(() => { const w = window.__trenches.world; return w.walls && !w.walls[0].open && w.walls[0].label.includes('MARKET'); }), 'the walls close and say why');
+// one message at a time: no toast, the banner (with the instruction) waits for the year card, his first line waits for the banner
+const open = await MB(() => { const m = window.__trenches.world.mboss; return { toast: [...document.querySelectorAll('.toast')].some((t) => /MARKET|mics/i.test(t.textContent)), sub: m.banner && m.banner.sub, wait: m.banner && m.banner.wait, say: !!m.say, card: window.__trenches.world.ui.cardLeft() }; });
+check(!open.toast && /Stomp the mics/.test(open.sub || ''), `no toast at the start; the instruction rides under the banner ("${open.sub}")`);
+check(open.card <= 0 || open.wait > 0, `the banner waits while the year card is up (card ${open.card.toFixed(1)} s, banner waits ${(open.wait || 0).toFixed(1)} s)`);
+check(!open.say, 'his first line waits for the banner');
+check(await until(() => { const m = window.__trenches.world.mboss; return !m.banner && !!m.say; }, 7000), 'once the banner fades, he speaks');
 await wait(1500); await shot('market-1');
 
 // ---- phase 1: stomp the three autograph mics on the green candles ----
@@ -23,6 +29,10 @@ check(await MB(() => window.__trenches.world.mboss.phase === 1 && window.__trenc
 
 // ---- phase 2: invisible; dash through its shadow (never possessing) three times ----
 await wait(2600); await shot('market-2');
+const light = await ev(() => window.__trenches.save.light); await ev(() => { window.__trenches.save.light = 'off'; });   // the shadow must read with the lighting off too
+await wait(300); await shot('market-2-light-off');
+check(await ev(() => window.__trenches.world.parts.some((q) => q.color === '#9aa6c8')), 'phase 2: the hidden boss kicks up dust at its shadow');
+await ev((l) => { window.__trenches.save.light = l; }, light);
 for (let k = 0; k < 3; k++) {
   await until(() => window.__trenches.world.mboss.hitCd <= 0, 2000);
   const dir = await ev(() => { const w = window.__trenches.world, mb = w.mboss; const left = mb.shadowX > (mb.x0 + mb.x1) / 2; w.p.x = mb.shadowX + (left ? 40 : -50); w.p.y = mb.fy - 15; w.p.vy = 0; w.p.canDash = true; w.p.dashT = 0; return left ? 'ArrowLeft' : 'ArrowRight'; });

@@ -73,7 +73,7 @@ await shot('71-media-wallet');
 await ev(() => window.__trenches.startLevel(4)); await skipStory(); await until(() => window.__trenches.state === 'play');
 await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = 196 * 16; w.p.y = 12 * 16 - 15; });
 check(await until(() => window.__trenches.world.mboss.active, 3000) && await until(() => window.__trenches.media.track && window.__trenches.media.track.key === 'boss', 4000), 'THE MARKET plays the boss loop when no market loop was generated');
-check(await until((k) => window.__trenches.media.lastVoice === k, 4000, voiceKey('market', MARKET_LINES.p1[0])), 'THE MARKET speaks its lines (ElevenLabs voice)');
+check(await until((k) => window.__trenches.media.lastVoice === k, 9000, voiceKey('market', MARKET_LINES.p1[0])), 'THE MARKET speaks its lines (ElevenLabs voice), his opening line once the banner fades');   // the banner waits for the year card, then shows 2.6 s
 // 1v1 Hoops: the announcer calls each opponent
 await ev(() => window.__trenches.modes()); await wait(200); await page.click('#modeGrid .hoops');
 check(await until((k) => window.__trenches.media.lastVoice === k, 3000, voiceKey('announcer', hoopsCall(HOOPS_FOES[0]))), 'the Hoops announcer calls THE ROOKIE');

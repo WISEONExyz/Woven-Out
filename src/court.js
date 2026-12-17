@@ -221,25 +221,26 @@ export class Court {
   }
   renderText(g, scale, ox, oy) {
     const sx = (x) => ox + x * scale, sy = (y) => oy + y * scale, W = this.W;
-    const text = (t, x, y, size, col, align = 'center') => { g.font = `800 ${Math.round(size * scale)}px system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.lineWidth = scale; g.strokeStyle = '#14101a'; g.strokeText(t, sx(x), sy(y)); g.fillStyle = col; g.fillText(t, sx(x), sy(y)); };
+    const text = (t, x, y, size, col, align = 'center') => { g.font = `800 ${Math.round(size * scale)}px system-ui, sans-serif`; const mw = g.measureText(t).width, room = (W - 12) * scale; if (mw > room) g.font = `800 ${Math.floor(size * scale * room / mw)}px system-ui, sans-serif`; /* never wider than the court */ g.textAlign = align; g.textBaseline = 'middle'; g.lineWidth = scale; g.strokeStyle = '#14101a'; g.strokeText(t, sx(x), sy(y)); g.fillStyle = col; g.fillText(t, sx(x), sy(y)); };
     text(`YOU ${this.score[0]} — ${this.score[1]} ${this.foe}`, W / 2, 14, 7, '#fff6d8');
     text(`${Math.max(0, Math.ceil(this.time))}s · first to ${FIRST_TO}`, W / 2, 25, 4.2, '#c8c0d8');
     for (const q of this.texts) { g.globalAlpha = Math.min(1, q.t * 2); text(q.text, q.x + 8, q.y, 4.6, q.color); }
     g.globalAlpha = 1;
     if (this.phase === 'intro') {
-      g.fillStyle = 'rgba(10,6,16,0.72)'; g.fillRect(ox, sy(62), W * scale, 78 * scale);
+      g.fillStyle = 'rgba(10,6,16,0.72)'; g.fillRect(ox, sy(56), W * scale, 98 * scale);
       const I = this.intro || ['THE COURT', 'They set you up while you were out playing ball.', 'Beat the fake you to win your name back. First to 3.'];
-      text(I[0], W / 2, 76, 11, '#ffd34a');
-      text(I[1], W / 2, 94, 4.6, '#fff6d8');
-      text(I[2], W / 2, 104, 4.6, '#fff6d8');
-      text(this.touch ? 'Hold ▲ to jump, let go at the top to shoot · ⚡ steal / crossover' : 'Hold jump, let go at the top to shoot · Dash: steal / crossover', W / 2, 118, 3.8, '#c8c0d8');
-      text(String(Math.ceil(this.phaseT)), W / 2, 131, 6, '#7dffb0');
+      text(I[0], W / 2, 70, 11, '#ffd34a');
+      text(I[1], W / 2, 88, 6, '#fff6d8');
+      text(I[2], W / 2, 99, 6, '#fff6d8');
+      text(this.touch ? 'Hold ▲ to jump, let go at the top to shoot' : 'Hold jump, let go at the top to shoot', W / 2, 113, 5, '#c8c0d8');
+      text(this.touch ? '⚡ steal / crossover' : 'Dash: steal / crossover', W / 2, 122, 5, '#c8c0d8');
+      text(String(Math.ceil(this.phaseT)), W / 2, 140, 9, '#7dffb0');
     }
     if (this.phase === 'end') {
       g.fillStyle = 'rgba(10,6,16,0.72)'; g.fillRect(ox, sy(70), W * scale, 56 * scale);
       const E = this.end ? this.end[this.won ? 0 : 1] : this.won ? ['NAME RECOVERED', 'Back to the trenches with 1 vibe.'] : ['THE FAKE KEEPS YOUR NAME', 'Start the year over. No dash, no possession until you finish it.'];
       text(E[0], W / 2, 88, 9, this.won ? '#7dffb0' : '#ff7a88');
-      text(E[1], W / 2, 108, 4.4, '#fff6d8');
+      text(E[1], W / 2, 110, 6, '#fff6d8');
     }
   }
 }

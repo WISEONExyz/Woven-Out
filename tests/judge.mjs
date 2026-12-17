@@ -21,6 +21,7 @@ check(await page.isVisible('#btnAcademy'), 'the title has an Academy button');
 await page.click('#btnPlay');
 await until(() => window.__trenches.state === 'story');
 check(await ev(() => window.__trenches.world.L.id === 1 && !window.__trenches.world.L.tutorial), 'Play opens the 2021 story, not the Academy');
+check(await ev(() => { const a = document.querySelector('#story .hint .abtn'); return !!a && a.textContent === 'A' && a.getBoundingClientRect().width > 10 && /continue/i.test(document.querySelector('#story .hint').textContent); }), 'the story card shows the A button and "continue", not a line of instructions');
 for (let i = 0; i < 10 && (await ev(() => window.__trenches.state)) === 'story'; i++) { await page.keyboard.press('Space'); await wait(320); }
 await until(() => window.__trenches.state === 'play');
 check(await until(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Academy')), 4000), 'first-timers get one hint about the Academy');
@@ -64,4 +65,15 @@ await p2.waitForSelector('#title.on', { timeout: 30000 });
 const late = await p2.evaluate(() => ({ laid: document.body.classList.contains('laid'), shell: getComputedStyle(document.getElementById('shell')).visibility, loading: getComputedStyle(document.getElementById('loading')).display }));
 check(late.laid && late.shell === 'visible' && late.loading === 'none', 'once laid out, the handheld shows and the loading screen goes');
 await ctx2.close();
+
+// the title menu fits the handheld on common desktop windows: every button visible, nothing to scroll
+for (const [width, height] of [[1280, 800], [1366, 768], [1920, 1080]]) {
+  const c = await page.context().browser().newContext({ viewport: { width, height } }), p = await c.newPage();
+  await p.addInitScript(() => { window.__noAttract = true; });
+  await p.goto(page.url()); await p.waitForSelector('#title.on'); await p.keyboard.press('Escape'); await p.waitForTimeout(3500);
+  const f = await p.evaluate(() => { const t = document.getElementById('title'), r = t.getBoundingClientRect(); return { scroll: t.scrollHeight - t.clientHeight, cut: [...t.querySelectorAll('.col button')].filter((b) => { const q = b.getBoundingClientRect(); return q.top < r.top - 1 || q.bottom > r.bottom + 1; }).map((b) => b.textContent.trim()) }; });
+  check(!f.cut.length && f.scroll <= 8, `at ${width}×${height} every title button fits (${f.cut.length ? 'cut: ' + f.cut.join(', ') : 'all in'}, scroll ${f.scroll} px)`);
+  if (width === 1280) await p.screenshot({ path: 'tests/shots/f0-title.png' });
+  await c.close();
+}
 await finish();

@@ -244,6 +244,7 @@ function showCloth(w, L) {
 }
 const ui = {
   touch: isTouch,
+  cardLeft: () => Math.max(0, (actCard.until || 0) - performance.now()) / 1000,   // seconds the year card stays up (THE MARKET's banner waits for it)
   toast(msg) {
     const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
     $('toasts').appendChild(d);
@@ -437,7 +438,7 @@ function actCard(L) {
   c.querySelector('.act').textContent = L.tutorial ? 'TRAINING' : L.secret ? 'ACT ?' : `ACT ${n + 1}`;
   c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
   if (world) world.freeze = 1.1;
-  clearTimeout(actCard.t); actCard.t = setTimeout(() => c.classList.remove('on'), 2400);
+  clearTimeout(actCard.t); actCard.t = setTimeout(() => c.classList.remove('on'), 2400); actCard.until = performance.now() + 2400;
   sfx.card();
 }
 function hudLabel(L) {
