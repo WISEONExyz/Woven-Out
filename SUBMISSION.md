@@ -7,15 +7,15 @@ Draft text for the game's OpenGame page and the Game Jam #1 form. **Nothing here
 **Title:** Woven Out
 
 **Tagline:**
-My real years online, as a platformer: scammed, set up, still here.
+A true story. Possess the scammers. Rewind your mistakes.
 
 **Description** (OpenGame takes 40 to 1000 characters):
 <!-- description:start -->
-A pixel-art comedy platformer built from AOWISEONE's real years online, one chapter a year from 2021 to 2026. Every year opens with a story card in his words and ends at a market stall showing what that year's artwork really sold for.
+Woven Out is a true story. In August 2021, AOWISEONE won ₦2,000 in an online giveaway. The next five years brought fake DMs, a fake version of him and "unlock fees". This is that story, one playable year at a time from 2021 to 2026, each year opening in his own words.
 
-Dash into a scammer to take over the account: walk in disguise, fly as a scam DM, fire a fee dealer's fees back at the rest. Hold R to rewind a mistake, even a fall. Lose your last heart and you play 1v1 streetball against the fake you to win your name back. In 2025 the final boss, THE MARKET, pulls the rug out from under you, so you rewind it.
+You don't just dodge the scammers. Dash into one and take over the account: walk in disguise, fly a scam DM through doors only scammers can open, fire a fee dealer's fees back at the rest. Fell for it? Hold R to rewind time, even mid-fall. Lose your last heart and you play 1v1 streetball against the fake you to win your name back. Then face THE MARKET, a parody headliner who drops the floor out from under you.
 
-Four modes: Story, Time Attack against a ghost, a Daily Challenge with a new twist every day, and a 1v1 Hoops ladder. Fully voiced with ElevenLabs, lit in real time with radiance cascades, and built to hold 60 fps on an ordinary laptop or phone.
+Pixel art lit in real time by radiance cascades, a global illumination technique rarely seen in a browser game. Fully voiced with ElevenLabs. Story, Time Attack, Daily Challenge and a Hoops ladder, at 60 fps on an ordinary laptop or phone.
 <!-- description:end -->
 
 **Controls** (for the page, if there is room, or a pinned comment):

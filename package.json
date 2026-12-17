@@ -27,6 +27,7 @@
     "test:kente": "node tests/kente.mjs",
     "test:court": "node tests/court.mjs",
     "test:judge": "node tests/judge.mjs",
+    "test:scamdoor": "node tests/scamdoor.mjs",
     "test:market": "node tests/market.mjs",
     "test:modes": "node tests/modes.mjs",
     "test:lighting": "node tests/lighting.mjs",

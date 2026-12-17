@@ -1,7 +1,7 @@
 // THE COURT: lose your last heart to a scammer and you wake up on a Lagos street court at night,
 // playing the fake WiseOne 1v1 for your name. Half court, one hoop, first to 3, make-it-take-it, 60 s.
 // Same buttons as the platformer: jump to jump, RELEASE jump near the top to shoot, dash to steal / cross over.
-import { S, makeBackground, makeSkyline, hash } from './sprites.js';
+import { S, drawGlitch, makeBackground, makeSkyline, hash } from './sprites.js';
 import { sfx } from './audio.js';
 
 const G = 1500, BG = 820, RUN = 122, JUMP = 400, PW = 10, PH = 15, FIRST_TO = 3, TIME = 60;
@@ -204,7 +204,7 @@ export class Court {
     for (const p of [this.bot, this.me]) {
       const fake = p === this.bot, pose = p.dashT > 0 ? 'dash' : !p.ground ? (p.vy < 0 ? 'jump' : 'fall') : Math.abs(p.vx) > 10 ? ['runA', 'runB', 'runC', 'runD'][Math.floor(p.anim * 9) % 4] : 'stand';
       const sp = (fake ? S['fake_' + pose] : S['hero_' + pose]) || S.hero_stand, im = sp[p.face > 0 ? 'r' : 'l'];
-      g.drawImage(im, AX(im, p.x), AY(im, p.y));
+      if (fake) drawGlitch(g, im, AX(im, p.x), AY(im, p.y), performance.now() / 1000); else g.drawImage(im, AX(im, p.x), AY(im, p.y));
     }
     // ball
     const b = this.ball, bx = Math.round(b.x), by = Math.round(b.y);

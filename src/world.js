@@ -1,6 +1,6 @@
 import { BOSS_LINES } from './media-catalog.js';
 import { img as mediaImg } from './media.js';
-import { S, drawGroundTile, drawPlank, drawRug, drawCandles, makeBackground, makeSkyline, makeHills, hash } from './sprites.js';
+import { S, drawGlitch, drawGroundTile, drawPlank, drawRug, drawCandles, makeBackground, makeSkyline, makeHills, hash } from './sprites.js';
 import { H, ZONES } from './levels.js';
 import { sfx } from './audio.js';
 import { MarketBoss } from './marketboss.js';
@@ -106,6 +106,8 @@ export class World {
     this.maxVibes = this.bear || this.twist === 'onehp' ? 1 : 3;
     this.fast = this.bear || this.twist === 'fast';
     P.vibes = this.maxVibes;
+    // a DM that guards a scammers-only door comes back after it is blocked or used, so the door can never lock you out
+    for (const d of this.ents) if (d.t === 'vdoor') for (const e of this.ents) if (e.t === 'dm' && e.hx < d.x && d.x - e.hx <= 12 * TS) e.respawn = true;
     if (this.fast) for (const e of this.ents) { if (e.t === 'egg') e.vx *= this.bear ? 1.4 : 1.5; if (e.t === 'tg') e.cd *= 0.7; }
     this.weave.max = Math.floor((this.spawn.x + PW / 2) / TS) - 1;
     if (level.learn) {
@@ -533,7 +535,7 @@ export class World {
     }
     for (const b of this.boxes) {
       if (b.open) continue;
-      if (b.scam && p.possess) { if (p.x < b.x + b.w && p.x + PW > b.x) this.flags.add('scamdoor'); continue; }
+      if (b.scam && (p.possess || this.nerf)) { if (p.possess && p.x < b.x + b.w && p.x + PW > b.x) this.flags.add('scamdoor'); continue; }   // no dash this year (lost THE COURT): scam doors stand open
       if (p.x < b.x + b.w && p.x + PW > b.x && p.y < b.y + b.h && p.y + PH > b.y) {
         if (b.scam && !b.msgT) { b.msgT = 1; this.float(b.x - 22, b.y + 8, 'SCAMMERS ONLY', '#ff6a7a'); setTimeout(() => (b.msgT = 0), 1500); }
         if (p.x + PW / 2 < b.x + b.w / 2) p.x = b.x - PW; else p.x = b.x + b.w;
@@ -568,7 +570,7 @@ export class World {
       for (const sx of [p.x + 1, p.x + PW - 1]) if (this.tileAt(sx, p.y) === 1) { p.y = (Math.floor(p.y / TS) + 1) * TS; p.vy = 0; break; }
     }
     for (const b of this.boxes) {
-      if (b.open || (b.scam && p.possess)) continue;
+      if (b.open || (b.scam && (p.possess || this.nerf))) continue;
       if (p.x < b.x + b.w && p.x + PW > b.x && p.y < b.y + b.h && p.y + PH > b.y) {
         if (p.vy >= 0 && prevBottom <= b.y + 2) { p.y = b.y - PH; p.vy = 0; p.onGround = true; }
         else if (p.vy < 0) { p.y = b.y + b.h; p.vy = 0; }
@@ -618,6 +620,9 @@ export class World {
   updEnts(dt) {
     const p = this.p;
     for (const e of this.ents) {
+      if (e.dead && e.respawn && !p.possess && (e.rt = (e.rt || 0) + dt) > 2.5) {   // back at its post
+        e.dead = false; e.alive = true; e.rt = 0; e.x = e.hx; e.y = e.hy; this.burst(e.x + 9, e.y + 5, 10, '#ff6a7a', 60, 0.4, 0);
+      }
       if (e.dead) continue;
       const touch = this.overlapsP(e.x, e.y, e.w, e.h);
       switch (e.t) {
@@ -1188,7 +1193,7 @@ export class World {
           break;
         }
         case 'vdoor': {
-          const ok = this.p.possess;
+          const ok = this.p.possess || this.nerf;
           g.fillStyle = ok ? '#1a3a2a' : '#3a0a14'; g.fillRect(x, y, e.w, e.h);
           g.fillStyle = ok ? '#39ff88' : '#ff2f45';
           for (let k = 2; k < e.h; k += 10) g.fillRect(x + 2, y + k, e.w - 4, 2);
@@ -1251,7 +1256,7 @@ export class World {
       const pose = POSES[I.pose] || 'stand';
       const spr = (S['fake_' + pose] || S.fake_stand)[I.face > 0 ? 'r' : 'l'];
       const jit = Math.random() < 0.15 ? (Math.random() < 0.5 ? -1 : 1) : 0;
-      g.globalAlpha = 0.92; g.drawImage(spr, AX(spr, I.x - cx) + jit, AY(spr, I.y - cy)); g.globalAlpha = 1;
+      drawGlitch(g, spr, AX(spr, I.x - cx) + jit, AY(spr, I.y - cy), this.time, 0.95);
       if (Math.random() < 0.3) { g.fillStyle = '#ff2f5a'; g.fillRect(Math.round(I.x - cx + Math.random() * 10), Math.round(I.y - cy + Math.random() * 15), 3, 1); }
     }
     // Kente Seal scan ring: woven colours spreading out from WiseOne

@@ -57,7 +57,9 @@ function L1() {
   b.ground(63, 90, 4).put(66, 12, '!').plat(70, 12, 2, '^').plat(75, 10, 3).coins(75, 9, 3).put(78, 12, '!').plat(80, 8, 3).coins(80, 7, 3).put(84, 6, 'O').put(81, 4, 'Y').put(86, 12, 'H').block(88, 11, 89, 12, 'X');
   b.ground(94, 103).put(95, 13, 'C').put(98, 13, '!').coins(100, 13, 3);
   b.put(106, 10, 'Y');
-  b.ground(110, 129).put(124, 8, 'Y').put(124, 13, 'W').put(114, 13, 'F').arc(115, 11, 5).put(120, 13, 'F').coins(122, 13, 2).put(126, 13, 'D');
+  // the first scammers-only door: a wall to the sky with a red door in it; only a possessed DM gets through (a hook in the first minute)
+  b.ground(110, 129).put(111, 13, '!').put(114, 10, 'E').coins(112, 12, 2).block(118, 0, 118, 9).put(118, 13, 'V').coins(119, 12, 2);
+  b.put(124, 8, 'Y').put(124, 13, 'W').put(121, 13, 'F').coins(122, 13, 2).put(126, 13, 'D');
   return b;
 }
 function L2() {
@@ -177,7 +179,7 @@ export const LEVELS = [
       'It lit something in me. New tech. New things to learn.',
       'That Sunday, a guy at church showed me a cartoon ape picture worth a fortune. I thought: I could make my own collection.',
     ],
-    signs: ['← → or A / D to move  ·  Space to jump', 'Press jump again in the air: DOUBLE JUMP', 'Fake handles! Jump on them to BLOCK', 'Made a mistake? HOLD R to REWIND time. Costs coins. Works even while falling to your doom', 'Red candles hurt. Jump over them', 'In the air, press ↓ to GROUND POUND. Smash LIE blocks', 'Shift / X: DASH (any direction). One per jump. Too far to jump? Dash.'],
+    signs: ['← → or A / D to move  ·  Space to jump', 'Press jump again in the air: DOUBLE JUMP', 'Fake handles! Jump on them to BLOCK', 'Made a mistake? HOLD R to REWIND time. Costs coins. Works even while falling to your doom', 'Red candles hurt. Jump over them', 'In the air, press ↓ to GROUND POUND. Smash LIE blocks', 'Shift / X: DASH (any direction). One per jump. Too far to jump? Dash.', 'SCAMMERS ONLY. DASH into the DM to take over its account, then fly it through the red door.'],
     npcs: [{ sprite: 'npc_ape', name: 'Church guy', lines: ['See this ape? Costs more than a car.', 'WiseOne: …I could make my own collection.'], ape: true }],
     drop: { title: 'LOST SOULS V1', sub: 'posted free online', result: '0 sold', note: "Still floating around online in an account I can't open anymore. LOL." },
   },

@@ -14,12 +14,38 @@ import { S } from './sprites.js';
 import { MARKET_LINES as LINES } from './media-catalog.js';
 
 const TS = 16, PW = 10, PH = 15, STOMP = 260;
+// THE MARKET's headliner: the ring light and his still body are baked once (when the arena is built), not drawn
+// rect by rect every frame (that cost ~0.9 ms/frame under SwiftShader; baked it is a few drawImage calls).
+let STAR = null;
+function bakeStar() {
+  if (STAR) return STAR;
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+  const [ring, rg] = mk(74, 74), bulbs = [];   // origin (ox - 36, oy - 46)
+  rg.fillStyle = 'rgba(255,236,170,0.10)'; rg.fillRect(6, 6, 60, 60);
+  rg.fillStyle = '#fff1b8';
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2, bx = Math.round(Math.cos(a) * 34 - 1), by = Math.round(-10 + Math.sin(a) * 34 - 1);
+    bulbs.push([bx, by]); rg.fillRect(bx + 36, by + 46, 3, 3);
+  }
+  const [body, bg] = mk(68, 70), D = (px, py, w, h, c) => { bg.fillStyle = c; bg.fillRect(px * 2, py * 2, w * 2, h * 2); };   // origin (ox - 34, oy - 36)
+  D(7, 0, 20, 6, '#14101a'); D(5, 4, 24, 2, '#14101a');
+  D(6, 6, 22, 14, '#8a5a3a'); D(6, 6, 22, 2, '#a8704a');
+  D(5, 10, 24, 4, '#14101a'); D(7, 11, 8, 2, '#5fa8ff'); D(19, 11, 8, 2, '#5fa8ff');
+  D(12, 16, 10, 1, '#3a2010'); D(13, 17, 8, 1, '#f2f2f2');  // the grin, one gold tooth
+  D(18, 17, 1, 1, '#ffd34a');
+  D(3, 20, 28, 14, '#2a2a3a'); D(3, 20, 4, 14, '#3a3a52'); D(27, 20, 4, 14, '#1c1c28');   // jacket, thick chain with a medallion
+  D(8, 20, 18, 2, '#ffd34a'); D(9, 22, 2, 2, '#ffd34a'); D(23, 22, 2, 2, '#ffd34a'); D(11, 24, 12, 2, '#ffd34a');
+  D(14, 26, 6, 5, '#ffd34a'); D(15, 27, 4, 3, '#b8860b'); D(16, 28, 2, 1, '#fff6d8');
+  return (STAR = { ring, body, bulbs });
+}
+
 export const PHASES = ['THE CELEBRITY LAUNCH', 'INTO THIN AIR', 'THE LIVESTREAM SELL-OFF', 'THE COMEBACK CLIMB'];
 const FANS = ['npc_host', 'npc_legend', 'npc_mystic', 'npc_grandma', 'npc_dev'];
 
 export class MarketBoss {
   constructor(w, trigX, floorXs) {
     this.w = w; this.trig = trigX;
+    if (typeof document !== 'undefined') bakeStar();   // bake the headliner now, not in the first frame of the fight
     this.active = false; this.beaten = false;
     this.phase = 0; this.hp = 12; this.pt = 0; this.cyc = -1; this.flash = 0; this.say = null; this.banner = null;
     this.x0 = Math.min(...floorXs) * TS; this.x1 = (Math.max(...floorXs) + 1) * TS;
@@ -301,7 +327,7 @@ export class MarketBoss {
     if (this.beaten) return;
     if (this.flash > 0 && (this.flash * 20) % 2 < 1) g.globalAlpha = 0.45;
     if (this.morph > 0) this.drawFace(R, this.bx, this.by, t);
-    else if (this.phase === 0) this.drawStar(R, this.bx, this.by, t);
+    else if (this.phase === 0) this.drawStar(R, this.bx, this.by, t, g, cx, cy);
     else if (this.phase === 1) this.drawShadow(R, t);
     else this.drawPhone(R, this.bx, this.by, t);
     g.globalAlpha = 1;
@@ -311,11 +337,20 @@ export class MarketBoss {
     hs.forEach((h, i) => { const up = i % 2 === 0; R(x + 2 + i * 7, y + 30 - h, 5, h, up ? '#2ee86a' : '#ff2f45'); R(x + 4 + i * 7, y + 26 - h, 1, 4, '#fff'); });
     R(x + 9, y + 14, 4, 4, '#fff'); R(x + 23, y + 14, 4, 4, '#fff'); R(x + 10, y + 15, 2, 2, '#14101a'); R(x + 24, y + 15, 2, 2, '#14101a');
   }
-  drawStar(R, x, y, t) {   // the unnamed superstar: stage light, shades, gold chain, a mic
-    R(x - 6, y + 32, 46, 3, 'rgba(255,230,140,0.35)');
-    R(x + 7, y, 20, 6, '#14101a'); R(x + 6, y + 4, 22, 16, '#8a5a3a'); R(x + 6, y + 9, 22, 4, '#14101a'); R(x + 8, y + 10, 7, 2, '#5fa8ff'); R(x + 19, y + 10, 7, 2, '#5fa8ff');
-    R(x + 12, y + 16, 10, 1, '#3a2010'); R(x + 4, y + 20, 26, 12, '#2a2a3a'); R(x + 9, y + 21, 16, 2, '#ffd34a'); R(x + 15, y + 23, 4, 3, '#ffd34a');
-    R(x + 30, y + 14 + Math.round(Math.sin(t * 8)), 3, 8, '#cfcfcf'); R(x + 29, y + 12 + Math.round(Math.sin(t * 8)), 5, 3, '#6a6a6a');
+  drawStar(R, x, y, t, g, cx, cy) {   // the unnamed superstar, headliner size: ring light, shades, gold chain, a mic, bouncing on the beat
+    const k = 2, ox = x + 17, oy = y + 18;                 // drawn at 2x around his old centre, so nothing else moves
+    const bob = -Math.round(Math.abs(Math.sin(t * Math.PI * 2.43)) * 2);   // 146 bpm, the market loop
+    const D = (px, py, w, h, c) => R(ox + (px - 17) * k, oy + (py - 18 + bob) * k, w * k, h * k, c);
+    const st = bakeStar();
+    // ring light behind him (baked, every bulb lit); then the few bulbs that are off this instant, a broken circle
+    g.drawImage(st.ring, Math.round(ox - 36 - cx), Math.round(oy - 46 - cy));
+    for (let i = (10 - (((t * 10) | 0) % 10)) % 10; i < 40; i += 10) { const b = st.bulbs[i]; R(ox + b[0], oy + b[1], 3, 3, '#8a7440'); }
+    R(ox - 52, oy + 44, 104, 4, 'rgba(255,230,140,0.35)');  // stage light pool
+    g.drawImage(st.body, Math.round(ox - 34 - cx), Math.round(oy - 36 + bob * k - cy));   // cap, face, shades, grin, jacket, chain (baked)
+    const gl = ((t * 2) % 3) | 0; D(8 + gl * 2, 11, 1, 1, '#ffffff'); D(20 + gl * 2, 11, 1, 1, '#ffffff');   // a moving glint on the shades
+    // arm up with the mic
+    const mic = Math.round(Math.sin(t * 8));
+    D(29, 14 + mic, 3, 8, '#cfcfcf'); D(28, 11 + mic, 5, 4, '#6a6a6a'); D(29, 12 + mic, 1, 1, '#9a9a9a');
   }
   drawShadow(R, t) {   // INTO THIN AIR: only the shadow it casts, plus a heat shimmer
     const x = this.shadowX, y = this.fy, p = this.w.p;
@@ -343,7 +378,7 @@ export class MarketBoss {
     g.strokeText(pips, VV.x + VV.w / 2, ly + 7 * scale); g.fillStyle = '#ff7a88'; g.fillText(pips, VV.x + VV.w / 2, ly + 7 * scale);
     if (this.say) {
       g.font = `800 ${Math.round(4.6 * scale)}px system-ui, sans-serif`;
-      const x = Math.max(VV.x + 70 * scale, Math.min(VV.x + VV.w - 70 * scale, sx(this.phase === 1 ? this.shadowX : this.bx + 17))), y = sy((this.phase === 1 ? 108 : this.by + 34));
+      const x = Math.max(VV.x + 70 * scale, Math.min(VV.x + VV.w - 70 * scale, sx(this.phase === 1 ? this.shadowX : this.bx + 17))), y = sy((this.phase === 1 ? 108 : this.by + (this.phase === 0 && !(this.morph > 0) ? 58 : 34)));
       g.strokeText(this.say.text, x, y); g.fillStyle = '#ffffff'; g.fillText(this.say.text, x, y);
     }
     g.textAlign = 'left';

@@ -163,6 +163,7 @@ export function buildSprites(skin) {
   // the Impersonator: a glitched fake WiseOne
   const FAKE = heroPal({ ...HERO, c: '#b04cff', k: '#6a1fb0', h: '#3a0a2a', o: '#ff2f5a', j: '#2a1838', s: '#4a2a3a', w: '#ff7ad9', m: '#1a0a1a' });
   for (const [k, rows] of Object.entries(H_FRAMES)) S['fake_' + k] = both(rows, FAKE);
+  for (const k of Object.keys(H_FRAMES)) { glitchKit(S['fake_' + k].r); glitchKit(S['fake_' + k].l); }   // glitch tints baked here, never in the frame loop
   // ghost (copy-trade replay of your best run): a single pale frame
   // the Emberhold dragon (cameo + ride mode): ember-red scales, gold belly, two wing frames
   {
@@ -601,4 +602,26 @@ export function makeSkyline(theme, W, H, seed, far) {
   g.globalCompositeOperation = 'source-atop'; g.globalAlpha = far ? 0.55 : 0.3; g.fillStyle = hz; g.fillRect(0, 0, W, H);
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   return c;
+}
+
+// The fake you's glitch: red and blue ghosts split off him and slices of him jump sideways.
+// Tinted silhouettes are baked once per sprite canvas, in buildSprites (glitchKit); the lookup below is only a fallback.
+const GLITCH = new WeakMap();
+function glitchKit(im) { let k = GLITCH.get(im); if (!k) { k = { r: tinted(im, '#ff2f5a'), b: tinted(im, '#2fd0ff') }; GLITCH.set(im, k); } return k; }
+function tinted(src, col) {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+export function drawGlitch(g, im, x, y, t, alpha = 1) {
+  const k = glitchKit(im);
+  const burst = (t * 7) % 5 < 0.6;                       // a hard glitch every ~0.7 s
+  const sep = burst ? 2 : ((t * 3) | 0) % 2;               // the colour split breathes
+  g.globalAlpha = 0.55 * alpha; g.drawImage(k.r, x - sep, y); g.drawImage(k.b, x + sep, y);
+  g.globalAlpha = alpha; g.drawImage(im, x, y);
+  if (burst) {                                              // one horizontal slice of him jumps sideways
+    const sy = ((t * 37) | 0) % Math.max(1, im.height - 3), sh = 2 + (((t * 13) | 0) % 3), dx = ((t * 50) | 0) % 2 ? 2 : -2;
+    g.drawImage(im, 0, sy, im.width, sh, x + dx, y + sy, im.width, sh);
+  }
+  g.globalAlpha = 1;
 }
