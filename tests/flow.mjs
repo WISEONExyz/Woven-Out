@@ -38,7 +38,7 @@ for (let i = 0; i < 6; i++) {
   await tp(...shots[L.id]); await wait(900);
   await shot(`10-level${L.id}`);
   if (L.boss) {
-    await tp(115, 12); await wait(600);
+    await tp(await ev(() => Math.floor(window.__trenches.world.boss.trig / 16)) + 3, 12); await wait(600);
     check(await until(() => window.__trenches.world.boss.active, 5000), 'entering the arena starts THE SPACE');
     await wait(1200); await shot('11-boss');
     for (let k = 0; k < 3; k++) {

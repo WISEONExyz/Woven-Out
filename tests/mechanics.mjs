@@ -37,7 +37,7 @@ const r = await W();
 check(r.dead <= 0 && r.y < 14 * 16, 'holding R during a fall reverts the death');
 // --- wall jump (2023 shaft) ---
 await play(1);
-await tp(85 * 16, 9 * 16); await wait(30);
+await tp(115 * 16, 9 * 16); await wait(30);
 await page.keyboard.down('ArrowLeft'); await wait(120);
 const slide = await ev(() => window.__trenches.world.p.wall);
 await page.keyboard.press('Space'); await wait(40);

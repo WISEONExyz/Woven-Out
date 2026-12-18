@@ -17,6 +17,8 @@ class Builder {
   arc(x, y, n) { for (let i = 0; i < n; i++) this.set(x + i, y - Math.round(Math.sin((i / (n - 1)) * Math.PI) * 2), 'o'); return this; }
   put(x, y, c) { return this.set(x, y, c); }
   block(x0, y0, x1, y1, c = '#') { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) this.set(x, y, c); return this; }
+  // open n empty columns at x (everything from x on moves right): new sections go in without renumbering the old layout
+  insert(x, n) { for (const r of this.g) r.splice(x, 0, ...Array(n).fill(' ')); this.w += n; return this; }
   rows() { return this.g.map((r) => r.join('')); }
 }
 
@@ -63,7 +65,7 @@ function L1() {
   return b;
 }
 function L2() {
-  const b = new Builder(165);
+  const b = new Builder(165);   // + 54 columns of new sections, below
   b.ground(0, 20).put(2, 13, 'S').put(5, 13, '!').put(10, 13, 'N').put(17, 13, '!').plat(21, 14, 5, 'R');
   b.ground(26, 50).put(27, 13, 'C').coins(28, 13, 6).put(31, 13, '!').put(36, 10, 'E').ground(44, 46, 6).put(48, 13, 'F');
   b.plat(52, 12, 3, 'R').coins(52, 11, 3).plat(57, 11, 3, 'R').coins(57, 10, 3).put(60, 8, 'Y').plat(62, 12, 3, 'R').coins(62, 11, 3).plat(67, 11, 3, 'R').coins(67, 10, 3);
@@ -71,10 +73,21 @@ function L2() {
   b.plat(97, 12, 2);
   b.ground(100, 164).put(101, 13, 'C').plat(105, 11, 3).coins(105, 10, 3).plat(110, 9, 3).coins(110, 8, 3).plat(115, 7, 3).put(116, 5, 'O').put(118, 3, 'Y');
   b.plat(121, 13, 3, '^').put(127, 12, 'H').put(131, 13, 'N').put(136, 10, 'E').put(141, 13, 'F').put(146, 9, 'E').coins(148, 13, 4).put(154, 13, 'W').put(156, 13, 'D');
+  // LONGER-YEARS: two scammers-only sections, inserted right to left so the old columns above stay as they were
+  let X = 96; b.insert(X, 24);   // "The inbox upstairs": the only gap in a wall to the sky is a door high up
+  b.ground(X, X + 23).put(X + 1, 13, 'C').put(X + 2, 13, '!');
+  b.plat(X + 4, 10, 3).coins(X + 4, 9, 3).plat(X + 7, 7, 3).put(X + 9, 5, 'E').coins(X + 10, 3, 2);
+  b.block(X + 13, 5, X + 13, 13).put(X + 13, 4, 'V').block(X + 13, 0, X + 13, 0);
+  b.coins(X + 16, 12, 3);
+  X = 51; b.insert(X, 30);       // "Inbox canyon": too far to jump; fly the DM across and through the door
+  b.ground(X, X + 5).put(X + 1, 13, 'C').put(X + 3, 13, '!').put(X + 5, 10, 'E');
+  b.plat(X + 6, 14, 15, 'j');    // no possession after losing THE COURT: a bridge then
+  b.coins(X + 8, 10, 3).coins(X + 13, 10, 3).coins(X + 18, 11, 2);
+  b.ground(X + 21, X + 29).block(X + 23, 0, X + 23, 9).put(X + 23, 13, 'V').coins(X + 25, 13, 3);
   return b;
 }
 function L3() {
-  const b = new Builder(160);
+  const b = new Builder(160);   // + 58 columns of new sections, below
   b.ground(0, 24).put(2, 13, 'S').put(1, 13, 'V').block(0, 9, 1, 9).put(0, 13, 'Y').put(4, 13, '!').put(9, 13, 'N').put(16, 13, 'F').put(20, 13, 'F').coins(11, 11, 4);
   b.ground(28, 48).put(32, 13, 'F').put(36, 13, 'F').put(40, 10, 'E').put(43, 13, 'F').ground(45, 47, 6).coins(45, 10, 3);
   b.put(50, 13, 'M').put(51, 8, 'Y');
@@ -82,10 +95,23 @@ function L3() {
   b.plat(82, 14, 2, 'R');
   b.ground(85, 106).put(90, 13, 'F').put(94, 13, 'F').put(98, 13, 'F').put(101, 12, 'H').coins(91, 11, 6).put(104, 13, 'C');
   b.ground(107, 159).put(112, 13, 'B').put(148, 8, 'Y').put(153, 13, 'W').put(155, 13, 'D');
+  // LONGER-YEARS: two scammers-only sections (right to left, so the columns above stay as they were)
+  let X = 107; b.insert(X, 30);  // "The setup": a coin trail onto a plank that baits you into the pit (rewind), movers, then a DM door
+  b.ground(X, X + 5).put(X + 3, 13, '!');   // the year's own checkpoint stands 3 tiles before it
+  b.plat(X + 6, 11, 6).coins(X + 6, 10, 6).put(X + 12, 11, 'o').put(X + 13, 12, 'o').put(X + 14, 13, 'o');   // the bait: the trail runs off the end
+  b.plat(X + 15, 10, 1, '^').plat(X + 15, 11, 1, '^');                                            // candles where the trail lands
+  b.put(X + 14, 8, 'M').coins(X + 15, 6, 2).put(X + 19, 9, 'M');
+  b.ground(X + 23, X + 29).put(X + 24, 10, 'E').block(X + 27, 0, X + 27, 9).put(X + 27, 13, 'V').coins(X + 28, 13, 2);
+  X = 81; b.insert(X, 28);       // "Two doors, one login": one takeover must carry you through both doors
+  b.ground(X, X + 27).put(X + 1, 13, 'C').put(X + 2, 13, '!').put(X + 5, 10, 'E');
+  b.block(X + 8, 0, X + 8, 9).put(X + 8, 13, 'V');
+  b.plat(X + 9, 13, 8, '^').plat(X + 9, 12, 8, 'j').coins(X + 10, 10, 6);   // candles between the doors (a bridge over them after losing THE COURT)
+  b.block(X + 17, 0, X + 17, 9).put(X + 17, 13, 'V');
+  b.coins(X + 20, 13, 3);
   return b;
 }
 function L4() {
-  const b = new Builder(175);
+  const b = new Builder(175);   // + 58 columns of new sections, below
   b.ground(0, 14).put(2, 13, 'S').put(4, 13, '!').ground(17, 30).coins(22, 13, 2).ground(33, 48).put(46, 13, '!');
   b.coins(24, 8, 3).put(27, 8, 'Y').put(39, 7, 'O');
   b.ground(49, 70).put(50, 13, 'C').coins(51, 12, 1, 'n').coins(53, 11, 1, 'n').coins(55, 12, 1, 'n').coins(57, 11, 1, 'n').put(60, 13, 'N').put(67, 13, '!');
@@ -95,6 +121,18 @@ function L4() {
   b.ground(117, 140).put(119, 13, 'C').put(125, 13, 'F').put(130, 10, 'E').put(133, 12, 'g').plat(135, 10, 3).put(136, 8, 'g').coins(122, 13, 3);
   b.coins(142, 7, 4);
   b.ground(141, 174).put(148, 13, 'F').put(150, 12, 'g').put(156, 13, '!').coins(159, 12, 5).put(170, 8, 'Y').put(164, 13, 'W').put(166, 13, 'D');
+  // LONGER-YEARS: two scammers-only sections (right to left, so the columns above stay as they were; wind moves with them)
+  let X = 117; b.insert(X, 30);  // "Verified only": a low corridor with a fake handle in it; wear its account through the door
+  b.ground(X, X + 29).put(X + 1, 13, 'C').put(X + 2, 13, '!');
+  b.block(X + 6, 0, X + 24, 10).put(X + 11, 13, 'F').coins(X + 7, 12, 3);
+  b.block(X + 20, 10, X + 20, 10, ' ').put(X + 20, 13, 'V');   // the door fills the corridor; the ceiling above it is its wall
+  b.coins(X + 26, 13, 3);
+  X = 71; b.insert(X, 28);       // "Air drop": balloons up to a high ledge with a DM; the door is high in a wall to the sky
+  b.ground(X, X + 3).put(X + 1, 13, 'C').put(X + 2, 13, '!');
+  b.put(X + 5, 11, 'b').put(X + 9, 9, 'b').put(X + 13, 7, 'b').coins(X + 6, 9, 1).coins(X + 10, 7, 1).coins(X + 14, 5, 1);
+  b.block(X + 16, 7, X + 21, 16).put(X + 19, 4, 'E');
+  b.block(X + 22, 5, X + 22, 16).put(X + 22, 4, 'V').block(X + 22, 0, X + 22, 0).coins(X + 23, 2, 2);
+  b.ground(X + 23, X + 27).coins(X + 24, 13, 3);
   return b;
 }
 function L5() {
@@ -186,13 +224,13 @@ export const LEVELS = [
   {
     nfts: NFT(["Holographic Daniels #3", "FIXXIES #1", "FIXXIES #12"]),
     cameo: true, // the Emberhold dragon crosses the sky
-    id: 2, year: '2023', title: 'Fixxies Season', theme: THEMES.tezos, rows: L2().rows(),
+    id: 2, year: '2023', title: 'Fixxies Season', theme: THEMES.tezos, rows: L2().rows(), parAdd: 8,
     story: [
       "2023. Full of energy, new ideas. Ain't nobody stopping my shine.",
       'Holographic Daniels. Then FIXXIES, the collection that would take me out of the trenches.',
       'Then a legend brought me to a new art platform and sent me my first credits.',
     ],
-    signs: ['On Spaces: "HI I AM WISEONE, I AM A TECH ENTHUSIAST"', 'Pulled rugs ahead. Keep moving!', 'Scam DMs fly at you. Stomp = BLOCK', 'Hold toward a wall to slide. Jump off it to WALL JUMP. Something shiny is up there…'],
+    signs: ['On Spaces: "HI I AM WISEONE, I AM A TECH ENTHUSIAST"', 'Pulled rugs ahead. Keep moving!', 'Scam DMs fly at you. Stomp = BLOCK', 'Too far to jump. Take over the DM, fly it across, straight through the door', 'Hold toward a wall to slide. Jump off it to WALL JUMP. Something shiny is up there…', 'The way out is up there. Only a scammer\'s account gets in'],
     npcs: [
       { sprite: 'npc_host', name: 'Spaces host', lines: ['Welcome up! Introduce yourself.', 'Tip: take "tech enthusiast" out of your bio.'] },
       { sprite: 'npc_legend', name: 'The Legend', lines: ['You make art? Come build with us.', 'Here: a little something to get you started.'], gift: 25 },
@@ -202,26 +240,26 @@ export const LEVELS = [
   },
   {
     nfts: NFT(["The Collab (1/1)", "FIXXIES #21", "Holographic Daniels #9"]),
-    id: 3, year: 'Feb 2024', title: 'The Setup', theme: THEMES.setup, rows: L3().rows(),
+    id: 3, year: 'Feb 2024', title: 'The Setup', theme: THEMES.setup, rows: L3().rows(), parAdd: 8,
     story: [
       'February 2024. Our collab just listed. We were planning a 3D version.',
       'Some people needed a fall guy to promote their copycat collection.',
       'They made a fake handle and told a whole Space it was me. I was out playing ball.',
     ],
-    signs: ['They set you up on a Space while you were out playing ball', 'Someone made a fake handle of you. It copies your every move, 1.4 seconds behind. Never stand still. Stomp or dash it to block it'],
+    signs: ['They set you up on a Space while you were out playing ball', 'Someone made a fake handle of you. It copies your every move, 1.4 seconds behind. Never stand still. Stomp or dash it to block it', 'Two doors. One login. Don\'t log out in between', 'Fell for it? Hold R. Rewind'],
     npcs: [{ sprite: 'npc_host', name: 'Your homie', lines: ['Bro, your phone has been buzzing nonstop.', "Some Space is talking about you. Go!"] }],
     boss: true,
     drop: { title: 'THE TRUTH', sub: 'set the record straight', result: 'Setup survived', note: 'A fake handle in ONE day? Make it make sense. The real ones knew.' },
   },
   {
     nfts: NFT(["AI Track: Suno #4", "Summer Drop #1", "Dope Grandma Badge"]),
-    id: 4, year: '2024', title: 'Thin AIR', theme: THEMES.air, rows: L4().rows(), market: true, rainUntil: 46 * 16, wind: [157 * 16, 165 * 16],
+    id: 4, year: '2024', title: 'Thin AIR', theme: THEMES.air, rows: L4().rows(), market: true, rainUntil: 46 * 16, wind: [215 * 16, 223 * 16], parAdd: 8,
     story: [
       "Q2 2024. I'd dropped out of architecture. Nothing felt right.",
       'Then AI music arrived, and I found my groove with prompts.',
       'Hype season online. Everybody launching. Everybody vanishing.',
     ],
-    signs: ['Nothing feels right. Keep walking. It passes.', 'AI music! Grab the notes', 'Hype rockets go up… then drop. Jump off at the top!', 'AIR balloons pop. Keep hopping', 'A hype project called AIR. Feel that wind?'],
+    signs: ['Nothing feels right. Keep walking. It passes.', 'AI music! Grab the notes', 'Hype rockets go up… then drop. Jump off at the top!', 'Ride up. Log in. Fly through', 'AIR balloons pop. Keep hopping', 'VERIFIED ONLY. Wear a fake handle to get in. Dash into one', 'A hype project called AIR. Feel that wind?'],
     npcs: [{ sprite: 'npc_grandma', name: 'Dope Grandma', lines: ['Competition time, baby!', 'Find my 5 badges, win the prize.'] }],
     drop: { title: 'SOUND, SALES & GRANDMA', sub: 'a strange good year', result: '+$40 music · +$60 sale · +$150 Grandma', note: 'Then a hype project called AIR took $100. It disappeared into thin air.' },
   },
@@ -319,7 +357,7 @@ export const SECRET = {
 // the hidden message in the stitched cloth (shown when all six seals open)
 export const CLOTH_MESSAGE = 'To whoever wove this: you walked my four years in an afternoon. The trenches do not end. You just get better at reading them. See you in 2027. — WiseOne';
 
-for (const L of LEVELS) L.par = Math.round((L.rows[0].length * 16) / 132 * 2.6);
+for (const L of LEVELS) L.par = Math.round((L.rows[0].length * 16) / 132 * 2.6) + (L.parAdd || 0);   // parAdd: seconds for scammers-only sections (waiting for a scammer, flying it)
 // NFTs that need more than running, jumping and dashing (the reach test skips these and says why)
 export const NFT_NEEDS = { 2: { 1: 'wall jump' }, 3: { 0: 'possession' }, 5: { 0: 'possession', 1: 'possession (fly as a DM)' }, 6: { 0: 'possession' } };
 

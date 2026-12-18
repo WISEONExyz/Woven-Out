@@ -24,6 +24,7 @@ const SESSION = { possess: false, rewind: false };
 const TAKEOVER_LINE = 'They can borrow your name. They cannot borrow your history.';   // an existing voice line (me-1b2e12d3)
 const SLOWMO = 0.5, SLOWMO_K = 0.25;                                                      // first takeover: 0.5 s of real time at 0.25×
 const RESPAWNS = new Set(['dm', 'egg', 'tg']);                                             // scammers that come back at a scammers-only door
+const RESPAWN_RANGE = { dm: 24, egg: 24, tg: 18 };                                        // ...if they stand this many tiles before it (inside each possession's budget)
 const REWIND_LINE = 'You will lose some. You will learn more.';                           // an existing voice line (me-60766dab)
 const VHS_T = 1;                                                                          // first rewind: seconds of the heavier VHS look
 const SCAM_NEAR = 10 * 16;                                                                // scammers this close notice a takeover (task 4)
@@ -88,6 +89,7 @@ export class World {
         case 'K': case 'k': this.plats.push({ t: 'block', x: px, y: py, ox: px, oy: py, w: TS, h: 10, phase: c === 'K' ? 0 : 1, dx: 0, dy: 0, on: true }); break;
         case 'I': this.impTrig = px; break;
         case '=': this.solid[k] = 2; break;
+        case 'j': if (this.nerf) this.solid[k] = 2; break;    // a bridge plank that is only there after losing THE COURT (no possession to fly a gap)
         case '^': this.solid[k] = 3; break;
         case 'S': P.x = px + 3; P.y = py + TS - PH; this.spawn = { x: P.x, y: P.y }; break;
         case 'o': this.ents.push({ t: 'coin', x: px + 4, y: py + 4, w: 8, h: 8 }); break;
@@ -127,9 +129,9 @@ export class World {
     this.maxVibes = this.bear || this.twist === 'onehp' ? 1 : 3;
     this.fast = this.bear || this.twist === 'fast';
     P.vibes = this.maxVibes;
-    // a scammer (DM, fake handle, fee dealer) up to 12 tiles before a scammers-only door comes back at its post after it is
+    // a scammer (DM, fake handle up to 24 tiles, fee dealer up to 18) before a scammers-only door comes back at its post after it is
     // blocked or used, so the door can never lock you out
-    for (const d of this.ents) if (d.t === 'vdoor') for (const e of this.ents) if (RESPAWNS.has(e.t) && e.sx < d.x && d.x - e.sx <= 12 * TS) e.respawn = true;
+    for (const d of this.ents) if (d.t === 'vdoor') for (const e of this.ents) if (RESPAWNS.has(e.t) && e.sx < d.x && d.x - e.sx <= RESPAWN_RANGE[e.t] * TS) e.respawn = true;
     if (this.fast) for (const e of this.ents) { if (e.t === 'egg') e.vx *= this.bear ? 1.4 : 1.5; if (e.t === 'tg') e.cd *= 0.7; }
     this.weave.max = Math.floor((this.spawn.x + PW / 2) / TS) - 1;
     if (level.learn) {

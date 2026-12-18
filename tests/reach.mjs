@@ -13,14 +13,15 @@ for (const L of [...LEVELS, SECRET]) {   // 2027's hidden planks (h) count: the 
   const at = (x, y) => (x < 0 || x >= W || y < 0 || y >= H ? ' ' : L.rows[y][x]);
   // scammer-only doors (V) are 4 tiles tall: solid for a normal WiseOne
   // ...unless you can possess a scammer (E DM, F fake handle, T fee dealer) up to 12 columns before it and go through, or dash is off (then the game opens them)
-  const dmNear = (x) => { for (let y = 0; y < H; y++) for (let k = 1; k <= 12; k++) if ('EFT'.includes(at(x - k, y))) return true; return false; };   // a DM, fake handle or fee dealer to possess
+  const RANGE = { E: 24, F: 24, T: 18 };
+  const dmNear = (x) => { for (let y = 0; y < H; y++) for (let k = 1; k <= 24; k++) { const c = at(x - k, y); if (RANGE[c] >= k) return true; } return false; };   // a DM, fake handle or fee dealer to possess
   const vdoor = new Set(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === 'V' && !NODASH && !dmNear(x)) for (let k = 0; k < 4; k++) vdoor.add(`${x},${y - k}`);
   const solid = (tx, ty) => tx < 0 || tx >= W ? 1 : (at(tx, ty) === '#' || at(tx, ty) === 'X' || at(tx, ty) === 'm' || vdoor.has(`${tx},${ty}`)) ? 1 : 0;
   const seenPts = [];
   const plats = [];   // one-way surfaces {x0,x1,y}
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const c = at(x, y);
-    if (c === '=' || c === 'R' || c === 'K' || c === 'k' || c === 'h') plats.push({ x0: x * TS, x1: x * TS + TS, y: y * TS });
+    if (c === '=' || (c === 'j' && NODASH) || c === 'R' || c === 'K' || c === 'k' || c === 'h') plats.push({ x0: x * TS, x1: x * TS + TS, y: y * TS });
     if (c === 'b') plats.push({ x0: x * TS, x1: x * TS + 32, y: y * TS + 4 });
     if (c === 'M') plats.push({ x0: x * TS - 34, x1: x * TS + 32 + 34, y: y * TS });
     if (c === 'P') { const base = { x0: x * TS, x1: x * TS + 32, y: y * TS, pump: y * TS - 5 * TS }; plats.push(base); plats.push({ x0: x * TS, x1: x * TS + 32, y: y * TS - 5 * TS }); }
@@ -64,6 +65,26 @@ for (const L of [...LEVELS, SECRET]) {   // 2027's hidden planks (h) count: the 
     }
     return null;
   }
+  // flying a possessed scam DM (5 s at 125 px/s; we allow 30 tiles of path): from near its post, every free 2-tall spot is in reach
+  // (doors open while possessed; candles hurt), and you land wherever there is ground under one. Not with NODASH: no possession then.
+  const open = (tx, ty) => tx >= 0 && tx < W && !'#Xm^'.includes(at(tx, ty));
+  const dms = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === 'E') dms.push([x, y]);
+  const flown = new Set();
+  const fly = (ex, ey) => {
+    const out = [], q = [[ex, ey, 0]], got = new Set([ex + ',' + ey]);
+    while (q.length) {
+      const [cx, cy, d] = q.shift();
+      const floor = solid(cx, cy + 2) || plats.some((p) => p.y === (cy + 2) * TS && p.x0 <= cx * TS + 3 && p.x1 >= cx * TS + 3 + PW);
+      if (floor && !spike(cx * TS + 8, (cy + 1) * TS + 8)) out.push([cx * TS + 3, (cy + 2) * TS - PH]);
+      if (d >= 30) continue;
+      for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+        const k = nx + ',' + ny; if (got.has(k) || ny < 0 || ny > H - 2) continue;
+        if (!open(nx, ny) || !open(nx, ny + 1)) continue;
+        got.add(k); q.push([nx, ny, d + 1]);
+      }
+    }
+    return out;
+  };
   // walking along a surface: expand to all positions reachable on the same floor without falling
   const key = (x, y) => `${Math.round(x / 4)},${Math.round(y)}`;
   const seen = new Set(), queue = [[sx, sy]];
@@ -81,6 +102,7 @@ for (const L of [...LEVELS, SECRET]) {   // 2027's hidden planks (h) count: the 
     if (Math.abs(x - dx0) < 30 && Math.abs(y - (sy)) < 6 * TS) reached = true;
     // riding a pump rocket carries you to its peak
     for (const p of plats) if (p.pump !== undefined && x + PW - 1 > p.x0 && x + 1 < p.x1 && Math.abs(p.y - (y + PH)) < 1) queue.push([x, p.pump - PH]);
+    if (!NODASH) for (const [ex, ey] of dms) if (!flown.has(ex * 1000 + ey) && Math.abs(x - ex * TS) < 5 * TS && Math.abs(y - ey * TS) < 7 * TS) { flown.add(ex * 1000 + ey); for (const s of fly(ex, ey)) queue.push(s); }
     // walk ±4px
     for (const dx of [-4, 4]) {
       const nx = x + dx;
