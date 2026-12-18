@@ -76,9 +76,9 @@ await shot('97-no-dash');
 check(await ev(() => window.__trenches.save.court.losses === 1 && window.__trenches.save.court.wins === 1), 'results are saved (the fake adapts to your streak)');
 // winning THE COURT during THE MARKET puts you back inside the locked arena, not outside its wall
 await play(4);
-await ev(() => { const w = window.__trenches.world; w.freeze = 0; w.p.x = 186 * 16; w.p.y = 13 * 16 - 15; });   // safe ground before the arena
+await ev(() => { const w = window.__trenches.world; w.freeze = 0; w.p.x = w._mtrig - 7 * 16; w.p.y = 13 * 16 - 15; });   // safe ground before the arena
 await wait(400);
-await ev(() => { const w = window.__trenches.world; w.p.x = 196 * 16; w.p.y = 12 * 16 - 15; });
+await ev(() => { const w = window.__trenches.world; w.p.x = w._mtrig + 3 * 16; w.p.y = 12 * 16 - 15; });
 await until(() => window.__trenches.world.mboss.active, 3000); await wait(800);
 await ev(() => { const w = window.__trenches.world; w.p.vibes = 1; w.p.hurt = 0; w.hurt('test'); });
 await until(() => window.__trenches.state === 'gulag', 4000); await until(() => window.__trenches.court.phase === 'play', 5000);

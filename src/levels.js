@@ -136,7 +136,7 @@ function L4() {
   return b;
 }
 function L5() {
-  const b = new Builder(226);
+  const b = new Builder(226);   // + 58 columns of new sections, below
   b.ground(0, 40).put(2, 13, 'S').put(1, 13, 'V').block(0, 9, 1, 9).put(0, 13, 'Y').put(4, 13, '!').coins(6, 13, 8).plat(14, 11, 6).coins(14, 10, 6).put(24, 13, 'F').coins(26, 13, 6).put(32, 10, 'E').put(38, 13, 'G');
   b.ground(41, 60).put(42, 13, '!').put(48, 13, 'F').coins(50, 13, 5);
   b.ground(64, 125).put(65, 13, 'C').put(66, 13, '!').put(72, 13, 'T').coins(74, 13, 2).put(76, 12, 'f').put(77, 12, 'f').coins(78, 13, 2);
@@ -149,10 +149,21 @@ function L5() {
   // two tiles above the street, with a pit and a real floor (row 16) under it so phases 3-4 can't kill you by falling.
   b.plat(191, 12, 15, 'm').block(190, 16, 206, 16).put(193, 11, 'A');
   b.ground(207, 225).put(216, 13, 'D');
+  // LONGER-YEARS: two scammers-only sections before THE MARKET (right to left; the arena is found from its own markers)
+  let X = 165; b.insert(X, 32);  // "Platform run": movers and a hype rocket over a long pit, a fee dealer firing from a plank, then a DM door
+  b.ground(X, X + 3).put(X + 1, 13, 'C').put(X + 2, 13, '!');
+  b.put(X + 5, 11, 'M').coins(X + 5, 9, 2).put(X + 10, 14, 'P').coins(X + 10, 8, 2).put(X + 14, 9, 'M').coins(X + 14, 7, 2);
+  b.plat(X + 18, 10, 3).put(X + 19, 9, 'T').put(X + 22, 11, 'M');
+  b.ground(X + 24, X + 31).put(X + 25, 10, 'E').block(X + 28, 0, X + 28, 9).put(X + 28, 13, 'V').coins(X + 29, 13, 2);
+  X = 126; b.insert(X, 26);      // "Dealer's entrance": take over the fee dealer, walk it through the door; its fees knock out the fake handles
+  b.ground(X, X + 25).put(X + 1, 13, 'C').put(X + 2, 13, '!');
+  b.block(X + 5, 12, X + 7, 13).put(X + 6, 11, 'T');
+  b.put(X + 11, 13, 'F').put(X + 15, 13, 'F').coins(X + 10, 11, 8);
+  b.block(X + 20, 0, X + 20, 9).put(X + 20, 13, 'V').coins(X + 22, 13, 3);
   return b;
 }
 function L6() {
-  const b = new Builder(232);
+  const b = new Builder(232);   // + 64 columns of new sections, below
   b.ground(0, 22).put(2, 13, 'S').put(1, 13, 'V').block(0, 9, 1, 9).put(0, 13, 'Y').put(19, 13, 'F').put(4, 13, '!').put(9, 13, 'N').coins(12, 13, 3).put(15, 13, 'f').coins(16, 13, 3).put(7, 13, '!').put(21, 13, '!');
   b.put(29, 11, 'J').put(76, 11, 'J').put(118, 11, 'J').put(62, 10, 'L').put(63, 10, 'L').put(131, 9, 'L').put(132, 9, 'L');
   b.ground(26, 55).put(27, 13, 'C').put(34, 13, 'T').put(40, 10, 'E').put(44, 12, 'f').put(48, 13, 'F').plat(50, 11, 3).coins(50, 10, 3);
@@ -163,6 +174,20 @@ function L6() {
   b.put(150, 13, 'N').put(152, 13, 'C').put(155, 10, 'E').plat(157, 11, 3).put(158, 9, 'Z').put(162, 9, 'E').put(165, 13, '!').coins(167, 13, 3);
   // the finale: walk 2021 you to the stall. Q closes the arena; he walks right; clear every scam before he reaches it
   b.ground(180, 231).put(176, 13, 'Q').put(186, 13, 'F').put(193, 13, 'f').put(199, 13, 'F').put(206, 13, 'T').put(211, 10, 'E').put(216, 13, 'f').put(221, 13, 'W').put(224, 13, 'D');
+  // LONGER-YEARS: two scammers-only sections (right to left, so the columns above stay as they were)
+  let X = 164; b.insert(X, 34);  // "Final exam": a fake gift over a candle pit, planks over a fee dealer's fire, a DM door, then a dealer's door
+  b.ground(X, X + 33).put(X + 1, 13, 'C').put(X + 2, 13, '!');
+  b.block(X + 5, 14, X + 8, 15, ' ').plat(X + 5, 15, 4, '^').put(X + 6, 11, 'f').coins(X + 4, 12, 1);   // the gift hangs over the pit
+  b.plat(X + 11, 10, 2).put(X + 13, 13, 'T').plat(X + 15, 10, 2).coins(X + 11, 9, 2).coins(X + 15, 9, 2);
+  b.put(X + 19, 7, 'E').block(X + 22, 0, X + 22, 9).put(X + 22, 13, 'V');
+  b.coins(X + 24, 13, 3).put(X + 29, 13, 'T').block(X + 32, 0, X + 32, 9).put(X + 32, 13, 'V');
+  X = 101; b.insert(X, 30);      // "The long login": one DM flight through a winding tunnel lined with candles
+  b.ground(X, X + 6).put(X + 1, 13, 'C').put(X + 2, 13, '!').put(X + 4, 10, 'E');
+  b.block(X + 7, 0, X + 25, 16);
+  const tops = [11, 11, 10, 10, 9, 9, 8, 8, 8, 8, 9, 9, 10, 10, 11, 11, 11, 11];   // the tunnel's top free row, column by column (candles above it and under its 3 free rows)
+  tops.forEach((t, i) => { const x = X + 7 + i; b.put(x, t - 1, '^').block(x, t, x, t + 2, ' ').put(x, t + 3, 'v').put(x, t + 1, i % 3 === 1 ? 'o' : ' '); });   // 3 free rows: a flyer drifts ~14 px after letting go
+  b.block(X + 25, 10, X + 25, 12, ' ').put(X + 25, 13, 'V');   // the door at the tunnel's end; the mass above it is its wall
+  b.ground(X + 26, X + 29).coins(X + 27, 13, 2);
   return b;
 }
 
@@ -265,26 +290,26 @@ export const LEVELS = [
   },
   {
     nfts: NFT(["Blue Drop #1", "Red Peak #2", "Toll Receipt"]),
-    id: 5, year: '2025', title: 'Tolls & Platforms', theme: THEMES.chains, rows: L5().rows(), zones: true, marketBoss: true,
+    id: 5, year: '2025', title: 'Tolls & Platforms', theme: THEMES.chains, rows: L5().rows(), zones: true, marketBoss: true, parAdd: 8,
     story: [
       '2025. New platforms, new marketplaces. Same broke pocket.',
       'Platform fees had strong opinions about my bank balance.',
       'So I started streaming.',
     ],
-    signs: ['2025: new platforms, same old me. Collect coins for the tolls', 'Blue City: cheap tolls. Never sold a thing here, though', "Fee dealers. Never pay to 'unlock' your own money", 'BEAT BLOCKS: blocks appear and vanish on the beat. Hop when they flash', 'Silver City. The tolls remind you that you are broke'],
+    signs: ['2025: new platforms, same old me. Collect coins for the tolls', 'Blue City: cheap tolls. Never sold a thing here, though', "Fee dealers. Never pay to 'unlock' your own money", 'BEAT BLOCKS: blocks appear and vanish on the beat. Hop when they flash', 'Their fees, your gun. Take over the fee dealer', 'Silver City. The tolls remind you that you are broke', 'Tolls on every platform. Keep moving'],
     gates: [10, 15, 40],
     npcs: [{ sprite: 'npc_host', name: 'Stream host', lines: ['Chat3one is live. Want to stream?', 'Share the love with your chat.'] }],
     drop: { title: 'LIVE ON STREAM', sub: 'Chat3one', result: 'Shared $500+ with viewers', note: 'Earned a little. Made a real follower. Worth it.' },
   },
   {
     nfts: NFT(["Podcast Ticket", "Mod Badge", "Wiser (self-portrait)"]),
-    id: 6, year: '2026', title: 'Learning & Unlearning', theme: THEMES.cyber, rows: L6().rows(),
+    id: 6, year: '2026', title: 'Learning & Unlearning', theme: THEMES.cyber, rows: L6().rows(), parAdd: 8,
     story: [
       '2026. A tech podcast rewired my brain.',
       '200 level, cybersecurity. Moderating streams.',
       'Learning. Unlearning. Still here.',
     ],
-    signs: ['2026: verify everything. Fake gifts look real', 'NEW: the KENTE SEAL. Stand still and press ↓ to scan. It untangles lies', 'UNLEARN: from here on, what is done is done. No more rewinds', 'Almost there. Someone is waiting for you'],
+    signs: ['2026: verify everything. Fake gifts look real', 'NEW: the KENTE SEAL. Stand still and press ↓ to scan. It untangles lies', 'UNLEARN: from here on, what is done is done. No more rewinds', 'One login. One flight. No mistakes', 'Everything you learned. Use it', 'Almost there. Someone is waiting for you'],
     seal: true, learn: true, unlearnAt: 24 * 16,
     msgs: [
       { fake: 'Support: your account is locked. Send ₦5,000 to unlock it', truth: 'Account made 2 days ago, 0 followers. Support never DMs first' },

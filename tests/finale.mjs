@@ -9,8 +9,8 @@ const play = async () => { await ev(() => window.__trenches.startLevel(5)); awai
 // ---- real airdrop: walking past it ----
 await play();
 check(await ev(() => window.__trenches.world.ents.some((e) => e.t === 'real')), 'a golden CLAIM airdrop sits on a ledge in 2026');
-await tp(150 * TS); await ev(() => { window.__trenches.world.p.hurt = 999; });
-await ev(() => { const w = window.__trenches.world; w.p.x = 166 * 16; });
+await tp(await ev(() => window.__trenches.world.ents.find((e) => e.t === 'real').x - 8 * 16)); await ev(() => { window.__trenches.world.p.hurt = 999; });
+await ev(() => { const w = window.__trenches.world; w.p.x = w.ents.find((e) => e.t === 'real').x + 8 * 16; });
 await wait(300);
 check(await ev(() => window.__trenches.world.realDrop === 'resisted'), 'walking past it earns Never Fell For It');
 // ---- claiming it ----
@@ -25,7 +25,7 @@ await shot('50-real-airdrop');
 // ---- finale ----
 await play();
 await ev(() => { window.__trenches.world.p.hurt = 1e9; });
-await tp(177 * TS);
+await tp(await ev(() => window.__trenches.world.escort.trig + 16));
 check(await until(() => window.__trenches.world.escort.active && !!window.__trenches.world.kid, 2000), 'entering the arena brings out 2021 you and closes the walls');
 check(await ev(() => window.__trenches.world.ents.find((e) => e.t === 'stall').hidden), 'the stall is hidden until he gets there');
 // falling inside the closed arena respawns you inside it (never locked out behind the wall)
@@ -36,9 +36,9 @@ await ev(() => { window.__trenches.world.p.hurt = 1e9; });
 // leave the scams up: he walks into the first one and gets scammed, then retries
 check(await until(() => window.__trenches.world.kid.st === 'scammed', 15000), 'if you leave a scam in his path he falls for it');
 await shot('51-kid-scammed');
-check(await until(() => window.__trenches.world.kid.st === 'walk' && window.__trenches.world.kid.x < 178 * 16, 4000), '…and he starts over');
+check(await until(() => window.__trenches.world.kid.st === 'walk' && window.__trenches.world.kid.x < window.__trenches.world.escort.trig + 2 * 16, 4000), '…and he starts over');
 // now clear the path the way a player would: stomp/possess/take the hits (simulated)
-await ev(() => { const w = window.__trenches.world; for (const e of w.ents) if (['egg', 'tg', 'dm', 'fake'].includes(e.t) && e.x > 176 * 16) { e.dead = true; e.alive = false; } });
+await ev(() => { const w = window.__trenches.world; for (const e of w.ents) if (['egg', 'tg', 'dm', 'fake'].includes(e.t) && e.x > w.escort.trig) { e.dead = true; e.alive = false; } });
 await wait(400);
 await shot('52-kid-walking');
 check(await until(() => window.__trenches.world.kid.st === 'wait', 40000), 'with the path clear he reaches the stall and waits for you');

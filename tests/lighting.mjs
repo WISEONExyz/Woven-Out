@@ -27,7 +27,7 @@ const clip = { x: 252, y: 177, width: 776, height: 448 };
     }
     // THE MARKET with its candles as lights
     await ev(() => window.__trenches.startLevel(4)); await skipStory(); await until(() => window.__trenches.state === 'play');
-    await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = 196 * 16; w.p.y = 12 * 16 - 15; });
+    await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = w._mtrig + 3 * 16; w.p.y = 12 * 16 - 15; });
     await until(() => window.__trenches.world.mboss.active, 3000); await wait(3600);
     check(await ev(() => window.__trenches.world.mboss.candles.some((c) => c.h > 2) && window.__trenches.world.giOn), 'THE MARKET is lit by its green candles');
     await page.screenshot({ path: 'tests/shots/96-light-market.png', clip });

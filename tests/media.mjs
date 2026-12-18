@@ -71,7 +71,7 @@ check(await ev(() => !!document.querySelector('#walletGrid .nft.got img[src*="nf
 await shot('71-media-wallet');
 // THE MARKET: voiced lines, and the boss loop when there is no market loop
 await ev(() => window.__trenches.startLevel(4)); await skipStory(); await until(() => window.__trenches.state === 'play');
-await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = 196 * 16; w.p.y = 12 * 16 - 15; });
+await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = w._mtrig + 3 * 16; w.p.y = 12 * 16 - 15; });
 check(await until(() => window.__trenches.world.mboss.active, 3000) && await until(() => window.__trenches.media.track && window.__trenches.media.track.key === 'boss', 4000), 'THE MARKET plays the boss loop when no market loop was generated');
 check(await until((k) => window.__trenches.media.lastVoice === k, 9000, voiceKey('market', MARKET_LINES.p1[0])), 'THE MARKET speaks its lines (ElevenLabs voice), his opening line once the banner fades');   // the banner waits for the year card, then shows 2.6 s
 // 1v1 Hoops: the announcer calls each opponent

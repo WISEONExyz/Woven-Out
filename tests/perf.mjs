@@ -27,7 +27,7 @@ await ev(() => { window.__trenches.save.bearOn = false; });
 // THE MARKET at its busiest: phase 1 (candles, red crash, crates) and phase 4 (every fan, the whole staircase)
 const arena = async () => {
   await ev(() => window.__trenches.startLevel(4)); await skipStory(); await until(() => window.__trenches.state === 'play');
-  await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = 196 * 16; w.p.y = 12 * 16 - 15; });
+  await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = w._mtrig + 3 * 16; w.p.y = 12 * 16 - 15; });
   await until(() => window.__trenches.world.mboss.active, 3000);
 };
 let q = await best(async () => { await arena(); await resetProf(); await wait(5500); return prof(); });

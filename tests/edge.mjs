@@ -35,9 +35,9 @@ check(await ev(() => window.__trenches.world.arenaMusic() === 'finale' && window
 
 // THE MARKET: rewind right after the walls close can't take you outside; pause mid-fight; lose the court → clean restart
 await play(4);
-await ev(() => { const w = window.__trenches.world; w.p.x = 186 * 16; w.p.y = 13 * 16 - 15; });
+await ev(() => { const w = window.__trenches.world; w.p.x = w._mtrig - 7 * 16; w.p.y = 13 * 16 - 15; });
 await wait(400);
-await ev(() => { const w = window.__trenches.world; w.p.x = 196 * 16; w.p.y = 12 * 16 - 15; w.p.hurt = 3; });
+await ev(() => { const w = window.__trenches.world; w.p.x = w._mtrig + 3 * 16; w.p.y = 12 * 16 - 15; w.p.hurt = 3; });
 await until(() => window.__trenches.world.mboss.active, 3000);
 await page.keyboard.down('KeyR'); await wait(1500); await page.keyboard.up('KeyR'); await wait(200);
 check(await inside(), 'THE MARKET: holding rewind right after the walls close keeps you inside');

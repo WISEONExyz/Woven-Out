@@ -91,6 +91,7 @@ export class World {
         case '=': this.solid[k] = 2; break;
         case 'j': if (this.nerf) this.solid[k] = 2; break;    // a bridge plank that is only there after losing THE COURT (no possession to fly a gap)
         case '^': this.solid[k] = 3; break;
+        case 'v': if (!this.nerf) this.solid[k] = 3; break;    // red candles that are gone after losing THE COURT (a floor you walk once you can't fly)
         case 'S': P.x = px + 3; P.y = py + TS - PH; this.spawn = { x: P.x, y: P.y }; break;
         case 'o': this.ents.push({ t: 'coin', x: px + 4, y: py + 4, w: 8, h: 8 }); break;
         case 'O': this.ents.push({ t: 'big', x: px + 2, y: py + 2, w: 12, h: 12 }); break;

@@ -73,6 +73,11 @@ const DOORS = [
   { lvl: 2, door: 162, scam: 159, kind: 'dm', row: 13, stand: [158, 13], go: [[R, 1500]] },
   { lvl: 3, door: 93, scam: 90, kind: 'dm', row: 4, stand: [89, 6], climb: [91, 6], go: [[RU, 400], [R, 1000]] },
   { lvl: 3, door: 165, scam: 156, kind: 'egg', row: 13, stand: [154, 13], go: [[R, 2200]] },
+  { lvl: 4, door: 146, scam: 132, kind: 'tg', row: 13, stand: [132, 11], go: [[R, 3800]] },
+  { lvl: 4, door: 219, scam: 216, kind: 'dm', row: 13, stand: [215, 13], go: [[R, 1500]] },
+  { lvl: 5, door: 126, scam: 105, kind: 'dm', row: 13, walk: false, stand: [104, 13], tunnel: { x0: 108, tops: [11, 11, 10, 10, 9, 9, 8, 8, 8, 8, 9, 9, 10, 10, 11, 11, 11, 11] } },
+  { lvl: 5, door: 216, scam: 213, kind: 'dm', row: 13, stand: [212, 13], go: [[R, 1500]] },
+  { lvl: 5, door: 226, scam: 223, kind: 'tg', row: 13, stand: [222, 13], go: [[R, 2500]] },
 ];
 const count = () => ev(() => window.__floats);
 for (const D of DOORS) {
@@ -103,7 +108,26 @@ for (const D of DOORS) {
   // take it over next to its post, then go through with real keys
   await tp(D.stand[0] * 16 + 3, D.stand[1] * 16 + 16 - 15); await wait(100);
   await ev(([k, c]) => { const w = window.__trenches.world, e = w.ents.find((e) => e.t === k && Math.abs(e.sx - c * 16) < 24 && !e.dead); w.p.dashT = 0; w.possessStart(e); }, [D.kind, D.scam]);
-  for (const [keys, ms] of D.go) { for (const k of keys) await page.keyboard.down(k); await wait(ms); for (const k of keys) await page.keyboard.up(k); }
+  if (D.tunnel) {   // fly the winding tunnel with real keys, vulnerable (a candle at the feet blows the disguise): hold right, steer into the
+    // overlap of this column's and the next one's safe rows (head may brush the ceiling candles; feet must stay above the floor ones)
+    const { x0, tops } = D.tunnel, top = (c) => (c < x0 || c >= x0 + tops.length ? 11 : tops[c - x0]);
+    await ev(() => { const w = window.__trenches.world; w.p.hurt = 0; w.p.vibes = w.maxVibes; });
+    const held = new Set(), key = async (k, on) => { if (on && !held.has(k)) { held.add(k); await page.keyboard.down(k); } else if (!on && held.has(k)) { held.delete(k); await page.keyboard.up(k); } };
+    let left = -1;
+    for (let i = 0; i < 400; i++) {
+      const q = await ev(() => { const p = window.__trenches.world.p; return { x: p.x, y: p.y + p.vy / 9, t: p.possess ? p.possess.t : -1 }; });   // y where the drift would stop
+      if (q.t < 0) break;
+      if (q.x > DX + 20) { left = q.t; break; }
+      const tc = top(Math.floor((q.x + 5) / 16)), tn = top(Math.floor((q.x + 16) / 16)), want = (Math.max(tc, tn) * 16 - 13 + Math.min(tc, tn) * 16 + 34) / 2;   // middle of the safe band (10x15 body: feet clear of both candle rows)
+      await key('ArrowUp', q.y > want + 3); await key('ArrowDown', q.y < want - 3);
+      await key('ArrowRight', !(tn < tc && q.y > tn * 16 + 30));   // too low for a higher next column: rise first
+      await wait(12);
+    }
+    for (const k of [...held]) await key(k, false);
+    await ev(() => { window.__trenches.world.p.hurt = 1e9; });
+    check(left >= 0.6, `${window_year(D.lvl)} tunnel: one DM flight through the candles, ${left.toFixed(2)} s to spare`);
+  }
+  for (const [keys, ms] of D.go || []) { for (const k of keys) await page.keyboard.down(k); await wait(ms); for (const k of keys) await page.keyboard.up(k); }
   const s2 = await S(), f2 = await count(), passed = await ev((x0) => window.__trenches.world.ents.filter((e) => e.t === 'vdoor' && e.x > x0 && e.x < window.__trenches.world.p.x).length, D.stand[0] * 16);
   check(s2.x > DX + 16 && f2['ACCESS GRANTED · WELCOME BACK, SCAMMER'] === passed, `${name}: possessed, you pass, ACCESS GRANTED once per door (x ${Math.round(s2.x)}, ${passed} door(s))`);
 }

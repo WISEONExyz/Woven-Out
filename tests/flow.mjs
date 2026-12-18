@@ -53,8 +53,8 @@ for (let i = 0; i < 6; i++) {
   if (L.escort) {
     // the finale: clear the path for 2021 you, then catch up with him at the stall
     await ev(() => { window.__trenches.world.p.hurt = 1e9; });
-    await tp(178, 12); await until(() => !!window.__trenches.world.kid, 3000);
-    await ev(() => { const w = window.__trenches.world; for (const e of w.ents) if (['egg', 'tg', 'dm', 'fake'].includes(e.t) && e.x > 176 * 16) { e.dead = true; e.alive = false; } w.kid.x = 218 * 16; });
+    await tp(await ev(() => Math.floor(window.__trenches.world.escort.trig / 16)) + 2, 12); await until(() => !!window.__trenches.world.kid, 3000);
+    await ev(() => { const w = window.__trenches.world; for (const e of w.ents) if (['egg', 'tg', 'dm', 'fake'].includes(e.t) && e.x > w.escort.trig) { e.dead = true; e.alive = false; } w.kid.x = w.escort.trig + 42 * 16; });
     await until(() => window.__trenches.world.kid.st === 'wait', 8000);
     await ev(() => { const w = window.__trenches.world; w.p.x = w.kid.x - 30; });
     check(await until(() => window.__trenches.world.escort.done, 20000), 'the finale with 2021 you plays out');

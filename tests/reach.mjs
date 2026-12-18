@@ -26,7 +26,7 @@ for (const L of [...LEVELS, SECRET]) {   // 2027's hidden planks (h) count: the 
     if (c === 'M') plats.push({ x0: x * TS - 34, x1: x * TS + 32 + 34, y: y * TS });
     if (c === 'P') { const base = { x0: x * TS, x1: x * TS + 32, y: y * TS, pump: y * TS - 5 * TS }; plats.push(base); plats.push({ x0: x * TS, x1: x * TS + 32, y: y * TS - 5 * TS }); }
   }
-  const spike = (px, py) => at(Math.floor(px / TS), Math.floor(py / TS)) === '^';
+  const spike = (px, py) => { const c = at(Math.floor(px / TS), Math.floor(py / TS)); return c === '^' || (c === 'v' && !NODASH); };
   let sx = 0, sy = 0, dx0 = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (at(x, y) === 'S') { sx = x * TS + 3; sy = y * TS + TS - PH; } if (at(x, y) === 'D') dx0 = x * TS - 8; }
   // simulate one action; returns landing {x,y} or null
@@ -67,7 +67,7 @@ for (const L of [...LEVELS, SECRET]) {   // 2027's hidden planks (h) count: the 
   }
   // flying a possessed scam DM (5 s at 125 px/s; we allow 30 tiles of path): from near its post, every free 2-tall spot is in reach
   // (doors open while possessed; candles hurt), and you land wherever there is ground under one. Not with NODASH: no possession then.
-  const open = (tx, ty) => tx >= 0 && tx < W && !'#Xm^'.includes(at(tx, ty));
+  const open = (tx, ty) => tx >= 0 && tx < W && !'#Xm'.includes(at(tx, ty));
   const dms = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === 'E') dms.push([x, y]);
   const flown = new Set();
   const fly = (ex, ey) => {

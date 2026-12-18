@@ -8,7 +8,7 @@ const TS = 16, PH = 15;
 await ev(() => window.__trenches.startLevel(4)); await until(() => window.__trenches.state === 'story', 4000); await skipStory();
 await until(() => window.__trenches.state === 'play', 6000); await wait(400);
 check(await MB(() => !!window.__trenches.world.mboss && window.__trenches.world.ents.find((e) => e.t === 'stall').hidden), '2025 has THE MARKET and its stall starts hidden');
-await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = 196 * 16; w.p.y = 12 * 16 - 15; w.p.vx = 0; w.p.vy = 0; });
+await ev(() => { const w = window.__trenches.world; w.p.hurt = 1e9; w.freeze = 0; w.p.x = w._mtrig + 3 * 16; w.p.y = 12 * 16 - 15; w.p.vx = 0; w.p.vy = 0; });
 check(await until(() => window.__trenches.world.mboss.active, 4000), 'entering the arena opens THE MARKET');
 check(await MB(() => { const w = window.__trenches.world; return w.walls && !w.walls[0].open && w.walls[0].label.includes('MARKET'); }), 'the walls close and say why');
 // one message at a time: no toast, the banner (with the instruction) waits for the year card, his first line waits for the banner
@@ -47,7 +47,7 @@ for (let k = 0; k < 4 && (await ev(() => window.__trenches.world.mboss.phase)) =
 check(await MB(() => window.__trenches.world.mboss.phase === 2 && window.__trenches.world.mboss.hp === 6), 'dashing through the shadow wins phase 2 without possessing anyone (6 pips left)');
 
 // ---- phase 3: the floor drops; HOLD R rewinds it (free) and his sell order hits him ----
-await ev(() => { const w = window.__trenches.world; w.coins = 0; w.p.x = 199 * 16; w.p.y = w.mboss.fy - 15; w.p.vy = 0; });
+await ev(() => { const w = window.__trenches.world; w.coins = 0; w.p.x = w._mtrig + 6 * 16; w.p.y = w.mboss.fy - 15; w.p.vy = 0; });
 check(await until(() => window.__trenches.world.mboss.st === 'drop', 6000), 'phase 3: he pulls the rug');
 check(await until(() => { const w = window.__trenches.world; return w.p.y + 15 > w.mboss.fy + 20; }, 3000), 'the floor drops and you fall');
 await wait(700); await shot('market-3-prompt');
