@@ -23,6 +23,7 @@ const AX = (img, x) => Math.round(x + PW / 2 - img.width / 2), AY = (img, y) => 
 const SESSION = { possess: false, rewind: false };
 const TAKEOVER_LINE = 'They can borrow your name. They cannot borrow your history.';   // an existing voice line (me-1b2e12d3)
 const SLOWMO = 0.5, SLOWMO_K = 0.25;                                                      // first takeover: 0.5 s of real time at 0.25×
+const RESPAWNS = new Set(['dm', 'egg', 'tg']);                                             // scammers that come back at a scammers-only door
 const REWIND_LINE = 'You will lose some. You will learn more.';                           // an existing voice line (me-60766dab)
 const VHS_T = 1;                                                                          // first rewind: seconds of the heavier VHS look
 const SCAM_NEAR = 10 * 16;                                                                // scammers this close notice a takeover (task 4)
@@ -72,7 +73,7 @@ export class World {
     this.rows = level.rows; this.w = this.rows[0].length; this.h = H;
     this.pxW = this.w * TS; this.pxH = this.h * TS;
     this.solid = new Uint8Array(this.w * this.h);       // 1 solid, 2 one-way, 3 spike
-    this.ents = []; this.plats = []; this.boxes = []; this.parts = []; this.texts = [];
+    this.ents = []; this.plats = []; this.boxes = []; this.doorCols = new Set(); this.parts = []; this.texts = [];
     this.coins = 0; this.time = 0; this.deaths = 0; this.tokens = 0; this.notes = 0; this.done = false;
     this.shake = 0; this.hitstop = 0; this.slowmo = 0; this.stamp = null; this.session = SESSION; this.windOn = false;
     const P = (this.p = { x: 0, y: 0, vx: 0, vy: 0, onGround: false, coyote: 0, buf: 0, face: 1, hurt: 0, vibes: 3, anim: 0, sq: 1, ride: null, dead: 0, wasGround: false,
@@ -96,9 +97,9 @@ export class World {
         case 'n': this.ents.push({ t: 'note', x: px + 4, y: py + 3, w: 8, h: 10 }); break;
         case 'g': this.ents.push({ t: 'token', x: px + 3, y: py + 3, w: 10, h: 10 }); break;
         case 'C': this.ents.push({ t: 'flag', x: px + 2, y: py + 1, w: 12, h: 15, on: false }); break;
-        case 'F': this.ents.push({ t: 'egg', x: px + 2, y: py + 5, w: 12, h: 11, vx: -28, alive: true, home: px }); break;
-        case 'E': this.ents.push({ t: 'dm', x: px, y: py + 3, w: 18, h: 10, hx: px, hy: py + 3, alive: true }); break;
-        case 'T': this.ents.push({ t: 'tg', x: px + 2, y: py, w: 12, h: 16, cd: 1.5, alive: true }); break;
+        case 'F': this.ents.push({ t: 'egg', x: px + 2, y: py + 5, w: 12, h: 11, vx: -28, alive: true, home: px, sx: px + 2, sy: py + 5 }); break;
+        case 'E': this.ents.push({ t: 'dm', x: px, y: py + 3, w: 18, h: 10, hx: px, hy: py + 3, sx: px, sy: py + 3, alive: true }); break;
+        case 'T': this.ents.push({ t: 'tg', x: px + 2, y: py, w: 12, h: 16, cd: 1.5, alive: true, sx: px + 2, sy: py }); break;
         case 'N': this.ents.push({ t: 'npc', x: px + 2, y: py, w: 12, h: 16, d: level.npcs[ni++], line: 0, lt: 0, gifted: false }); break;
         case '!': { const raw = level.signs[si++]; this.ents.push({ t: 'sign', x: px + 2, y: py + 5, w: 12, h: 11, text: opts.touch ? touchText(raw) : raw, raw }); break; }
         case 'D': this.ents.push({ t: 'stall', x: px - 8, y: py + TS - 20, w: 32, h: 20, hidden: !!(level.boss || level.escort || level.marketBoss) }); break;
@@ -112,7 +113,7 @@ export class World {
         case 'P': this.plats.push({ t: 'pump', x: px, y: py, ox: px, oy: py, w: 32, h: 8, st: 'idle', tm: 0, dx: 0, dy: 0 }); break;
         case 'b': this.plats.push({ t: 'balloon', x: px, y: py + 4, ox: px, oy: py + 4, w: 32, h: 8, st: 'idle', tm: 0, dx: 0, dy: 0 }); break;
         case 'M': this.plats.push({ t: 'mover', x: px, y: py, ox: px, oy: py, w: 32, h: 6, ph: 0, dx: 0, dy: 0 }); break;
-        case 'V': { const d = { t: 'vdoor', x: px + 2, y: py - 3 * TS, w: 12, h: 4 * TS, scam: true }; this.ents.push(d); this.boxes.push(d); break; }
+        case 'V': { this.doorCols.add(x); const d = { t: 'vdoor', x: px + 2, y: py - 3 * TS, w: 12, h: 4 * TS, scam: true }; this.ents.push(d); this.boxes.push(d); break; }
         case 'U': { const d = { t: 'udoor', x: px + 2, y: py - 3 * TS, w: 12, h: 4 * TS, lesson: this.lessonN = (this.lessonN ?? -1) + 1 }; this.ents.push(d); this.boxes.push(d); break; }
         case 'Y': this.ents.push({ t: 'nft', x: px + 2, y: py + 2, w: 12, h: 12, idx: this.nftN = (this.nftN ?? -1) + 1 }); break;
         case 'G': { const g = { t: 'gate', x: px + 2, y: py - 3 * TS, w: 12, h: 4 * TS, fee: level.gates[gi++] * (opts.twist === 'gas' ? 2 : 1), open: false, wait: 0, msgT: 0 }; this.ents.push(g); this.boxes.push(g); break; }
@@ -126,8 +127,9 @@ export class World {
     this.maxVibes = this.bear || this.twist === 'onehp' ? 1 : 3;
     this.fast = this.bear || this.twist === 'fast';
     P.vibes = this.maxVibes;
-    // a DM that guards a scammers-only door comes back after it is blocked or used, so the door can never lock you out
-    for (const d of this.ents) if (d.t === 'vdoor') for (const e of this.ents) if (e.t === 'dm' && e.hx < d.x && d.x - e.hx <= 12 * TS) e.respawn = true;
+    // a scammer (DM, fake handle, fee dealer) up to 12 tiles before a scammers-only door comes back at its post after it is
+    // blocked or used, so the door can never lock you out
+    for (const d of this.ents) if (d.t === 'vdoor') for (const e of this.ents) if (RESPAWNS.has(e.t) && e.sx < d.x && d.x - e.sx <= 12 * TS) e.respawn = true;
     if (this.fast) for (const e of this.ents) { if (e.t === 'egg') e.vx *= this.bear ? 1.4 : 1.5; if (e.t === 'tg') e.cd *= 0.7; }
     this.weave.max = Math.floor((this.spawn.x + PW / 2) / TS) - 1;
     if (level.learn) {
@@ -138,6 +140,7 @@ export class World {
     this.totalCoins = this.ents.reduce((s, e) => s + (e.t === 'coin' ? 1 : e.t === 'big' ? 10 : 0), 0);
     this.blockPeriod = (level.theme.music.tempo || 0.14) * 8;
     // 2021 (story only): the fake you watches from a rooftop in the background, then glitches away when you get close (task 3)
+    this.psstOn = !opts.ta;   // "psst… want in?" from a scammer that guards a door (not in Time Attack)
     this.watcher = level.id === 1 && !level.lessons && !opts.ta && !this.twist ? { x: 28 * TS, st: 'watch', t: 0 } : null;
     if (this.watcher) {
       const im = S.fake_stand.l, c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -219,7 +222,8 @@ export class World {
   tileAt(px, py) {
     const tx = Math.floor(px / TS), ty = Math.floor(py / TS);
     if (tx < 0 || tx >= this.w) return 1;
-    if (ty < 0 || ty >= this.h) return 0;
+    if (ty < 0) return this.doorCols.has(tx) && this.solid[tx] === 1 ? 1 : 0;   // a door's wall that reaches row 0 goes on above the map
+    if (ty >= this.h) return 0;
     return this.solid[ty * this.w + tx];
   }
   float(x, y, text, color = '#fff') { this.texts.push({ x, y, text, color, t: 1.1 }); }
@@ -327,8 +331,10 @@ export class World {
     }
     if (this.windOn) p.vx -= 160 * dt;
     // ---- walls ----
-    const wl = this.solidAt(p.x - 1, p.y + 4) || this.solidAt(p.x - 1, p.y + PH - 2);
-    const wr = this.solidAt(p.x + PW + 1, p.y + 4) || this.solidAt(p.x + PW + 1, p.y + PH - 2);
+    // a scammers-only door's column is slick (door and wall): no wall slide or wall jump, so nobody climbs over it
+    const slick = (x) => this.doorCols.has(Math.floor(x / TS));
+    const wl = !slick(p.x - 1) && (this.solidAt(p.x - 1, p.y + 4) || this.solidAt(p.x - 1, p.y + PH - 2));
+    const wr = !slick(p.x + PW + 1) && (this.solidAt(p.x + PW + 1, p.y + 4) || this.solidAt(p.x + PW + 1, p.y + PH - 2));
     p.wall = !p.onGround && !p.pound ? (wr && dir > 0 ? 1 : wl && dir < 0 ? -1 : 0) : 0;
     if (p.wall && p.vy >= 0) { p.wallCoyote = 0.1; p.lastWall = p.wall; p.canDash = true; p.airJump = 1; } else p.wallCoyote -= dt; // wall jump only from a slide; rising into a wall + jump = double jump
     // ---- jump / wall-jump ----
@@ -526,6 +532,19 @@ export class World {
       }
     }
   }
+  // scammers-only doors: refused (flash, ACCESS DENIED, buzzer, a small knock-back; at most once per 0.8 s) and let in (once per door)
+  doorDeny(b, p) {
+    if (this.time - (b.denyAt ?? -9) < 0.8) return;
+    b.denyAt = this.time; b.flashTo = this.time + 0.25;
+    this.float(b.x - 20, b.y + 8, 'ACCESS DENIED', '#ff7a88'); sfx.denied();
+    p.vx = p.x + PW / 2 < b.x + b.w / 2 ? -60 : 60;
+  }
+  doorPass(b) {
+    this.flags.add('scamdoor');
+    if (b.granted) return;
+    b.granted = true; b.blinkTo = this.time + 0.6;
+    this.float(b.x - 60, b.y - 4, 'ACCESS GRANTED · WELCOME BACK, SCAMMER', '#7dffb0'); sfx.granted();
+  }
   say(who, text, t = 2.2) { who.speech = { text, t }; this.ui.say && this.ui.say(who === this.p ? 'me' : 'kid', text); }
 
   poseOf() {
@@ -574,9 +593,9 @@ export class World {
     }
     for (const b of this.boxes) {
       if (b.open) continue;
-      if (b.scam && (p.possess || this.nerf)) { if (p.possess && p.x < b.x + b.w && p.x + PW > b.x) this.flags.add('scamdoor'); continue; }   // no dash this year (lost THE COURT): scam doors stand open
+      if (b.scam && (p.possess || this.nerf)) { if (p.possess && p.x < b.x + b.w && p.x + PW > b.x) this.doorPass(b); continue; }   // no dash this year (lost THE COURT): scam doors stand open
       if (p.x < b.x + b.w && p.x + PW > b.x && p.y < b.y + b.h && p.y + PH > b.y) {
-        if (b.scam && !b.msgT) { b.msgT = 1; this.float(b.x - 22, b.y + 8, 'SCAMMERS ONLY', '#ff6a7a'); setTimeout(() => (b.msgT = 0), 1500); }
+        if (b.scam) this.doorDeny(b, p);
         if (p.x + PW / 2 < b.x + b.w / 2) p.x = b.x - PW; else p.x = b.x + b.w;
         p.vx = 0; b.touch = 0.15;
       }
@@ -660,9 +679,11 @@ export class World {
     const p = this.p;
     for (const e of this.ents) {
       if (e.dead && e.respawn && !p.possess && (e.rt = (e.rt || 0) + dt) > 2.5) {   // back at its post
-        e.dead = false; e.alive = true; e.rt = 0; e.x = e.hx; e.y = e.hy; this.burst(e.x + 9, e.y + 5, 10, '#ff6a7a', 60, 0.4, 0);
+        e.dead = false; e.alive = true; e.rt = 0; e.x = e.sx; e.y = e.sy; if (e.t === 'egg') { e.vx = -28 * (this.fast ? (this.bear ? 1.4 : 1.5) : 1); e.lunge = false; } if (e.t === 'tg') e.cd = 1.5;
+        this.burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#ff6a7a', 60, 0.4, 0);
       }
       if (e.dead) continue;
+      if (e.respawn && !e.psst && this.psstOn && !this.demo && !p.possess && Math.abs(p.x - e.x) < 5 * TS && Math.abs(p.y - e.y) < 5 * TS) e.psst = this.time + 2.4;
       const touch = this.overlapsP(e.x, e.y, e.w, e.h);
       switch (e.t) {
         case 'coin': if (touch) { e.dead = true; this.coins++; this.weave.pend |= TH.COIN; sfx.coin(); this.burst(e.x + 4, e.y + 4, 4, '#ffd34a', 40, 0.3, 0); } break;
@@ -1267,9 +1288,9 @@ export class World {
           break;
         }
         case 'vdoor': {
-          const ok = this.p.possess || this.nerf;
-          g.fillStyle = ok ? '#1a3a2a' : '#3a0a14'; g.fillRect(x, y, e.w, e.h);
-          g.fillStyle = ok ? '#39ff88' : '#ff2f45';
+          const ok = this.p.possess || this.nerf, fl = (e.flashTo || 0) > this.time, bl = (e.blinkTo || 0) > this.time;
+          g.fillStyle = fl ? '#7a1020' : ok ? '#1a3a2a' : '#3a0a14'; g.fillRect(x, y, e.w, e.h);
+          g.fillStyle = fl ? '#ff9aa8' : bl ? (((e.blinkTo - this.time) / 0.15) | 0) % 2 ? '#1a3a2a' : '#c8ffdc' : ok ? '#39ff88' : '#ff2f45';
           for (let k = 2; k < e.h; k += 10) g.fillRect(x + 2, y + k, e.w - 4, 2);
           g.fillStyle = '#14101a'; g.fillRect(x - 1, y - 2, e.w + 2, 2);
           break;
@@ -1555,6 +1576,7 @@ export class World {
     };
     for (const e of this.ents) {
       if (e.dead) continue;
+      if (e.psst > this.time) bubble(sx(e.x + e.w / 2), sy(e.y - 2), 'psst… want in?', 'rgba(255,214,236,0.97)', '#14101a', 90);
       if (e.t === 'sign' && e.near) bubble(sx(e.x + 6), sy(e.y - 2), e.text, 'rgba(232,212,168,0.97)');
       else if (e.t === 'msg' && e.near) bubble(sx(e.x + 7), sy(e.y - 2), e.revealed ? `KENTE SEAL: ${e.m.truth}` : `${e.m.fake}   [${this.ui.touch ? '▼' : '↓'} scan]`, e.revealed ? 'rgba(200,255,220,0.97)' : 'rgba(255,214,236,0.97)');
       else if (e.t === 'vault' && e.near && this.L.vault) {
@@ -1568,9 +1590,14 @@ export class World {
         g.lineWidth = scale; g.strokeStyle = '#14101a'; g.strokeText(label, sx(e.x + e.w / 2), sy(e.y - 3)); g.fillStyle = '#ffd34a'; g.fillText(label, sx(e.x + e.w / 2), sy(e.y - 3));
         g.textAlign = 'left';
       } else if (e.t === 'vdoor') {
-        g.font = `800 ${Math.round(3.4 * scale)}px system-ui, sans-serif`; g.textBaseline = 'bottom'; g.textAlign = 'center';
-        g.lineWidth = scale * 0.8; g.strokeStyle = '#14101a'; const lbl = 'SCAMMERS ONLY';
-        g.strokeText(lbl, sx(e.x + e.w / 2), sy(e.y - 3)); g.fillStyle = this.p.possess ? '#7dffb0' : '#ff6a7a'; g.fillText(lbl, sx(e.x + e.w / 2), sy(e.y - 3)); g.textAlign = 'left';
+        // a neon sign: red with a glow, a 0.1 s flicker every 2-4 s; green WELCOME while you are possessed within 6 tiles
+        if (this.time > (e.fNext || 0)) { e.fOff = this.time + 0.1; e.fNext = this.time + 2 + Math.random() * 2; }
+        const welcome = this.p.possess && Math.abs(this.p.x - e.x) < 6 * TS, off = !welcome && this.time < e.fOff;
+        const lbl = welcome ? 'WELCOME' : 'SCAMMERS ONLY', tx = sx(e.x + e.w / 2), ty = sy(e.y - 3);
+        g.font = `800 ${Math.round(3.8 * scale)}px system-ui, sans-serif`; g.textBaseline = 'bottom'; g.textAlign = 'center';
+        if (!off) { g.lineWidth = scale * 2.2; g.strokeStyle = welcome || this.nerf ? 'rgba(57,255,136,0.35)' : 'rgba(255,47,69,0.4)'; g.strokeText(lbl, tx, ty); }   // the glow
+        g.lineWidth = scale * 0.8; g.strokeStyle = '#14101a'; g.strokeText(lbl, tx, ty);
+        g.fillStyle = off ? '#5a2030' : welcome || this.nerf ? '#7dffb0' : '#ff6a7a'; g.fillText(lbl, tx, ty); g.textAlign = 'left';
       } else if (e.t === 'fake' || e.t === 'real') {
         g.font = `800 ${Math.round(3.4 * scale)}px system-ui, sans-serif`; g.textBaseline = 'bottom'; g.textAlign = 'center';
         g.fillStyle = e.t === 'real' ? '#ffe27a' : '#ff7ad9'; g.fillText('FREE GIFT!', sx(e.x + 4), sy(e.y - 2 + Math.sin(this.time * 6) * 1.5)); g.textAlign = 'left';

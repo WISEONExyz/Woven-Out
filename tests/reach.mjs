@@ -12,8 +12,8 @@ for (const L of [...LEVELS, SECRET]) {   // 2027's hidden planks (h) count: the 
   const W = L.rows[0].length;
   const at = (x, y) => (x < 0 || x >= W || y < 0 || y >= H ? ' ' : L.rows[y][x]);
   // scammer-only doors (V) are 4 tiles tall: solid for a normal WiseOne
-  // ...unless you can possess a DM (E) up to 12 columns before it and fly through, or dash is off (then the game opens them)
-  const dmNear = (x) => { for (let y = 0; y < H; y++) for (let k = 1; k <= 12; k++) if (at(x - k, y) === 'E') return true; return false; };
+  // ...unless you can possess a scammer (E DM, F fake handle, T fee dealer) up to 12 columns before it and go through, or dash is off (then the game opens them)
+  const dmNear = (x) => { for (let y = 0; y < H; y++) for (let k = 1; k <= 12; k++) if ('EFT'.includes(at(x - k, y))) return true; return false; };   // a DM, fake handle or fee dealer to possess
   const vdoor = new Set(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === 'V' && !NODASH && !dmNear(x)) for (let k = 0; k < 4; k++) vdoor.add(`${x},${y - k}`);
   const solid = (tx, ty) => tx < 0 || tx >= W ? 1 : (at(tx, ty) === '#' || at(tx, ty) === 'X' || at(tx, ty) === 'm' || vdoor.has(`${tx},${ty}`)) ? 1 : 0;
   const seenPts = [];

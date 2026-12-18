@@ -17,6 +17,17 @@ check(s.x < DOOR, `the door stops WiseOne (x ${Math.round(s.x)} < ${DOOR})`);
 // jumping can't clear the wall
 await page.keyboard.down('ArrowRight'); await page.keyboard.press('Space'); await wait(250); await page.keyboard.press('Space'); await wait(900); await page.keyboard.up('ArrowRight');
 check((await S()).x < DOOR, 'a double jump cannot clear the wall');
+// the door's column is slick: holding into it in the air never starts a wall slide, and wall-jump / dash-up cycles don't get over
+let slid = 0, minY = 1e9;
+for (let c = 0; c < 6; c++) {
+  await page.keyboard.down('ArrowRight'); await page.keyboard.press('Space'); await wait(200); await page.keyboard.press('Space');
+  for (let k = 0; k < 10; k++) { const q = await ev(() => { const p = window.__trenches.world.p; return [p.wall, p.y]; }); if (q[0]) slid++; minY = Math.min(minY, q[1]); await wait(30); }
+  await page.keyboard.press('Space'); await page.keyboard.down('ArrowUp'); await page.keyboard.press('ShiftLeft'); await page.keyboard.up('ArrowUp'); await wait(500);
+  await page.keyboard.up('ArrowRight'); await wait(300);
+}
+s = await S();
+check(slid === 0 && s.x < DOOR, `the door's wall is slick: no wall slide (${slid}), no way over (x ${Math.round(s.x)}, highest y ${Math.round(minY)})`);
+await ev(() => { const w = window.__trenches.world; w.p.vibes = w.maxVibes; });
 // stomping the DM can't lock you out: it comes back at its post
 await ev(() => { const d = window.__trenches.world.ents.find((e) => e.t === 'dm'); d.dead = true; d.alive = false; });
 check(await until(() => window.__trenches.world.ents.find((e) => e.t === 'dm' && !e.dead), 4000), 'a blocked DM comes back, so the door never locks you out');

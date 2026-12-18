@@ -98,6 +98,9 @@ export const sfx = {
     arp(330, [0, 6, 12, 18, 24], 'square', 0.07, 0.1, 0.08);
   },
   // a short burst of static (the rooftop fake you vanishing, your name snapping back in the badge)
+  // a scammers-only door: a low two-note buzzer when it refuses you, a rising two-note chime when it lets you in
+  denied: () => { tone(150, 'square', 0.09, 0.22); tone(150, 'square', 0.12, 0.22, 0.12); },
+  granted: () => { tone(660, 'square', 0.08, 0.14); tone(990, 'square', 0.14, 0.14, 0.09); },
   static: () => { for (let i = 0; i < 4; i++) noise(0.03, 0.22, 2500 + i * 900, i * 0.045); tone(1800, 'square', 0.04, 0.05, 0.02, 600); },
   unpossess: () => { tone(700, 'sawtooth', 0.25, 0.15, 0, 180); noise(0.12, 0.2, 2500); },
   nft: () => { arp(523, [0, 7, 12, 19, 24], 'triangle', 0.06, 0.2); arp(1047, [0, 12], 'square', 0.08, 0.06); },
