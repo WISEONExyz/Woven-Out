@@ -1,16 +1,18 @@
 // 2021's scammers-only door: a wall you can't jump, a red door only a possessed DM flies through.
 // Played with real keys: walk up, dash into the DM, fly right through the door. Plus: lost THE COURT (no dash) opens it.
 import { start } from './lib.mjs';
+import { LEVELS as LV } from '../src/levels.js';
+const at = (i, x) => (LV[i].at ? LV[i].at(x) : x);   // columns below are from the older, shorter layouts
 const T = await start({ save: { unlocked: 7, best: {}, tutorialDone: true } });
 const { page, ev, wait, until, check, finish, skipStory, shot } = T;
 const S = () => ev(() => { const w = window.__trenches.world, p = w.p, d = w.ents.find((e) => e.t === 'dm' && e.alive !== false); return { x: p.x, y: p.y, poss: !!p.possess, dead: p.dead, dx: d ? d.x : null, dy: d ? d.y : null, door: w.flags.has('scamdoor') }; });
 const play = async (i, opts) => { await ev(([i, o]) => window.__trenches.startLevel(i, o), [i, opts || {}]); await skipStory(); await until(() => window.__trenches.state === 'play'); await wait(200); };
 const tp = (x, y) => ev(([x, y]) => { const w = window.__trenches.world, p = w.p; p.x = x; p.y = y; p.vx = 0; p.vy = 0; p.dead = 0; w.recN = 0; }, [x, y]);
-const DOOR = 118 * 16;
+const DOOR = 329 * 16;
 const window_year = (i) => ['2021', '2023', 'Feb 2024', '2024', '2025', '2026'][i];
 
 await play(0);
-await tp(110 * 16 + 4, 13 * 16 + 16 - 15);
+await tp(321 * 16 + 4, 7 * 16 + 16 - 15);
 await ev(() => { window.__trenches.world.p.hurt = 1e9; }); await wait(300);   // the DM homes in during the long climb checks: no trip to THE COURT
 // not possessed: walking into it stops at the door
 await page.keyboard.down('ArrowRight'); await wait(1500); await page.keyboard.up('ArrowRight');
@@ -38,7 +40,7 @@ await ev(() => { const d = window.__trenches.world.ents.find((e) => e.t === 'dm'
 check(await until(() => window.__trenches.world.ents.find((e) => e.t === 'dm' && !e.dead), 4000), 'a blocked DM comes back, so the door never locks you out');
 await shot('scamdoor-1-blocked');
 // possess: stand and let the DM come to you, then dash into it (the way a player meets it)
-await tp(111 * 16, 13 * 16 + 16 - 15);
+await tp(322 * 16, 7 * 16 + 16 - 15);
 // the DM homes in and has hit WiseOne during the checks above: full vibes and invulnerable, so a hit can't send him to THE COURT
 // (a dash still possesses: contact() checks the dash before any hurt)
 await ev(() => { const w = window.__trenches.world; w.p.vibes = w.maxVibes; w.p.hurt = 999; }); await wait(200);
@@ -49,7 +51,7 @@ for (let i = 0; i < 120 && !(s = await S()).poss; i++) {
     await page.keyboard.press('ShiftLeft'); await wait(140);
     await page.keyboard.up(dir); if (up) await page.keyboard.up('ArrowUp');
   } else await wait(40);
-  if (s.dead > 0) { await wait(1500); await tp(111 * 16, 13 * 16 + 16 - 15); }
+  if (s.dead > 0) { await wait(1500); await tp(322 * 16, 7 * 16 + 16 - 15); }
 }
 check(s.poss, 'dashing into the DM takes over its account');
 await shot('scamdoor-2-possessed');
@@ -59,7 +61,7 @@ check(s.x > DOOR + 16 && s.door, `the possessed DM flies through the red door (x
 await shot('scamdoor-3-through');
 // no dash this year: the door stands open
 await play(0, { nerf: true });
-await tp(115 * 16, 13 * 16 + 16 - 15); await wait(200);
+await tp(326 * 16, 7 * 16 + 16 - 15); await wait(200);
 await page.keyboard.down('ArrowRight'); await wait(1200); await page.keyboard.up('ArrowRight');
 check((await S()).x > DOOR + 16, 'with no dash (lost THE COURT) the door is open');
 // LONGER-YEARS: every new door, one line each. lvl = LEVELS index; door / scam = columns; row = the door's bottom row;
@@ -79,6 +81,7 @@ const DOORS = [
   { lvl: 5, door: 216, scam: 213, kind: 'dm', row: 13, stand: [212, 13], go: [[R, 1500]] },
   { lvl: 5, door: 226, scam: 223, kind: 'tg', row: 13, stand: [222, 13], go: [[R, 2500]] },
 ];
+for (const D of DOORS) { const m = (x) => at(D.lvl, x); D.door = m(D.door); D.scam = m(D.scam); D.stand[0] = m(D.stand[0]); if (D.climb) D.climb[0] = m(D.climb[0]); if (D.tunnel) D.tunnel.x0 = m(D.tunnel.x0); }
 const count = () => ev(() => window.__floats);
 for (const D of DOORS) {
   const name = `${window_year(D.lvl)} door at ${D.door}`;

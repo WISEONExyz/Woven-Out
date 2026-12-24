@@ -113,7 +113,7 @@ export function updateAudioFx(world, state) {
   M.musicVol = musicLevel();
   let lpf = 20000, hpf = 10, rate = 1, reverse = false;
   if (world && state === 'play') {
-    const m = world.market, p = world.p;
+    const m = world.market && world.market.on ? world.market : null, p = world.p;
     if ((m && !m.bull) || world.bear) { lpf = 1400; rate = 0.94; }          // bear: the whole song sinks
     if (m && m.bull) { rate = 1.05; }                                        // bull: it lifts
     if (p.possess) { lpf = 2600; hpf = 450; }                                // inside a scammer's account: tinny phone speaker

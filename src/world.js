@@ -1,8 +1,9 @@
 import { BOSS_LINES } from './media-catalog.js';
 import { img as mediaImg } from './media.js';
-import { S, drawGlitch, drawGroundTile, drawPlank, drawRug, drawCandles, hash } from './sprites.js';
+import { S, drawGlitch, drawGroundTile, drawPlank, drawRug, drawCandles, drawWallTile, drawSupports, hash } from './sprites.js';
 import { makeScene } from './scenery.js';
-import { H, ZONES } from './levels.js';
+import { initScenes, stepRoads, stepScenes, chaseRewound, hourAt, bakeDecor, drawCrowd, drawBus, drawChase, drawPlace, lightScenes, drawRide, drawBeams, drawGlitchCut, drawSceneEnt, stepSceneEnt, drawChat, sealScenes, hourKey } from './scenes.js';
+import { H } from './levels.js';
 import { sfx } from './audio.js';
 import { MarketBoss } from './marketboss.js';
 
@@ -17,7 +18,8 @@ const REC_HZ = 60, REC_N = REC_HZ * 4, IMP_DELAY = 84;
 export const PHYS = { STEP, RUN, ACC, AIR_ACC, FRIC, GRAV, FALL_MAX, JUMP, DJUMP, CUT_GRAV, PW, PH, DASH_V, DASH_T };
 // woven-cloth thread bits (see src/weave.js)
 export const TH = { GOLD: 4, COIN: 8, RED: 16, PURPLE: 32, BLUE: 64, ORANGE: 128 };
-const POSES = ['stand', 'stand2', 'runA', 'runB', 'runC', 'runD', 'jump', 'fall', 'dash', 'wall', 'pound'];
+const POSES = ['stand', 'stand2', 'runA', 'runB', 'runC', 'runD', 'jump', 'fall', 'dash', 'wall', 'pound', 'runA2', 'runB2', 'runC2', 'runD2'];   // append only: ghosts and the Impersonator store indexes
+const RUN8 = ['runA', 'runA2', 'runB', 'runB2', 'runC', 'runC2', 'runD', 'runD2'];
 // hero-sized sprites are drawn bottom-centred on the 10×15 hitbox
 const AX = (img, x) => Math.round(x + PW / 2 - img.width / 2), AY = (img, y) => Math.round(y + PH + 1 - img.height);
 // "first time" beats fire once per play session (until the page reloads), not once per level (UPDATE.md tasks 1-2)
@@ -79,7 +81,7 @@ export class World {
     this.ents = []; this.plats = []; this.boxes = []; this.doorCols = new Set(); this.parts = []; this.texts = [];
     this.coins = 0; this.time = 0; this.deaths = 0; this.tokens = 0; this.notes = 0; this.done = false;
     this.shake = 0; this.hitstop = 0; this.slowmo = 0; this.stamp = null; this.session = SESSION; this.windOn = false;
-    const P = (this.p = { x: 0, y: 0, vx: 0, vy: 0, onGround: false, coyote: 0, buf: 0, face: 1, hurt: 0, vibes: 3, anim: 0, sq: 1, ride: null, dead: 0, wasGround: false,
+    const P = (this.p = { x: 0, y: 0, vx: 0, vy: 0, onGround: false, carry: 0, coyote: 0, buf: 0, face: 1, hurt: 0, vibes: 3, anim: 0, sq: 1, ride: null, dead: 0, wasGround: false,
       canDash: true, dashT: 0, dx: 0, dy: 0, wall: 0, wallCoyote: 0, lock: 0, pound: 0, poundT: 0, pose: 0 });
     let si = 0, ni = 0, gi = 0, mi = 0;
     for (let x = 0; x < this.w; x++) for (let y = 0; y < this.h; y++) {
@@ -128,6 +130,7 @@ export class World {
       }
     }
     if (this._mtrig !== undefined && this._mx) this.mboss = new MarketBoss(this, this._mtrig, [...this._mx]);
+    for (const q of level.bells || []) this.ents.push({ t: 'bell', x: q.x * TS, y: q.y * TS, w: 18, h: 18, swing: 0 });
     this.cp = { ...this.spawn };
     this.maxVibes = this.bear || this.twist === 'onehp' ? 1 : 3;
     this.fast = this.bear || this.twist === 'fast';
@@ -146,14 +149,15 @@ export class World {
     this.blockPeriod = (level.theme.music.tempo || 0.14) * 8;
     // 2021 (story only): the fake you watches from a rooftop in the background, then glitches away when you get close (task 3)
     this.psstOn = !opts.ta;   // "psst… want in?" from a scammer that guards a door (not in Time Attack)
-    this.watcher = level.id === 1 && !level.lessons && !opts.ta && !this.twist ? { x: 28 * TS, st: 'watch', t: 0 } : null;
+    this.watcher = level.watch && !opts.ta && !this.twist ? { x: level.watch.x * TS, roof: level.watch.roof, st: 'watch', t: 0 } : null;
     if (this.watcher) {
       const im = S.fake_stand.l, c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
       const cg = c.getContext('2d'); cg.drawImage(im, 0, 0); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = '#0c0814'; cg.fillRect(0, 0, c.width, c.height);
       this.watchDark = c;                                     // a dark copy laid over him: a silhouette, not a character
     }
     if (!QM) QM = bakeQuestion();
-    this.qN = 0;
+    this.qN = 0; this.hour = { a: null, b: null, k: 1, dark: 0 };
+    initScenes(this, opts);
     this.bake();
     this.cam = { x: 0, y: 0 };
   }
@@ -167,11 +171,13 @@ export class World {
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
       const s = this.solid[y * this.w + x];
       let pal = th.ground;
-      if (L.zones) { const z = ZONES.find((q) => x <= q.until); pal = { ...pal, edge: z.edge, edge2: z.edge2 }; }
+      if (L.zones) { const z = L.zones.find((q) => x <= q.until); if (z) pal = { ...pal, ...z.ground }; }
       if (s === 1 && !this.fud.has(y * this.w + x)) {
         const isG = (xx, yy) => xx < 0 || xx >= this.w || (yy >= this.h) || (yy >= 0 && this.solid[yy * this.w + xx] === 1 && !this.fud.has(yy * this.w + xx));
         let depth = 0; while (depth < 5 && y - depth - 1 >= 0 && isG(x, y - depth - 1)) depth++;
-        drawGroundTile(g, x * TS, y * TS, !isG(x, y - 1) || y === 0, pal, x, y, { depth, left: !isG(x - 1, y), right: !isG(x + 1, y), bottom: !isG(x, y + 1) });
+        const house = depth > 0 && L.facades ? L.facades.findIndex(([a, b]) => x >= a && x <= b) : -1;
+        if (house >= 0) drawWallTile(g, x * TS, y * TS, x, y, { house, depth, left: !isG(x - 1, y), right: !isG(x + 1, y) });
+        else drawGroundTile(g, x * TS, y * TS, !isG(x, y - 1) || y === 0, pal, x, y, { depth, left: !isG(x - 1, y), right: !isG(x + 1, y), bottom: !isG(x, y + 1) });
       }
       else if (s === 2) drawPlank(g, x * TS, y * TS, pal);
       else if (s === 3) {
@@ -179,17 +185,26 @@ export class World {
       }
     }
     // props: placed on open ground surfaces, away from gameplay things
-    const props = th.props || ['bush', 'lamp'];
+    const palAt = (x) => { const z = L.zones && L.zones.find((q) => x <= q.until); return z ? { ...th.ground, ...z.ground } : th.ground; };
+    const allProps = th.props || ['bush', 'lamp'], propsAt = (x) => { const z = (L.propZones || []).find((q) => x >= q.x0 && x <= q.x1); return z ? z.props : allProps; };
     const free = (x, y) => { for (let dx = -1; dx <= 1; dx++) for (let dy = 1; dy <= 4; dy++) { const ch = (this.rows[y - dy] || '')[x + dx]; if (ch && ch !== ' ') return false; } return true; };
     let lastProp = -6;
     const back = document.createElement('canvas'); back.width = this.pxW; back.height = this.pxH;
     const bg = back.getContext('2d');
+    // decks get legs down to the first floor under both ends, or ropes up out of the picture
+    for (let y = 1; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      if (this.solid[y * this.w + x] !== 2 || (x && this.solid[y * this.w + x - 1] === 2)) continue;
+      let x1 = x; while (x1 < this.w && this.solid[y * this.w + x1] === 2) x1++;
+      const floor = (c) => { for (let q = y + 1; q < this.h; q++) if (this.solid[q * this.w + c] === 1) return q; return 0; }, a = floor(x), b = floor(x1 - 1);
+      drawSupports(bg, x * TS, x1 * TS, y * TS, a && a === b && a - y <= 9 ? a * TS : 0, palAt(x));
+    }
+    bakeDecor(this, bg);
     for (let x = 1; x < this.w - 2; x++) for (let y = 2; y < this.h; y++) {
       if (this.solid[y * this.w + x] !== 1 || this.solid[(y - 1) * this.w + x] !== 0 || this.fud.has(y * this.w + x)) continue;
       if (x - lastProp < 4 || !free(x, y)) continue;
       const r = hash(x * 13, y * 7);
       if (r > 0.42) continue;
-      const kind = props[Math.floor(hash(x, 99) * props.length)];
+      const props = propsAt(x), pick = props[Math.floor(hash(x, 99) * props.length)], kind = pick === 'bush' ? ['gen', 'cans', 'chair'][(hash(x, 41) * 3) | 0] : pick;
       const img = S[kind]; if (!img) continue;
       const px = x * TS + 8 - Math.floor(img.width / 2), py = y * TS - img.height + 1;
       (kind === 'bus' || kind === 'palm' || kind === 'umbrella' ? bg : g).drawImage(img, px, py);
@@ -201,17 +216,11 @@ export class World {
     const f = document.createElement('canvas'); f.width = this.pxW; f.height = this.pxH;
     const fg = f.getContext('2d');
     for (let y = 1; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      if (L.facades && L.facades.some(([a, b]) => x >= a && x <= b)) continue;   // no grass on rooftops
       if (this.solid[y * this.w + x] !== 1 || this.solid[(y - 1) * this.w + x] === 1 || this.fud.has(y * this.w + x)) continue;
-      let pal = th.ground; if (L.zones) { const z = ZONES.find((q) => x <= q.until); pal = { ...pal, edge: z.edge }; }
-      // tufts in clumps, tall in the middle, so the woven band stays readable between them
-      if (hash(x * 3, y + 5) > 0.52) {
-        const n = 3 + ((hash(x, y + 9) * 4) | 0), x0 = x * TS + 1 + ((hash(x, y + 2) * (14 - n * 2)) | 0);
-        for (let i = 0; i < n; i++) {
-          const m = 1 - Math.abs(i / (n - 1) - 0.5) * 2, h = 2 + Math.round(m * 2 + hash(x * 9 + i, y) * 1.6), lean = i < n / 2 ? -1 : 1;
-          fg.fillStyle = i & 1 ? pal.edge2 : pal.edge; fg.fillRect(x0 + i * 2, y * TS - h + 1, 1, h); fg.fillRect(x0 + i * 2 + lean, y * TS - h, 1, 1);
-        }
-        if (th.flowers && hash(x, y + 31) > 0.45) { const fx = x0 + n, fy = y * TS - 6; fg.fillStyle = pal.edge2; fg.fillRect(fx, fy + 2, 1, 4); fg.fillStyle = th.flowers[(hash(x, y) * th.flowers.length) | 0]; fg.fillRect(fx - 1, fy, 3, 1); fg.fillRect(fx, fy - 1, 1, 3); fg.fillStyle = '#fff6d8'; fg.fillRect(fx, fy, 1, 1); }
-      }
+      let pal = th.ground; if (L.zones) { const z = L.zones.find((q) => x <= q.until); if (z) pal = { ...pal, ...z.ground }; }
+      // a few long threads that came loose, standing up from the weave
+      if (hash(x * 3, y + 5) > 0.8) for (let q = 0; q < 2 + (hash(x, y + 9) * 2 | 0); q++) { const h = 4 + (hash(x * 9 + q, y) * 5 | 0), x0 = x * TS + 3 + q * 4, d = hash(x + q, y * 3) > 0.5 ? 1 : -1; fg.fillStyle = [pal.edge, pal.edge2, pal.accent || pal.edge][q % 3]; for (let k = 0; k < h; k++) fg.fillRect(x0 + Math.round((k / h) ** 2 * 3) * d, y * TS - k, 1, 1); }
     }
     this.back = back; this.front = f;
     this.tiles = c;
@@ -221,7 +230,8 @@ export class World {
     if (this.bgW === vw && this.bgH === vh) return;
     const th = this.L.theme;
     this.bgW = vw; this.bgH = vh;
-    this.scene = makeScene(th, vw, vh);
+    this.scene = this.scenes ? null : makeScene(th, vw, vh);
+    if (this.scenes) { this.hours = {}; for (const z of this.scenes) this.hours[hourKey(z)] ||= makeScene(z.world ? { key: z.world } : th, vw, vh, 48, z.tod); this.scene = this.hours[hourKey(this.scenes[0])]; }
     const pc = (this.pit = document.createElement('canvas')); pc.width = 1; pc.height = 46;
     const pg = pc.getContext('2d'), dk = th.pit || '#0a0416';
     for (let y = 0; y < 46; y++) { pg.globalAlpha = Math.min(0.94, 0.3 + y / 36); pg.fillStyle = dk; pg.fillRect(0, y, 1, 1); }
@@ -235,7 +245,7 @@ export class World {
     if (ty >= this.h) return 0;
     return this.solid[ty * this.w + tx];
   }
-  float(x, y, text, color = '#fff') { this.texts.push({ x, y, text, color, t: 1.1 }); }
+  float(x, y, text, color = '#fff') { this.texts.push({ x, y: y - 9, text, color, t: 1.1 }); }
   burst(x, y, n, color, sp = 80, life = 0.5, grav = 200) {
     for (let i = 0; i < n && this.parts.length < 400; i++) {
       const a = Math.random() * 6.283, s = sp * (0.3 + Math.random());
@@ -279,7 +289,7 @@ export class World {
       this.frame(dt);
       return;
     }
-    if (this.reverting) { this.reverting = false; sfx.revertEnd(); this.hitstop = 0.05; }
+    if (this.reverting) { this.reverting = false; chaseRewound(this); sfx.revertEnd(); this.hitstop = 0.05; }
     if (this.firstRew && !this.reverting) { this.firstRew = false; if (this.ui.say) this.ui.say('me', REWIND_LINE); }   // (also when it stopped because the coins ran out)
     if (!input.revert) this._gasMsg = 0;
     // first takeover's slow motion: physics and particles run at 0.25× for 0.5 s of real time; the recorder below keeps the real rate
@@ -298,20 +308,26 @@ export class World {
       this.recHead = (this.recHead + 1) % REC_N; this.recN = Math.min(REC_N, this.recN + 1);
       if (this.track.length < 20000 && (this.recHead % 3 === 0)) this.track.push(Math.round(p.x), Math.round(p.y));
     }
+    if (!this.demo && !this.done) stepScenes(this, sdt);
     this.frame(sdt);
   }
 
   step(dt, input) {
     const p = this.p;
     this.time += dt;
-    if (this.market) this.updMarket(dt);
+    if (this.market && p.x < (this.L.marketAt || 0) * TS) { this.market.on = false; this.market.bull = false; /* the hype has not started yet */ }
+    else if (this.market && this.L.marketTo && p.x > this.L.marketTo * TS) { this.market.on = false; this.market.bull = false; }   // AIR is not a market: nothing falls until all of it does
+    else if (this.market) { this.market.on = true; this.updMarket(dt); }
     else if ((this.bear || this.twist === 'candles') && !this.L.lessons) { this.bearT = (this.bearT ?? 2) - dt; if (this.bearT <= 0) { this.bearT = 1.6; this.spawnCandle(); } }
     // platforms move first so riders can be carried
     const bt = this.time % this.blockPeriod, beat = Math.floor(this.time / this.blockPeriod);
     this.blockWarn = bt > this.blockPeriod - 0.35;
     if (beat !== this.lastBeat) { this.lastBeat = beat; if (this.plats.some((q) => q.t === 'block' && Math.abs(q.x - p.x) < 260)) sfx.tick(); }
-    for (const pl of this.plats) this.updPlat(pl, dt, beat);
+    for (const pl of this.plats) if (pl.t !== 'bus' && pl.t !== 'lantern') this.updPlat(pl, dt, beat);
+    if (this.roads.length || this.lanterns.length || this.pads.length) stepRoads(this, dt);
     if (p.ride) { p.x += p.ride.dx; p.y += p.ride.dy; }
+    // jumping off a moving bus keeps its speed until you land, so a gap between two buses is as wide as it looks
+    if (p.ride && (p.ride.t === 'bus' || p.ride.t === 'lantern')) p.carry = p.ride.dx; else if (p.onGround || p.dead > 0 || p.possess || this.dragon) p.carry = 0; else if (p.carry) p.x += p.carry;
     if (p.dead > 0) return;
     const grav = GRAV * (this.market && this.market.bull ? 0.68 : 1) * (this.twist === 'moon' ? 0.75 : 1);
     if (Math.abs(p.x - this.spawn.x) > 48) this.flags.add('move');
@@ -442,6 +458,7 @@ export class World {
       if (pl.lie && !pl.exposed) { pl.exposed = true; found++; this.float(pl.x - 6, pl.y - 10, 'FAKE', '#ff7a88'); }
       if (pl.t === 'ghost') { pl.reveal = 5; found++; }
     }
+    if (sealScenes(this)) found++;
     if (!found) this.float(p.x - 14, p.y - 12, 'nothing hidden', '#9fd8ff');
   }
   updVault(e, dt, touch) {
@@ -556,13 +573,26 @@ export class World {
   }
   say(who, text, t = 2.2) { who.speech = { text, t }; this.ui.say && this.ui.say(who === this.p ? 'me' : 'kid', text); }
 
+  // the loose end of WiseOne's kente scarf: seven links that follow each other, pushed back by speed and down by weight
+  drawScarf(g, spr, face, cx, cy) {
+    const p = this.p, back = face === 'r' ? -1 : 1, K = ['#f2b705', '#1f8a48', '#d0202e', '#f2b705', '#2a1420'], N = 8;
+    const ax = p.x + PW / 2 + (spr.neck ? spr.neck[0] : 0) + (back > 0 ? -1 : 0), ay = p.y + PH + 2 + (spr.neck ? spr.neck[1] : -20), T = (this.scarf ||= Array.from({ length: N }, () => [ax, ay]));
+    if (Math.abs(T[0][0] - ax) + Math.abs(T[0][1] - ay) > 48) for (const q of T) { q[0] = ax; q[1] = ay; }
+    T[0][0] = ax; T[0][1] = ay;
+    const sp = Math.min(1, Math.abs(p.vx) / 130);
+    for (let i = 1; i < N; i++) {
+      const a = T[i - 1], q = T[i]; q[0] += back * (0.25 + sp * 1.5) + Math.sin(this.time * 6 - i * 0.9) * 0.12; q[1] += 1.15 - sp * 0.5 - Math.max(-1, Math.min(1.6, p.vy / 260));
+      const dx = q[0] - a[0], dy = q[1] - a[1], d = Math.hypot(dx, dy) || 1; if (d > 2) { q[0] = a[0] + dx / d * 2; q[1] = a[1] + dy / d * 2; }
+    }
+    for (let pass = 0; pass < 2; pass++) for (let i = 1; i < N; i++) { const x = Math.round(T[i][0] - cx), y = Math.round(T[i][1] - cy + Math.sin(this.time * (4 + sp * 10) - i * 0.85) * i * (0.16 + sp * 0.2)); if (!pass) { g.fillStyle = '#1c1020'; g.fillRect(x - 1, y - 1, 4, 5); } else { g.fillStyle = K[i % 5]; g.fillRect(x, y, 2, 3); } }
+  }
   poseOf() {
     const p = this.p;
     if (p.dashT > 0) return 'dash';
     if (p.pound) return 'pound';
     if (p.wall && p.vy > 0) return 'wall';
     if (!p.onGround) return p.vy < 0 ? 'jump' : 'fall';
-    if (Math.abs(p.vx) > 10) return ['runA', 'runB', 'runC', 'runD'][Math.floor(p.anim * 2.2) % 4];
+    if (Math.abs(p.vx) > 10) return RUN8[Math.floor(p.anim * 3.6) % 8];
     return (this.time * 1.4) % 2 < 1 ? 'stand' : 'stand2';
   }
   solidAt(px, py) { return this.tileAt(px, py) === 1; }
@@ -622,7 +652,7 @@ export class World {
         }
       }
       if (!p.onGround) for (const pl of this.plats) {
-        if (pl.st === 'gone' || pl.st === 'popped' || (pl.t === 'block' && !pl.on)) continue;
+        if (pl.st === 'gone' || pl.st === 'popped' || (pl.t === 'block' && !pl.on) || pl.w <= 0) continue;
         if (r > pl.x && l < pl.x + pl.w && prevBottom <= pl.y - pl.dy + 2 && by >= pl.y) {
           p.y = pl.y - PH; p.vy = 0; p.onGround = true; p.ride = pl; this.stoodOn(pl); break;
         }
@@ -751,6 +781,11 @@ export class World {
           this.ui.toast(`Lost artwork recovered: ${n ? n.name : ''} (${this.nfts.length}/${(this.L.nfts || []).length})`);
           this.burst(e.x + 6, e.y + 6, 26, '#7fe8ff', 130, 0.7, 60);
         } break;
+        case 'canvas': case 'hoop': case 'blimp': stepSceneEnt(this, e, dt, touch); break;
+        case 'bell':                                      // ring it: coins the first time, and everyone looks up
+          e.swing = Math.max(0, e.swing - dt * 0.6);
+          if (touch && e.swing < 0.45) { e.swing = 1; sfx.place(true); this.cheer = 2.2; if (!e.rung) { e.rung = true; for (let i = 0; i < 10; i++) this.ents.push({ t: 'scatter', x: e.x + 5, y: e.y + 4, w: 8, h: 8, vx: (i - 4.5) * 26, vy: -160 - (i % 3) * 30, life: 5, grace: 0.3 }); } }
+          break;
         case 'vault': this.updVault(e, dt, touch); break;
         case 'scatter': {
           e.life -= dt; e.grace -= dt; if (e.life <= 0) { e.dead = true; break; }
@@ -773,7 +808,9 @@ export class World {
           break;
       }
     }
-    if (this.ents.length > 200) this.ents = this.ents.filter((e) => !e.dead);
+    // tidy up now and then (every ~80 new entities, not at a fixed size: long years start with more than 200).
+    // Scammers stay even when blocked: one that guards a door has to come back, or the door would lock you out for good.
+    if (this.ents.length > (this.entMax ||= this.ents.length + 80)) { this.ents = this.ents.filter((e) => !e.dead || RESPAWNS.has(e.t)); this.entMax = this.ents.length + 80; }
   }
 
   // ---------- possession ----------
@@ -1168,7 +1205,9 @@ export class World {
     this.cx = cx; this.cy = cy;
     // background
     this.ensureBg(vw, vh);
-    this.scene.drawSky(g);
+    let next = null, mix = 0;
+    if (this.scenes) { const h = hourAt(this, this.hour); this.scene = this.hours[h.a]; next = h.b ? this.hours[h.b] : null; mix = h.k; }
+    this.scene.drawSky(g, next, mix);
     if (this.cameo) {
       // the Emberhold dragon crosses the sky now and then (a nod to the other game)
       const C = this.cameo; C.t -= 1 / 60;
@@ -1183,11 +1222,11 @@ export class World {
         }
       }
     }
-    this.scene.draw(g, vw, cx, Math.max(0, this.pxH - vh - cy), this.time);
+    this.scene.draw(g, vw, cx, Math.max(0, this.pxH - vh - cy), this.time, next, mix);
     const R = this.watcher;
     if (R && R.st !== 'gone') {
       // a rooftop between the skyline and the level (parallax 0.5), the fake you on its edge: dim, dark, glitching
-      const im = S.fake_stand.l, sx = Math.round(vw / 2 + (R.x - (cx + vw / 2)) * 0.5), roof = Math.round(13 * TS - 58 - cy);
+      const im = S.fake_stand.l, sx = Math.round(vw / 2 + (R.x - (cx + vw / 2)) * 0.5), roof = Math.round(R.roof - cy);
       if (sx > -40 && sx < vw + 40) {
         g.fillStyle = '#120c1c'; g.fillRect(sx - 14, roof, 38, vh - roof);
         g.fillStyle = '#261b36'; g.fillRect(sx - 16, roof, 42, 2); g.fillRect(sx + 18, roof - 10, 1, 10); g.fillRect(sx + 16, roof - 10, 5, 1);
@@ -1205,6 +1244,7 @@ export class World {
     // below the walking line everything falls away into the dark: a gap in the ground always reads as a drop
     { const y = this.pxH - 46 - cy; if (y < vh) g.drawImage(this.pit, 0, y, vw, 46); }
     g.drawImage(this.back, cx, cy, vw, vh, 0, 0, vw, vh);
+    if (this.crowd.length) drawCrowd(g, this, cx, cy, vw);
     // rain overlay zone
     const rain = this.L.rainUntil ? Math.max(0, Math.min(1, (this.L.rainUntil - p.x) / 120)) : 0;
     if (rain > 0) { g.fillStyle = `rgba(30,40,60,${0.45 * rain})`; g.fillRect(0, 0, vw, vh); }
@@ -1216,7 +1256,8 @@ export class World {
     // platforms
     for (const pl of this.plats) {
       const x = Math.round(pl.x - cx), y = Math.round(pl.y - cy);
-      if (x < -40 || x > vw + 40) continue;
+      if (pl.t === 'bus') { if (x < vw && x + pl.w > 0) drawBus(g, this, pl, cx, cy); continue; }
+      if (x < -40 - (pl.w || 0) || x > vw + 40) continue;
       if (pl.t === 'rug' && pl.lie) {
         if (pl.st === 'gone') continue;
         const sh = (this.time * 7 + pl.x) % 6 < 1;
@@ -1246,7 +1287,9 @@ export class World {
         g.fillStyle = '#ffffff'; g.fillRect(x + 2 + wob, y, 28, 8); g.fillRect(x + wob, y + 2, 32, 4); g.fillRect(x + 6 + wob, y - 2, 20, 2);
         g.fillStyle = '#9fd0ff'; g.fillRect(x + 2 + wob, y + 7, 28, 1);
         g.fillStyle = '#c0c0c0'; g.fillRect(x + 16, y + 8, 1, 6);
-      } else if (pl.t === 'mover') { drawPlank(g, x, y, this.L.theme.ground); drawPlank(g, x + 16, y, this.L.theme.ground); }
+      } else if (pl.t === 'pad' || pl.t === 'cloud' || pl.t === 'lantern') drawRide(g, this, pl, x, y);
+      else if (pl.t === 'mover' && this.L.canoes && pl.oy >= 13 * TS) { g.drawImage(S.canoe, x - 4, y - 3); }
+      else if (pl.t === 'mover') { drawPlank(g, x, y, this.L.theme.ground); drawPlank(g, x + 16, y, this.L.theme.ground); }
       else if (pl.t === 'block') {
         const warn = this.blockWarn && (this.time * 16) % 2 < 1;
         if (pl.on) {
@@ -1271,16 +1314,16 @@ export class World {
     for (const e of this.ents) {
       if (e.dead) continue;
       const x = Math.round(e.x - cx), y = Math.round(e.y - cy);
-      if (x < -60 || x > vw + 60) continue;
+      if (x < -110 || x > vw + 60) continue;
       switch (e.t) {
         case 'coin': case 'fake': case 'real': {
           const img = e.t === 'coin' ? S.coin : e.t === 'real' ? S.realdrop : S.fake;
-          const sw = Math.max(2, Math.round(img.width * Math.abs(Math.cos(t * 3 + e.x * 0.05))));
-          g.drawImage(img, x + 4 - sw / 2, y - 1 + Math.round(Math.sin(t * 4 + e.x) * 1), sw, img.height);
+          const X = x + 4 - (img.width >> 1), Y = y + 4 - (img.height >> 1) + Math.round(Math.sin(t * 2.2 + e.x * 0.06));
+          g.drawImage(img, X, Y); const k = (t * 14 - e.x * 0.16) % 44; if (k > 0 && k < 7) { g.fillStyle = '#ffffff'; g.fillRect(X + 1 + (k | 0), Y + 8 - (k | 0), 1, 2); }     // a glint that runs along the row
           break;
         }
-        case 'big': g.drawImage(S.bigcoin, x - 1, y - 1 + Math.round(Math.sin(t * 3) * 2)); break;
-        case 'scatter': if (e.life > 1 || (t * 12 | 0) % 2) { const sw = Math.max(2, Math.round(S.coin.width * Math.abs(Math.cos(t * 8 + e.x)))); g.drawImage(S.coin, x + 4 - sw / 2, y - 1, sw, S.coin.height); } break;
+        case 'big': g.drawImage(S.bigcoin, x - 2, y - 2 + Math.round(Math.sin(t * 3) * 2)); break;
+        case 'scatter': if (e.life > 1 || (t * 12 | 0) % 2) g.drawImage(S.coin, x - 1, y - 1); break;
         case 'note': g.drawImage(S.note, x, y + Math.round(Math.sin(t * 4 + e.x) * 2)); break;
         case 'token': g.drawImage(S.grandma, x, y + Math.round(Math.sin(t * 3 + e.x) * 2)); break;
         case 'heart': g.drawImage(S.heart, x, y + Math.round(Math.sin(t * 5) * 1)); break;
@@ -1288,9 +1331,11 @@ export class World {
         case 'egg': { const s = (e.anim * 6) % 2 < 1 ? S.egg_a : S.egg_b, im = e.vx > 0 ? s.r : s.l; g.drawImage(im, Math.round(x + e.w / 2 - im.width / 2), Math.round(y + e.h + 1 - im.height)); break; }
         case 'dm': { const s = (e.anim * 8) % 2 < 1 ? S.dm_a : S.dm_b, im = this.p.x < e.x ? s.l : s.r; g.drawImage(im, Math.round(x + 9 - im.width / 2), Math.round(y + 5 - im.height / 2)); break; }
         case 'tg': { const im = e.face > 0 ? S.tg.r : S.tg.l; g.drawImage(im, Math.round(x + 6 - im.width / 2), Math.round(y + 17 - im.height)); break; }
-        case 'npc': { const im = S[e.d.sprite][(this.p.x < e.x ? 'l' : 'r') + ((t * 1.6 + e.x) % 2 < 1 ? '2' : '')]; g.drawImage(im, x + 6 - (im.width >> 1), y + 17 - im.height); } if (e.d.ape && e.near) g.drawImage(S.ape, x + (this.p.x < e.x ? -12 : 12), y - 2); break;
+        case 'npc': { const im = S[e.d.sprite][(this.p.x < e.x ? 'l' : 'r') + ((t * 1.6 + e.x) % 2 < 1 ? '2' : '')]; g.drawImage(im, x + 6 - (im.width >> 1), y + 17 - im.height); } if (e.d.ape && e.near) g.drawImage(S.ape, x + (this.p.x < e.x ? -13 : 15), y - 6); break;
         case 'sign': g.drawImage(S.sign, x - 3, y + 12 - S.sign.height); break;
         case 'stall': if (!e.hidden) g.drawImage(S.stall, x - 5, y + 21 - S.stall.height); break;
+        case 'canvas': case 'hoop': case 'blimp': drawSceneEnt(g, this, e, x, y, t); break;
+        case 'bell': { const a = Math.sin(t * 9) * e.swing * 0.6; g.save(); g.translate(x + 9, y); g.rotate(a); g.drawImage(S.bell, -11, -1); g.restore(); break; }
         case 'vault': {
           g.drawImage(e.open ? S.vault_open : S.vault, x - 1, y - 1);
           if (!e.open) {                                                           // the brute-force bot, guessing patterns forever
@@ -1406,7 +1451,7 @@ export class World {
     let qn = 0;
     if (p.possess) for (const e of this.ents) {
       if (!isScammer(e) || Math.abs(e.x - p.x) > SCAM_NEAR || Math.abs(e.y - p.y) > 120) continue;
-      qn++; g.drawImage(QM, Math.round(e.x + e.w / 2 - 4 - cx), Math.round(e.y - 14 - cy + Math.sin(t * 3 + e.x * 0.1) * 1.5));
+      qn++; g.drawImage(QM, Math.round(e.x + e.w / 2 - 4 - cx), Math.round(e.y - 22 - cy + Math.sin(t * 3 + e.x * 0.1) * 1.5));
     }
     this.qN = qn;
     // 2021 you
@@ -1425,8 +1470,9 @@ export class World {
       const k = this.poseOf();
       const face = k === 'wall' ? (p.wall > 0 ? 'r' : 'l') : p.face > 0 ? 'r' : 'l';
       const spr = (p.hurt > 0.9 ? S.hero_hurt : S['hero_' + k])[face];
+      if (!this.dragon) this.drawScarf(g, spr, face, cx, cy);
       const sw = Math.round(spr.width / Math.sqrt(p.sq)), sh = Math.round(spr.height * Math.sqrt(p.sq));
-      g.drawImage(this.dragon ? S.hero_stand[face] : spr, Math.round(p.x - cx + PW / 2 - sw / 2), Math.round(p.y - cy + PH + 1 - sh - (this.dragon ? 9 : 0)), sw, sh);
+      g.drawImage(this.dragon ? S.hero_ride[face] : spr, Math.round(p.x - cx + PW / 2 - sw / 2), Math.round(p.y - cy + PH + 1 - sh - (this.dragon ? 6 : 0)), sw, sh);
     }
     g.drawImage(this.front, cx, cy, vw, vh, 0, 0, vw, vh);
     // particles
@@ -1445,6 +1491,9 @@ export class World {
         g.fillRect(rx, ry, 1, 5);
       }
     }
+    if (this.beams.length) drawBeams(g, this, cx, cy, vw, vh);
+    if (this.chase) drawChase(g, this, cx, cy, vw, vh);
+    drawGlitchCut(g, this, vw, vh);
     // shockwave rings
     g.strokeStyle = '#ffffff'; g.lineWidth = 1;
     for (const r of this.rings) { g.globalAlpha = r.life / 0.35; g.beginPath(); g.ellipse(Math.round(r.x - cx), Math.round(r.y - cy), r.r, r.r * 0.35, 0, 0, 7); g.stroke(); }
@@ -1454,7 +1503,8 @@ export class World {
     g.globalAlpha = 1;
     this.lighting(g, vw, vh, cx, cy, rain);
     // grades
-    if (this.market) { g.fillStyle = this.market.bull ? 'rgba(60,255,140,0.06)' : 'rgba(255,40,70,0.08)'; g.fillRect(0, 0, vw, vh); }
+    if (this.grey > 0) { g.globalCompositeOperation = 'saturation'; g.globalAlpha = this.grey * 0.85; g.fillStyle = '#808080'; g.fillRect(0, 0, vw, vh); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+    if (this.market && this.market.on) { g.fillStyle = this.market.bull ? 'rgba(60,255,140,0.06)' : 'rgba(255,40,70,0.08)'; g.fillRect(0, 0, vw, vh); }
     if (this.reverting) {
       g.fillStyle = 'rgba(70,140,255,0.22)'; g.fillRect(0, 0, vw, vh);
       g.fillStyle = 'rgba(255,255,255,0.06)'; for (let y = (t * 120) % 3 | 0; y < vh; y += 3) g.fillRect(0, y, vw, 1);
@@ -1484,9 +1534,11 @@ export class World {
     g.drawImage(this.vig, 0, 0);
   }
 
+  darkness() { return this.scenes ? this.hour.dark : this.L.theme.dark || 0; }   // the hour of the scene, or the year's own
+
   // 2D lighting: a darkness layer with holes punched by lights, then additive coloured glows
   lighting(g, vw, vh, cx, cy, rain) {
-    const th = this.L.theme, dark = Math.min(0.8, (th.dark || 0) + rain * 0.25);
+    const th = this.L.theme, dark = Math.min(0.8, this.darkness() + rain * 0.25);
     const L = this._L || (this._L = []); L.length = 0;
     const add = (x, y, r, glow, a = 1) => { const sx = x - cx, sy = y - cy; if (sx > -r && sx < vw + r && sy > -r && sy < vh + r) L.push(sx, sy, r, glow, a); };
     const p = this.p;
@@ -1529,6 +1581,7 @@ export class World {
       for (const r of M.reds) if (r.h > 2) add(r.x + r.w / 2, M.fy - r.h / 2, 40, 3, 0.8);
       if (!M.beaten && M.phase !== 1) add(M.bx + 17, M.by + 15, 46, M.phase === 0 ? 2 : 4, 0.8);
     }
+    if (this.scenes || this.roads.length || this.chase) lightScenes(this, add);
     this.rainK = rain;
     if (this.giOn) return;          // radiance cascades (gi.js) light this frame from L instead
     if (dark > 0) {
@@ -1602,14 +1655,14 @@ export class World {
     };
     for (const e of this.ents) {
       if (e.dead) continue;
-      if (e.psst > this.time) bubble(sx(e.x + e.w / 2), sy(e.y - 2), 'psst… want in?', 'rgba(255,214,236,0.97)', '#14101a', 90);
-      if (e.t === 'sign' && e.near) bubble(sx(e.x + 6), sy(e.y - 2), e.text, 'rgba(232,212,168,0.97)');
-      else if (e.t === 'msg' && e.near) bubble(sx(e.x + 7), sy(e.y - 2), e.revealed ? `KENTE SEAL: ${e.m.truth}` : `${e.m.fake}   [${this.ui.touch ? '▼' : '↓'} scan]`, e.revealed ? 'rgba(200,255,220,0.97)' : 'rgba(255,214,236,0.97)');
+      if (e.psst > this.time) bubble(sx(e.x + e.w / 2), sy(e.y - 13), 'psst… want in?', 'rgba(255,214,236,0.97)', '#14101a', 90);
+      if (e.t === 'sign' && e.near) bubble(sx(e.x + 6), sy(e.y - 15), e.text, 'rgba(232,212,168,0.97)');
+      else if (e.t === 'msg' && e.near) bubble(sx(e.x + 7), sy(e.y - 12), e.revealed ? `KENTE SEAL: ${e.m.truth}` : `${e.m.fake}   [${this.ui.touch ? '▼' : '↓'} scan]`, e.revealed ? 'rgba(200,255,220,0.97)' : 'rgba(255,214,236,0.97)');
       else if (e.t === 'vault' && e.near && this.L.vault) {
         const V = this.L.vault;
-        bubble(sx(e.x + 12), sy(e.y - 2), e.open ? `${V.name}${V.meaning ? ' (' + V.meaning + ')' : ''} · ${V.lore}` : e.denyT > 0 ? `Your cloth doesn't match. The bot keeps guessing. Needs: ${V.need}` : `SEALED .seun · weave "${V.name}" to open: ${V.need}`, e.open ? 'rgba(255,240,190,0.97)' : 'rgba(220,230,255,0.97)');
+        bubble(sx(e.x + 12), sy(e.y - 6), e.open ? `${V.name}${V.meaning ? ' (' + V.meaning + ')' : ''} · ${V.lore}` : e.denyT > 0 ? `Your cloth doesn't match. The bot keeps guessing. Needs: ${V.need}` : `SEALED .seun · weave "${V.name}" to open: ${V.need}`, e.open ? 'rgba(255,240,190,0.97)' : 'rgba(220,230,255,0.97)');
       }
-      else if (e.t === 'npc' && e.near) bubble(sx(e.x + 6), sy(e.y - 2), `${e.d.name}: ${e.d.lines[e.line]}`);
+      else if (e.t === 'npc' && e.near) bubble(sx(e.x + 6), sy(e.y - 12), `${e.d.name}: ${e.d.lines[e.line]}`);
       else if (e.t === 'gate' && !e.open) {
         g.font = `800 ${Math.round(5 * scale)}px system-ui, sans-serif`; g.textBaseline = 'bottom'; g.textAlign = 'center';
         const label = `TOLL ${e.fee}`;
@@ -1637,8 +1690,8 @@ export class World {
     }
     // dialogue (finale): bubbles that follow the speaker
     const K2 = this.kid;
-    if (K2 && K2.speech && K2.st !== 'gone') bubble(sx(K2.x + PW / 2), sy(K2.y - 6), '2021 you: ' + K2.speech.text, 'rgba(214,236,255,0.97)');
-    if (this.p.speech) bubble(sx(this.p.x + PW / 2), sy(this.p.y - 6), 'You: ' + this.p.speech.text, 'rgba(255,236,190,0.97)');
+    if (K2 && K2.speech && K2.st !== 'gone') bubble(sx(K2.x + PW / 2), sy(K2.y - 14), '2021 you: ' + K2.speech.text, 'rgba(214,236,255,0.97)');
+    if (this.p.speech) bubble(sx(this.p.x + PW / 2), sy(this.p.y - 14), 'You: ' + this.p.speech.text, 'rgba(255,236,190,0.97)');
     for (const t of this.texts) {
       g.globalAlpha = Math.min(1, t.t * 2);
       g.font = `800 ${Math.round(4.6 * scale)}px system-ui, sans-serif`; g.textBaseline = 'bottom';
@@ -1648,7 +1701,7 @@ export class World {
     // Trenches Academy coach panel
     if (this.L.lessons) this.coachPanel(g, scale);
     // market ticker: a live candle chart
-    const M = this.market;
+    const M = this.market && this.market.on ? this.market : null;
     if (M) {
       const V = this.view || { x: 0, y: 0, w: g.canvas.width, h: g.canvas.height };
       const cw = 2.6 * scale, ch = 22 * scale, x0 = V.x + V.w / 2 - (26 * cw) / 2, y0 = V.y + V.h * 0.16;
@@ -1669,6 +1722,8 @@ export class World {
       g.lineWidth = scale * 1.4; g.strokeStyle = '#14101a'; g.strokeText(text, VV.x + VV.w / 2, y); g.fillStyle = color; g.fillText(text, VV.x + VV.w / 2, y);
       g.textAlign = 'left';
     };
+    if (this.chat) drawChat(g, this, scale, VV);
+    if (this.place) drawPlace(g, this, scale, VV);
     // full-width stamp (first takeover / first rewind): a dark band across the middle, the word scales in fast, fades at the end
     const st = this.stamp;
     if (st) {

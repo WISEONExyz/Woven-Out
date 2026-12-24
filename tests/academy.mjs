@@ -2,6 +2,8 @@
 // Each lesson: teleport to its checkpoint, do the move with the keyboard, check the flag is set,
 // the lesson door opens, and WiseOne can walk on through it.
 import { start } from './lib.mjs';
+import { LEVELS as LV } from '../src/levels.js';
+const at = (i, x) => (LV[i].at ? LV[i].at(x) : x);   // columns below are from the older, shorter layouts
 const T = await start({ save: null });
 const { page, ev, wait, until, check, finish, skipStory, shot } = T;
 const TS = 16;
@@ -198,7 +200,7 @@ for (const [lv, label] of [[2, 'The Setup'], [5, 'Learning & Unlearning']]) {
   check(got, `${label}: possess the nearest fake handle, walk back through SCAMMERS ONLY, recover the hidden NFT`);
 }
 await ev(() => window.__trenches.startLevel(4)); await skipStory(); await until(() => window.__trenches.state === 'play');
-const dm5 = await ev(() => { const e = window.__trenches.world.ents.find((e) => e.t === 'dm' && e.x > 90 * 16 && e.x < 100 * 16); return { x: e.x, y: e.y }; });
+const dm5 = await ev((c) => { const e = window.__trenches.world.ents.find((e) => e.t === 'dm' && Math.abs(e.x - c * 16) < 80); return { x: e.x, y: e.y }; }, at(4, 96));
 await tp(dm5.x - 34, dm5.y); await wait(20);
 await page.keyboard.down('ArrowRight'); await page.keyboard.press('ShiftLeft'); await wait(120); await page.keyboard.up('ArrowRight');
 await page.keyboard.down('ArrowUp');

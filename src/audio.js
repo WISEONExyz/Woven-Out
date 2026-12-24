@@ -103,11 +103,14 @@ export const sfx = {
   granted: () => { tone(660, 'square', 0.08, 0.14); tone(990, 'square', 0.14, 0.14, 0.09); },
   static: () => { for (let i = 0; i < 4; i++) noise(0.03, 0.22, 2500 + i * 900, i * 0.045); tone(1800, 'square', 0.04, 0.05, 0.02, 600); },
   unpossess: () => { tone(700, 'sawtooth', 0.25, 0.15, 0, 180); noise(0.12, 0.2, 2500); },
+  place: (bell) => { if (bell) { for (let i = 0; i < 3; i++) { tone(523, 'sine', 1.3, 0.2, i * 0.62); tone(1318, 'sine', 0.7, 0.07, i * 0.62); } } else arp(392, [0, 4, 7], 'triangle', 0.09, 0.14); },
+  prize: () => { arp(523, [0, 4, 7, 12, 16, 19, 24], 'square', 0.07, 0.14); arp(262, [0, 7, 12, 19], 'triangle', 0.12, 0.25); noise(0.6, 0.12, 5200, 0.1); },
   nft: () => { arp(523, [0, 7, 12, 19, 24], 'triangle', 0.06, 0.2); arp(1047, [0, 12], 'square', 0.08, 0.06); },
 };
 
 // ---------- music: a looping 4-bar tune per year ----------
 export function playSong(theme) { song = theme ? theme.music : null; beat = 0; mode = 'level'; if (ctx) nextT = ctx.currentTime + 0.1; }
+export function setTune(music) { if (song && music) song = { ...song, ...music }; }   // a new scene: same beat, new mood
 export function musicMode(m) { mode = m; }
 export function musicTick() {
   if (!ctx || !song || !proceduralOn || ctx.state !== 'running') return;
@@ -118,15 +121,20 @@ export function musicTick() {
     const bar = Math.floor(beat / 8) % 4, b8 = beat % 8;
     const chord = [0, 3, 4, 2][bar];
     const deg = (i) => { const n = sc.length; const o = Math.floor(i / n); return sc[((i % n) + n) % n] + 12 * o; };
+    if (song.mute) { if (b8 === 0) tone(root / 2 * Math.pow(2, deg(chord) / 12), 'sine', 1.1, 0.16, when, 0, musicBus); nextT += song.tempo * 1.6; beat++; continue; }   // rain: one low note a bar
+    const ly = song.layers ?? 9;                                          // 0 bass, 1 + melody, 2 + drums, 3 + harmony
     // bass on quarters
     if (b8 % 2 === 0) tone(root / 2 * Math.pow(2, deg(chord) / 12), 'triangle', 0.18, 0.5, when, 0, musicBus);
     // lead melody (deterministic pseudo-random walk)
     const pattern = [0, 2, 4, 2, 5, 4, 2, 1];
-    if (b8 !== 7 || bar % 2) {
+    if (ly >= 1 && (b8 !== 7 || bar % 2) && !(song.sparse && b8 % 2)) {
       const i = chord + pattern[(b8 + bar * 3) % 8];
       tone(root * Math.pow(2, deg(i) / 12), 'square', song.tempo * 0.9, mode === 'boss' ? 0.14 : 0.11, when, 0, musicBus);
     }
     // drums
+    if (song.sparse) { nextT += song.tempo; beat++; continue; }          // night: no drums
+    if (ly >= 3 && ly < 9 && b8 % 4 === 0) { tone(root * Math.pow(2, deg(chord + 2) / 12), 'triangle', 0.5, 0.12, when, 0, musicBus); tone(root * Math.pow(2, deg(chord + 4) / 12), 'triangle', 0.5, 0.1, when, 0, musicBus); }
+    if (ly < 2) { nextT += song.tempo; beat++; continue; }
     if (b8 % 4 === 0) tone(120, 'sine', 0.12, 0.6, when, 45, musicBus);
     if (b8 % 4 === 2) noise(0.05, mode === 'boss' ? 0.35 : 0.22, 3500, when, musicBus);
     if (mode === 'boss' && b8 % 2 === 1) noise(0.03, 0.15, 6000, when, musicBus);

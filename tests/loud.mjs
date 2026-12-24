@@ -80,9 +80,9 @@ check(!(await said()).some((l) => l.includes('learn more')), 'a second rewind: n
 await play(0);
 let wt = await ev(() => { const R = window.__trenches.world.watcher; return R && R.st; });
 check(wt === 'watch', 'story 2021: the fake you stands on a rooftop in the background');
-await ev(() => { const w = window.__trenches.world; w.cam.x = 15 * 16; w.p.x = 12 * 16; w.p.y = 13 * 16 + 1; }); await wait(250);
+await ev(() => { const w = window.__trenches.world; w.cam.x = 298 * 16; w.p.x = 304 * 16; w.p.y = 6 * 16 - 15; }); await wait(250);
 await shot('loud-3-rooftop');
-await ev(() => { const w = window.__trenches.world, p = w.p; p.x = 21 * 16; p.y = 8 * 16 - 15; p.vx = p.vy = 0; });
+await ev(() => { const w = window.__trenches.world, p = w.p; p.x = 307 * 16; p.y = 6 * 16 - 15; p.vx = p.vy = 0; });
 check(await until(() => window.__trenches.world.watcher.st === 'glitch', 1500), 'within 8 tiles he glitches hard');
 check(await until(() => window.__trenches.world.watcher.st === 'gone', 1500), '…and is gone for the rest of the level');
 const otherYears = await ev(async () => { const T = window.__trenches, out = []; for (const i of [1, 2, 3, 4, 5]) { T.startLevel(i, { skipStory: true }); out.push(!!T.world.watcher); } return out; });

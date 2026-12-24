@@ -1,4 +1,5 @@
 // Pixel art defined as strings, baked once into canvases (with an automatic dark outline).
+import { figure, prowler, POSE, softOutline } from './figures.js';
 export const OUTLINE = '#120d14';
 
 function bake(rows, pal, outline = true) {
@@ -32,7 +33,7 @@ function flip(src) {
 const both = (rows, pal) => { const r = bake(rows, pal); return { r, l: flip(r) }; };
 
 // ---------- WiseOne ----------
-// 16×21 pixel hero, composed from a head+torso template, per-pose legs and arm overlays.
+// Drawn by figures.js.
 // Base palette letters come from the skin; shades (uppercase / extra letters) are derived.
 const HERO = { c: '#f7931a', k: '#b8650a', s: '#8a5232', e: '#1a1010', h: '#23262e', o: '#f7931a', j: '#3b5ba5', w: '#f2f2f2', m: '#3a2014' };
 export function hexMix(a, b, t) {
@@ -52,76 +53,9 @@ function heroPal(P) {
     W: dark(P.w, 0.55), q: P.c,                          // soles, shoe accent
   };
 }
-// rows 0-14: head and torso (facing right). Row 0 is spare headroom for the bob.
-const H_TOP = [
-  '................',
-  '.....cccccc.....',
-  '....cyyccccc....',
-  '...cyccccccCc...',
-  '...cccccccccCkkk',
-  '...aaStssaas....',
-  '...aStssswes....',
-  '...aSSsssssst...',
-  '....SsssmmsS....',
-  '.....SmmmmS.....',
-  '....HHLhhhhH....',
-  '...HHhhhhhhhH...',
-  '...Hhhhhoohhh...',
-  '...HhhhhoohLh...',
-  '...HHhhhhhhhH...',
-];
-const H_LEGS = {
-  stand: ['....JJjjjijj....', '....Jjj..jji....', '....Jjj..jji....', '....qWW..wwqW...', '....WWW..WWWW...'],
-  runA: ['....JJjjjjij....', '...Jjj...jjji...', '..Jjj.....jjj...', '.JJj.......wwqW.', 'WWW........WWWW.'],
-  runB: ['.....Jjjjjj.....', '...JJj..jji.....', '..WWq...jji.....', '........wwqW....', '........WWWW....'],
-  runC: ['....JJjjjjij....', '...jjj...JJj....', '..jji.....JJj...', '.wwq.......JJj..', 'WWWW........WWW.'],
-  runD: ['.....jjjjJJ.....', '.....jji..JJj...', '.....jji...qWW..', '....wwqW........', '....WWWW........'],
-  jump: ['....JJjjjjij....', '....Jjj..jjjj...', '...Jjj....jjjw..', '...WWq....WWWq..', '................'],
-  fall: ['....JJjjjjij....', '...Jjj...jjj....', '...Jj.....jji...', '..Jj.......jj...', '.WWq.......wwqW.'],
-  wall: ['....JJjjjjij....', '....Jjj..jjj....', '....Jjj...jji...', '....qWW...wwqW..', '....WWW...WWWW..'],
-};
-// arm overlays: [row, string]; letters drawn over the body ('front') or under it ('back')
-const ARM = {
-  down: [[11, '........HL......'], [12, '........HL......'], [13, '........HL......'], [14, '........tS......']],
-  fwd: [[11, '........HLL.....'], [12, '.........HLL....'], [13, '...........tS...']],
-  back: [[11, '......LH........'], [12, '.....LH.........'], [13, '....tS..........']],
-  up: [[7, '...........tS...'], [8, '..........LH....'], [9, '.........LH.....'], [10, '........HL......']],
-  wall: [[9, '............tS..'], [10, '..........LLH...'], [11, '.........HL.....']],
-  flail: [[8, '.tS.........tS..'], [9, '..LH........HL..'], [10, '...HL......LH...']],
-};
-const BACK_ARM = {
-  fwd: [[11, '............HH..'], [12, '.............Ss.']],
-  back: [[12, '..HH............'], [13, '.Ss.............']],
-};
-function grid(h = 20) { return Array.from({ length: h }, () => Array(16).fill('.')); }
-function paint(G, rows, y0 = 0, x0 = 0) {
-  rows.forEach((r, i) => { const y = y0 + i; if (y < 0 || y >= G.length) return; for (let x = 0; x < r.length; x++) if (r[x] !== '.' && x + x0 >= 0 && x + x0 < 16) G[y][x + x0] = r[x]; });
-}
-function paintArm(G, arm, dy = 0, dx = 0) { for (const [y, r] of arm) paint(G, [r], y + dy, dx); }
-// compose a frame: legs occupy rows 15-19 (soles on row 19 = the ground); `bob` lifts the upper body by 1, `drop` lowers it by n
-function frame(legs, arm, opt = {}) {
-  const G = grid(), up = opt.bob ? -1 : opt.drop || 0, dx = opt.dx || 0;
-  if (opt.back) paintArm(G, opt.back, up, dx);
-  paint(G, legs, 15);
-  if (opt.bob) paint(G, [legs[0]], 14);             // stretch the hips when the body rises
-  paint(G, H_TOP, up, dx);
-  if (arm) paintArm(G, arm, up, dx);
-  return G.map((r) => r.join(''));
-}
-const H_FRAMES = {
-  stand: frame(H_LEGS.stand, ARM.down),
-  stand2: frame(H_LEGS.stand, ARM.down, { drop: 1 }),   // breathing: upper body sinks 1px
-  runA: frame(H_LEGS.runA, ARM.back, { back: BACK_ARM.fwd }),
-  runB: frame(H_LEGS.runB, ARM.down, { bob: true }),
-  runC: frame(H_LEGS.runC, ARM.fwd, { back: BACK_ARM.back }),
-  runD: frame(H_LEGS.runD, ARM.down, { bob: true }),
-  jump: frame(H_LEGS.jump, ARM.up),
-  fall: frame(H_LEGS.fall, ARM.flail),
-  wall: frame(H_LEGS.wall, ARM.wall),
-  dash: frame(['...JJjjjjjij....', '.Jjjj...jjj.....', 'WWq......jji....', '.........wwqW...', '.........WWWW...'], [[11, '.........HLLLL..'], [12, '..............tS']], { dx: 1, back: [[11, '..HHH...........'], [12, '.Ss.............']] }),
-  pound: frame(['................', '................', '...JJjjjjjjij...', '...qWW....wwqW..', '...WWW....WWWW..'], [[3, '..tS........tS..'], [4, '..LH........HL..'], [5, '...HL......LH...']], { drop: 3 }),
-};
-export const HERO_POSES = Object.keys(H_FRAMES);
+const FIG = (P, style, name) => { const r = figure(P, style, name), l = flip(r); l.neck = [-r.neck[0], r.neck[1]]; return { r, l }; };
+const KENTE = ['#f2b705', '#1f8a48', '#d0202e', '#1a1018'], ME = { head: 'cap', wear: 'jacket', scarf: KENTE };
+export const HERO_POSES = Object.keys(POSE);
 // ---------- tiny helpers for UI icons ----------
 export const S = {};
 
@@ -137,8 +71,8 @@ export const SKINS = {
 };
 export function buildHero(skin = 'classic') {
   const P = heroPal({ ...HERO, ...(SKINS[skin] || SKINS.classic).pal });
-  for (const [k, rows] of Object.entries(H_FRAMES)) S['hero_' + k] = both(rows, P);
-  S.hero_hurt = both(H_FRAMES.fall, { ...P, h: '#ff4a4a', H: '#b02a2a', L: '#ff8a8a', s: '#ffb0a0', S: '#e08070', t: '#ffd0c0' });
+  for (const k of HERO_POSES) S['hero_' + k] = FIG(P, ME, k);
+  S.hero_hurt = FIG({ ...P, h: '#ff4a4a', H: '#b02a2a', L: '#ff8a8a', s: '#ffb0a0', S: '#e08070', t: '#ffd0c0' }, ME, 'fall');
 }
 
 // Tiny pieces of "lost NFT" art in the styles of the real collections
@@ -162,8 +96,8 @@ export function buildSprites(skin) {
   buildHero(skin);
   // the Impersonator: a glitched fake WiseOne
   const FAKE = heroPal({ ...HERO, c: '#b04cff', k: '#6a1fb0', h: '#3a0a2a', o: '#ff2f5a', j: '#2a1838', s: '#4a2a3a', w: '#ff7ad9', m: '#1a0a1a' });
-  for (const [k, rows] of Object.entries(H_FRAMES)) S['fake_' + k] = both(rows, FAKE);
-  for (const k of Object.keys(H_FRAMES)) { glitchKit(S['fake_' + k].r); glitchKit(S['fake_' + k].l); }   // glitch tints baked here, never in the frame loop
+  for (const k of HERO_POSES) S['fake_' + k] = FIG(FAKE, { ...ME, scarf: ['#ff2f5a', '#1a0a1a', '#b04cff'] }, k);
+  for (const k of HERO_POSES) { glitchKit(S['fake_' + k].r); glitchKit(S['fake_' + k].l); }   // glitch tints baked here, never in the frame loop
   // ghost (copy-trade replay of your best run): a single pale frame
   // the Emberhold dragon (cameo + ride mode): ember-red scales, gold belly, two wing frames
   {
@@ -232,21 +166,19 @@ export function buildSprites(skin) {
     S.msg_ok = bubble('#c8ffd8', '#127a3a', ['0000000011', '0000000110', '0000001100', '1000011000', '1100110000', '0111100000', '0011000000']);
   }
   // 2021 WiseOne: younger (no beard), plain grey hoodie, faded jeans
-  { const KID = heroPal({ ...HERO, h: '#6a7080', o: '#f7931a', j: '#6a88b8', m: HERO.s }); for (const k of ['stand', 'runA', 'runB', 'runC', 'runD']) S['kid_' + k] = both(H_FRAMES[k], KID); }
-  const GH = {}; for (const ch of 'cCykseStamhHLojJiwWq') GH[ch] = '#9ad8ff'; GH.o = GH.y = GH.t = GH.L = '#ffffff';
-  S.ghost = both(H_FRAMES.stand, GH);
+  { const KID = heroPal({ ...HERO, h: '#6a7080', o: '#f7931a', j: '#6a88b8', m: HERO.s }); for (const k of ['stand', 'runA', 'runB', 'runC', 'runD']) S['kid_' + k] = FIG(KID, { head: 'cap', wear: 'jacket' }, k); }
+  S.ghost = { r: tinted(S.hero_stand.r, '#bfe6ff'), l: tinted(S.hero_stand.l, '#bfe6ff') };
 
   // props
-  buildProps();
   // FUD block (breakable): bevelled stone, cracks, red stencil letters
   {
     const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
-    g.fillStyle = '#2a1a10'; g.fillRect(0, 0, 16, 16);
-    g.fillStyle = '#8a6440'; g.fillRect(1, 1, 14, 14);
-    g.fillStyle = '#b08458'; g.fillRect(1, 1, 14, 1); g.fillRect(1, 1, 1, 14);
-    g.fillStyle = '#5e4028'; g.fillRect(1, 14, 14, 1); g.fillRect(14, 1, 1, 14);
-    for (let i = 0; i < 18; i++) { g.fillStyle = hash(i, 5) > 0.5 ? '#7a5636' : '#9a7048'; g.fillRect(2 + ((hash(i, 6) * 12) | 0), 2 + ((hash(i, 7) * 12) | 0), 1, 1); }
-    g.fillStyle = '#3a2614'; [[3, 2], [4, 3], [4, 4], [5, 5], [11, 11], [12, 12], [12, 13], [10, 12]].forEach(([x, y]) => g.fillRect(x, y, 1, 1));
+    g.fillStyle = '#15101e'; g.fillRect(0, 0, 16, 16);
+    g.fillStyle = '#4c4862'; g.fillRect(1, 1, 14, 14);
+    g.fillStyle = '#736e8e'; g.fillRect(1, 1, 14, 1); g.fillRect(1, 1, 1, 14);
+    g.fillStyle = '#302c42'; g.fillRect(1, 14, 14, 1); g.fillRect(14, 1, 1, 14);
+    for (let i = 0; i < 18; i++) { g.fillStyle = hash(i, 5) > 0.5 ? '#444058' : '#56526e'; g.fillRect(2 + ((hash(i, 6) * 12) | 0), 2 + ((hash(i, 7) * 12) | 0), 1, 1); }
+    g.fillStyle = '#221e30'; [[3, 2], [4, 3], [4, 4], [5, 5], [11, 11], [12, 12], [12, 13], [10, 12]].forEach(([x, y]) => g.fillRect(x, y, 1, 1));
     const L = { L: ['100', '100', '100', '100', '111'], I: ['111', '010', '010', '010', '111'], E: ['111', '100', '110', '100', '111'] };
     ['L', 'I', 'E'].forEach((ch, k) => L[ch].forEach((r, y) => { for (let x = 0; x < 3; x++) if (r[x] === '1') { g.fillStyle = '#5a0a14'; g.fillRect(2 + k * 4 + x, 6 + y + 1, 1, 1); g.fillStyle = '#ff2f45'; g.fillRect(2 + k * 4 + x, 6 + y, 1, 1); } }));
     S.fud = c;
@@ -262,11 +194,8 @@ export function buildSprites(skin) {
   const tint = (col) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(L, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, 64, 64); return c; };
   S.glowWarm = tint('#ffb040'); S.glowGold = tint('#ffd34a'); S.glowRed = tint('#ff3050'); S.glowPurple = tint('#b04cff'); S.glowGreen = tint('#39ff88'); S.glowBlue = tint('#5fb0ff');
 
-  // fake handle: an angry default-avatar egg on little legs (V brows, red eyes, frown)
-  const EGG = { w: '#f2efe6', h: '#ffffff', W: '#b8b2a2', d: '#1a1010', r: '#e02f45', k: '#2a2a38' };
-  const eggTop = ['....wwww....', '..wwhwwwww..', '.wwhwwwwwww.', '.wdwwwwwwdw.', '.wwddwwddww.', '.wwrdwwdrww.', '.wwwwwwwwww.', '.Wwwwddwwww.', '.WWwdwwdwWW.', '..WWWWWWWW..', '...WWWWWW...'];
-  S.egg_a = both([...eggTop, '...kk..kk...', '..kkk..kkk..'], EGG);
-  S.egg_b = both([...eggTop, '....kk.kk...', '...kkk.kkk..'], EGG);
+  // fake handle: a hooded prowler behind a blank profile mask
+  { const f = (n) => { const r = prowler(n); return { r, l: flip(r) }; }; S.egg_a = f(0); S.egg_b = f(1); }
 
   // scam DM: a shaded envelope on bat wings, red wax seal, angry eyes and a notification badge
   {
@@ -284,41 +213,40 @@ export function buildSprites(skin) {
     S.dm_a = both(mk(wingsUp), ENV); S.dm_b = both(mk(wingsDn), ENV);
   }
 
-  // Telegram "P2P trader": same build as WiseOne, in a suit with dark shades (eye white = shoe colour) and a gold chain
-  {
-    const rows = H_FRAMES.stand.map((r) => r.split(''));
-    for (let y = 11; y <= 14; y++) for (let x = 8; x <= 9; x++) rows[y][x] = 'h';                  // clear the hanging arm
-    [[11, 8, 'H'], [11, 9, 'L'], [12, 10, 'H'], [12, 11, 'L'], [12, 12, 't']].forEach(([y, x, c]) => { rows[y][x] = c; });
-    [[9, 12], [10, 12], [11, 12], [9, 13], [10, 13], [11, 13]].forEach(([y, x]) => { rows[y][x] = 'x'; }); rows[10][13] = 'X'; // phone
-    rows[2][6] = 'z'; rows[2][7] = 'z'; rows[3][6] = 'z';                                                  // paper-plane logo on the cap
-    S.tg = both(rows.map((r) => r.join('')), { ...heroPal({ c: '#2aa3dd', k: '#1a6a9a', s: '#c98a5a', e: '#000000', h: '#4a4a5c', o: '#ffd34a', j: '#23232e', w: '#141418', m: '#2a1a10' }), x: '#9ff0ff', X: '#2aa3dd', z: '#ffffff' });
-  }
+  // Telegram "P2P trader": suit, dark shades, gold chain, always on the phone
+  S.tg = FIG({ ...heroPal({ c: '#2aa3dd', k: '#1a6a9a', s: '#b87a50', e: '#0a0a12', h: '#4a4a62', o: '#ffd34a', j: '#2c2c3c', w: '#d8d8e4', m: '#2a1a10' }) }, { head: 'shades', wear: 'suit', phone: true }, 'stand');
 
   // coins
-  const COIN = { Y: '#ffd34a', O: '#f7931a', W: '#fff6d8', K: '#b8650a' };
-  const coinRows = ['..YYYY..', '.YOOOOY.', 'YOOWOOOY', 'YOWOOOOY', 'YOOOOOOY', 'YOOOOOKY', '.YOOOKY.', '..YYYY..'];
-  S.coin = bake(coinRows, COIN);
-  S.bigcoin = bake(['...YYYYYY...', '..YOOOOOOY..', '.YOOWWOOOOY.', 'YOOWOOOOOOOY', 'YOWOOYYOOOOY', 'YOOOYYYYOOOY', 'YOOYYYYYYOOY', 'YOOOYYYYOOKY', 'YOOOOYYOOOKY', '.YOOOOOOOKY.', '..YOOOOOKY..', '...YYYYYY...'], COIN);
-  S.fake = bake(coinRows, { Y: '#ff7ad9', O: '#b04cff', W: '#ffffff', K: '#6a1fb0' });
-  S.realdrop = bake(coinRows, { Y: '#fff2a0', O: '#ffcc30', W: '#ffffff', K: '#c08a10' });
+  // two-metal coins seen face on, like the ones in your pocket: gold ring, silver heart. They catch the light; they don't spin
+  // the small one is struck with the two bars of the naira sign, the only part that survives at this size
+  const coin = (r, rim, rimD, hub, hubL, ink) => {
+    const n = r * 2 + 3, m = r + 1, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
+    const D = (q, col, up = 0) => { g.fillStyle = col; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= q * q) g.fillRect(m + x, m + y - up, 1, 1); };
+    D(r + 0.3, rimD); g.save(); g.beginPath(); g.rect(0, 0, n, m + (r >> 1)); g.clip(); D(r + 0.3, rim); g.restore(); D(r > 5 ? r - 1.9 : r - 1.6, hub);
+    g.fillStyle = hubL; g.fillRect(m - 1, m - (r > 5 ? 5 : 2), 3, 1); g.fillStyle = ink;
+    if (r > 5) for (let y = -3; y <= 3; y++) { g.fillRect(m - 3, m + y, 1, 1); g.fillRect(m + 3, m + y, 1, 1); g.fillRect(m + y, m + y, 1, 1); if (Math.abs(y) === 1) g.fillRect(m - 4, m + y, 9, 1); }
+    else { g.fillRect(m - 1, m - 1, 3, 1); g.fillRect(m - 1, m + 1, 3, 1); }
+    return softOutline(c);
+  };
+  S.coin = coin(4, '#ffc53d', '#c07a10', '#d5dbe8', '#ffffff', '#4a4660');
+  S.bigcoin = coin(7, '#ffc53d', '#c07a10', '#d5dbe8', '#ffffff', '#4a4660');
+  S.fake = coin(4, '#d060ff', '#7a24a8', '#ffc0f0', '#ffffff', '#5a0a6a');
+  S.realdrop = coin(4, '#ffe07a', '#d09a20', '#ffffff', '#ffffff', '#1f8a48');
   S.grandma = bake(['..YYYYYY..', '.YggggggY.', 'YggggggggY', 'YsooossosY', 'YsdssssdsY', 'YsssssssY.', 'YssrrrrsY.', '.YsssssY..', '..YYYYY...'], { Y: '#ffd34a', g: '#d9d9d9', s: '#c98a5a', o: '#333333', d: '#111111', r: '#b03030' });
   S.note = bake(['....kkk', '....kkk', '....k..', '....k..', '....k..', '.kkkk..', 'kkkkk..', 'kkkk...', '.kk....'], { k: '#ff5fa2' });
   S.heart = bake(['.rr.rr.', 'rrrrrrr', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], { r: '#ff3b5c', w: '#ffd0d8' });
   S.mic = bake(['..gggg..', '.gGggGg.', '.gggggg.', '.gGggGg.', '.gggggg.', '..gggg..', '...kk...', '.k.kk.k.', '..kkkk..', '...kk...', '...kk...', '.kkkkkk.'], { g: '#c9ccd6', G: '#8a8e9c', k: '#333844' });
-  // friends: WiseOne's build with their own hair, head ties and clothes (two breathing frames)
-  const HAIR = { fro: ['.....aaaaaa.....', '....aaaaaaaa....', '...aaaaaaaaaa...', '...aaaaaaaaaa...'], low: ['................', '.....aaaaaa.....', '....aaaaaaaa....', '...aaaaaaaaa....'], tie: ['...cc.yccc......', '..cccyccccc.....', '...cccyyccccc...', '...CcccccccCC...'], dreads: ['.....aaaaaa.....', '....aaaaaaaa....', '...aaaaaaaaaa...', '..aaaaaaaaaaa...'] };
-  const npc = (hair, pal, beard) => {
-    const P = heroPal({ c: '#f7931a', k: '#b8650a', e: '#1a1010', w: '#f2f2f2', m: '#2a1610', o: pal.h, ...pal }); if (pal.hair) P.a = pal.hair; if (!beard) P.m = P.s;
-    const mk = (rows) => both(rows.map((r) => r.split('')).map((r, y) => { if (y >= 5 && y <= 7 && hair === 'dreads') { r[2] = 'a'; r[3] = 'a'; } return r.join(''); }), P);
-    const f = (drop) => { const G = H_FRAMES[drop ? 'stand2' : 'stand'].slice(), o = 1 + (drop ? 1 : 0); for (let i = 0; i < 4; i++) G[o + i] = HAIR[hair][i]; if (drop) G[1] = '................'; return mk(G); };
-    const p1 = f(0), p2 = f(1); return { l: p1.l, r: p1.r, l2: p2.l, r2: p2.r };
+  // friends: the same skeleton in their own hair and clothes (two breathing frames)
+  const npc = (head, wear, pal, beard) => {
+    const P = heroPal({ c: '#f7931a', k: '#5a3a2a', e: '#1a1010', w: '#e8e4dc', m: '#2a1610', o: pal.h, ...pal }); if (pal.hair) P.a = pal.hair; if (!beard) P.m = P.S; P.r = '#a83a4a';
+    const st = { head, wear, scarf: pal.scarf }, a = FIG(P, st, 'stand'), b = FIG(P, st, 'stand2'); return { l: a.l, r: a.r, l2: b.l, r2: b.r };
   };
-  S.npc_ape = npc('low', { s: '#7a4a2e', h: '#ece6da', o: '#c9a24a', j: '#3a3a52', hair: '#16100e' });
-  S.npc_legend = npc('fro', { s: '#7a4428', h: '#2c7be5', o: '#bfe6ff', j: '#1d3557', hair: '#2a1a12' }, true);
-  S.npc_mystic = npc('tie', { s: '#9a6240', h: '#8a3ad0', o: '#ffd34a', j: '#3a1c5a', c: '#d060ff', hair: '#3a1a4a' });
-  S.npc_grandma = npc('tie', { s: '#a06a48', h: '#c8386a', o: '#ffd34a', j: '#7a2450', c: '#f2b705', hair: '#d9d9d9' });
-  S.npc_dev = npc('low', { s: '#6a3e28', h: '#16543c', o: '#5affa0', j: '#14241e', hair: '#0e0c0c' }, true);
-  S.npc_host = npc('dreads', { s: '#7a4a2e', h: '#f7931a', o: '#fff0c8', j: '#2a2e3a', hair: '#2a1a10' });
+  S.npc_ape = npc('low', 'kaftan', { s: '#7a4a2e', h: '#ece6da', o: '#c9a24a', j: '#d8d0c0', hair: '#16100e' });
+  S.npc_legend = npc('fro', 'jacket', { s: '#7a4428', h: '#2c6ac5', o: '#bfe6ff', j: '#1d2c47', hair: '#2a1a12' }, true);
+  S.npc_mystic = npc('tie', 'gown', { s: '#9a6240', h: '#7a34ba', o: '#ffd34a', j: '#4a2274', c: '#c060f0', hair: '#3a1a4a' });
+  S.npc_grandma = npc('tie', 'gown', { s: '#a06a48', h: '#b8325e', o: '#ffd34a', j: '#7a2450', c: '#f2b705', hair: '#d9d9d9' });
+  S.npc_dev = npc('low', 'jacket', { s: '#6a3e28', h: '#16543c', o: '#5affa0', j: '#1c2a26', hair: '#0e0c0c' }, true);
+  S.npc_host = npc('dreads', 'jacket', { s: '#7a4a2e', h: '#d87818', o: '#fff0c8', j: '#2a2e3a', hair: '#2a1a10' });
   // the ape picture the church guy shows
   S.ape = bake(['bbbbbbbbbb', 'byyyyyyyyb', 'byffffffyb', 'byfaaaffyb', 'byaeaeafyb', 'byaaaaafyb', 'byammaafyb', 'byfaaaffyb', 'byyyyyyyyb', 'bbbbbbbbbb'], { b: '#6b4a2a', y: '#f2e2a0', f: '#4ac0d0', a: '#8a6a3a', e: '#111111', m: '#d9b07a' }, false);
 
@@ -352,6 +280,7 @@ export function buildSprites(skin) {
   S.space = space(false); S.space2 = space(true);
   S.bubble = bake(['.wwwwwwwwwwww.', 'wwwwwwwwwwwwww', 'wwrrwrrwrrwrrw', 'wwrrwrrwrrwrrw', 'wwrrwrrwrrwrrw', 'wwwwwwwwwwwwww', 'wwrrwrrwrrwrrw', '.wwwwwwwwwwww.', '...ww.........', '..w...........'], { w: '#ffffff', r: '#ff2f5a' });
   S.fee = bake(['.yyyyyyyyyy.', 'yykkkykkkkyy', 'yykyykyykyyy', 'yykkkykkyyyy', 'yykyykyykyyy', 'yykyykkkkkyy', '.yyyyyyyyyy.'], { y: '#ffd34a', k: '#b02020' });
+  buildProps();
 }
 
 // scenery you walk past, painted with rects (bigger and more detailed than the string sprites)
@@ -365,7 +294,9 @@ function buildProps() {
     R(4, 1, 8, 1, '#6a6a8a'); R(3, 2, 10, 1, '#3a3a52'); R(4, 3, 8, 5, '#ffe49a'); R(5, 3, 3, 4, '#fffbe0'); R(4, 3, 1, 5, '#e0a040'); R(11, 3, 1, 5, '#e0a040'); R(5, 8, 6, 1, '#3a3a52');
     R(9, 12, 5, 8, K[0]); for (let i = 0; i < 4; i++) R(9, 12 + i * 2, 5, 1, K[(i + 1) % 4]); R(9, 11, 5, 1, '#6a6a8a');       // a little cloth banner
   });
-  S.bush = mk(24, 13, (R) => { const B = (x, y, r, c) => { for (let yy = -r; yy <= r; yy++) { const w = Math.round(Math.sqrt(r * r - yy * yy)); if (y + yy < 13) R(x - w, y + yy, w * 2 + 1, 1, c); } }; B(6, 9, 5, '#22703c'); B(17, 9, 5, '#22703c'); B(12, 6, 6, '#22703c'); B(5, 7, 4, '#36964a'); B(16, 7, 4, '#36964a'); B(11, 4, 4, '#36964a'); B(4, 5, 2, '#74cc5c'); B(10, 2, 2, '#74cc5c'); B(15, 5, 2, '#74cc5c'); for (const [x, y] of [[8, 8], [14, 9], [19, 8], [12, 6]]) R(x, y, 1, 1, '#ffd34a'); });
+  S.gen = mk(22, 16, (R) => { R(0, 2, 22, 1, '#d8402c'); R(0, 2, 1, 13, '#d8402c'); R(21, 2, 1, 13, '#8a2418'); R(0, 14, 22, 1, '#8a2418'); R(3, 4, 11, 9, '#e8b01e'); R(3, 4, 11, 1, '#ffe08a'); R(3, 10, 11, 3, '#a87410'); R(14, 6, 6, 7, '#3a3a4c'); R(15, 7, 4, 1, '#7a7a90'); R(15, 9, 4, 1, '#7a7a90'); R(5, 6, 4, 2, '#1a1424'); R(10, 6, 2, 2, '#f4f0e8'); R(6, 1, 5, 2, '#3a3a4c'); });
+  S.cans = mk(22, 15, (R) => { for (const [x, c, d, l] of [[0, '#e8b01e', '#a87410', '#ffe08a'], [11, '#2c6ac5', '#1a3f7a', '#7ab0f0']]) { R(x, 4, 10, 11, c); R(x, 4, 2, 11, d); R(x + 9, 4, 1, 11, l); R(x + 2, 1, 5, 1, c); R(x + 2, 1, 1, 3, c); R(x + 6, 1, 1, 3, c); R(x + 7, 2, 3, 2, '#d8402c'); for (let k = 0; k < 5; k++) { R(x + 3 + k, 7 + k, 1, 1, d); R(x + 7 - k, 7 + k, 1, 1, d); } } });
+  S.chair = mk(15, 19, (R) => { R(1, 0, 2, 11, '#e8e4f0'); R(3, 0, 1, 10, '#b4acc4'); R(1, 0, 8, 1, '#ffffff'); R(1, 10, 13, 2, '#e8e4f0'); R(1, 10, 13, 1, '#ffffff'); R(5, 5, 8, 1, '#d0c8dc'); R(12, 5, 1, 5, '#d0c8dc'); R(1, 12, 2, 7, '#b4acc4'); R(11, 12, 2, 7, '#e8e4f0'); });
   S.palm = mk(38, 46, (R) => {
     let bx = 0; for (let i = 0; i < 32; i++) { bx = 15 + Math.round(Math.sin((i / 32) * 1.5) * 5); const w = i < 5 ? 5 : i < 18 ? 4 : 3; R(bx, 45 - i, w, 1, i % 4 === 0 ? '#5e3a24' : '#9a6a40'); R(bx, 45 - i, 1, 1, '#c8945a'); R(bx + w - 1, 45 - i, 1, 1, '#5e3a24'); }
     const tx = bx + 1, ty = 14;
@@ -387,6 +318,68 @@ function buildProps() {
     R(3, 19, 30, 2, '#c08a50'); R(3, 19, 30, 1, '#e8b878'); R(5, 21, 2, 9, '#7a5236'); R(29, 21, 2, 9, '#7a5236'); R(7, 21, 22, 4, K[1]); for (let i = 0; i < 6; i++) R(7 + i * 4, 21, 2, 4, i & 1 ? K[2] : K[0]);
     for (let i = 0; i < 5; i++) { R(5 + i * 3, 16 - (i % 2), 3, 3 + (i % 2), i % 2 ? '#ff9a2a' : '#f0622a'); R(5 + i * 3, 16 - (i % 2), 1, 1, '#ffe0a0'); } for (let i = 0; i < 4; i++) { R(21 + i * 3, 16, 3, 3, '#5cb85a'); R(21 + i * 3, 16, 1, 1, '#c8f0a0'); }
   });
+  S.tank = mk(22, 27, (R) => { for (const x of [3, 17]) R(x, 17, 2, 10, '#5a3a44'); R(1, 16, 20, 2, '#8a5a50'); R(5, 21, 13, 1, '#5a3a44'); R(2, 2, 18, 14, '#2a2434'); R(2, 2, 4, 14, '#5a5470'); R(16, 2, 4, 14, '#1a1624'); for (const y of [5, 9, 13]) R(2, y, 18, 1, '#14101c'); R(5, 0, 12, 2, '#3a3448'); R(5, 0, 12, 1, '#7a7490'); });
+  S.dish = mk(18, 18, (R) => { for (let y = -7; y <= 7; y++) { const w = Math.round(Math.sqrt(49 - y * y)); R(8 - w, 8 + y, w * 2, 1, y < 0 ? '#d8d4e4' : '#a8a4bc'); } for (let y = -5; y <= 5; y++) { const w = Math.round(Math.sqrt(25 - y * y)); R(9 - w, 8 + y, w * 2, 1, '#8a86a4'); } R(9, 7, 7, 1, '#3a3448'); R(15, 5, 2, 3, '#d0202e'); R(8, 14, 2, 4, '#3a3448'); });
+  // market stalls: an awning you can stand on (its plank sits on top), goods, a cloth over the table
+  const goods = [['#ff9a2a', '#f0622a', '#5cb85a'], ['#d0202e', '#ffd34a', '#ff7a5a'], ['#c080ff', '#40c0d8', '#ffe08a']];
+  [0, 1, 2].forEach((n) => { S['decor_stall' + n] = mk(64, 48, (R) => {
+    const [a, b] = [['#e8453a', '#fff2d8'], ['#1f9a6a', '#fff2d8'], ['#3a78d0', '#ffe08a']][n];
+    R(3, 8, 3, 40, '#7a4a2a'); R(58, 8, 3, 40, '#7a4a2a'); R(6, 10, 52, 22, '#3a2434');
+    for (let i = 0; i < 8; i++) { const c = i & 1 ? b : a; R(i * 8, 2, 8, 9, c); R(i * 8 + 1, 11, 6, 2, c); R(i * 8 + 2, 13, 4, 1, c); R(i * 8, 9, 8, 1, dark(c, 0.2)); }
+    for (let i = 0; i < 4; i++) { R(10 + i * 13, 15, 1, 5, '#c0a070'); R(8 + i * 13, 19, 5, 7, goods[n][i % 3]); R(8 + i * 13, 19, 5, 1, '#ffffff'); }
+    R(0, 32, 64, 3, '#c08a50'); R(0, 32, 64, 1, '#f0c080'); for (let i = 0; i < 9; i++) for (let k = 0; k < 2; k++) { R(4 + i * 6.4, 26 + k * 3, 5, 4, goods[n][(i + k) % 3]); R(5 + i * 6.4, 26 + k * 3, 1, 1, '#fff6d8'); }
+    for (let x = 0; x < 64; x++) for (let y = 0; y < 13; y++) { const q = (x / 5) | 0; R(x, 35 + y, 1, 1, K[(q + ((y / 3) | 0) * (q & 1 ? 1 : 2) + n) % 4]); }
+  }); });
+  S.decor_bunting = mk(180, 34, (R) => { for (let x = 0; x < 180; x++) { const y = Math.round(Math.sin((x % 60) / 60 * Math.PI) * 9); R(x, y, 1, 1, '#5a3a44'); if (x % 9 === 2) for (let k = 0; k < 8; k++) R(x + (k >> 1), y + 1 + k, 7 - (k >> 1) * 2, 1, K[((x / 9) | 0) % 3]); } });
+  // the church: whitewashed, a blue tin roof, tall windows glazed in cloth colours, a belfry on the right
+  S.decor_church = mk(212, 170, (R) => {
+    const W1 = '#f4e8d0', W2 = '#d8c6a8', W3 = '#b89c84', B1 = '#3a78c0', B2 = '#285a98', B3 = '#7ab8ea';
+    R(4, 74, 146, 96, W1); R(140, 74, 10, 96, W2); R(4, 160, 146, 10, W3); R(4, 74, 146, 2, W2);
+    for (let k = 0; k < 40; k++) { R(k * 1.9 - 2, 74 - k, 154 - k * 3.8, 1, k % 4 === 3 ? B2 : B1); } for (let i = 0; i < 15; i++) for (let k = 0; k < 38; k++) { const x = i * 11 - 2; if (x > k * 1.9 && x < 150 - k * 1.9) R(x, 74 - k, 1, 1, B3); } R(-2, 74, 158, 3, B2);
+    const win = (x, y, w, h) => { R(x - 2, y - 2, w + 4, h + 4, W3); for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const arch = yy < w / 2 && (xx - w / 2 + 0.5) ** 2 + (yy - w / 2) ** 2 > (w / 2) ** 2; R(x + xx, y + yy, 1, 1, arch ? W1 : ['#f2b705', '#1f8a48', '#d0202e', '#3a9ad8'][(((xx / 4) | 0) + ((yy / 5) | 0)) % 4]); } for (let yy = 4; yy < h; yy += 5) R(x, y + yy, w, 1, '#4a3040'); R(x + (w >> 1), y, 1, h, '#4a3040'); };
+    win(20, 96, 13, 40); win(48, 96, 13, 40); win(108, 96, 13, 40);
+    R(72, 112, 26, 58, W3); for (let y = 0; y < 13; y++) R(85 - y, 112 - 13 + y, y * 2, 1, W3); R(75, 116, 20, 54, '#7a4428'); R(84, 116, 2, 54, '#4a2818'); R(75, 116, 20, 2, '#a86a40'); R(81, 142, 2, 3, '#ffd34a'); R(88, 142, 2, 3, '#ffd34a');
+    R(152, 46, 52, 124, W1); R(192, 46, 12, 124, W2); R(152, 160, 52, 10, W3); R(148, 44, 60, 4, B2); R(148, 44, 60, 1, B3); win(171, 100, 13, 34);
+    R(160, 50, 36, 34, '#4a3a58'); R(160, 50, 36, 5, '#32263e'); R(156, 84, 44, 3, W3);                                              // the open belfry
+    for (let k = 0; k < 26; k++) R(152 + k, 44 - k, 52 - k * 2, 1, k % 4 === 3 ? B2 : B1); R(177, 2, 3, 18, '#ffe08a'); R(172, 7, 13, 3, '#ffe08a');
+  });
+  S.bell = mk(20, 20, (R) => { R(8, 0, 4, 3, '#8a5a1a'); R(6, 2, 8, 4, '#ffd34a'); R(4, 6, 12, 7, '#f2b021'); R(2, 13, 16, 3, '#ffd34a'); R(4, 4, 3, 9, '#fff0a8'); R(14, 6, 2, 7, '#b87a14'); R(8, 16, 4, 3, '#8a5a1a'); });
+  // buses you can ride. Lamps on the nose, stripes, a slogan strip, people inside
+  const bus = (w, h, two) => mk(w, h, (R) => {
+    R(1, 2, w - 2, h - 9, '#ffc71f'); R(1, 2, w - 2, 1, '#fff0a0'); R(2, 1, w - 6, 1, '#fff0a0'); R(1, h - 12, w - 2, 5, '#c88a10'); R(1, h - 16, w - 2, 1, '#1a1420'); R(1, h - 14, w - 2, 1, '#1a1420');
+    for (let row = 0; row < (two ? 2 : 1); row++) for (let x = 4; x < w - 12; x += 11) { const y = 5 + row * 17; R(x, y, 9, 8, '#1f3a5a'); R(x, y, 9, 2, '#8ad0f0'); if ((x + row) % 3) { R(x + 3, y + 3, 4, 5, ['#6a3e28', '#8a5232', '#4a2a1a'][(x + row) % 3]); R(x + 2, y + 2, 5, 2, ['#1a1010', '#d0202e', '#1f8a48'][(x >> 1) % 3]); } }
+    R(w - 11, 5, 9, 10, '#1f3a5a'); R(w - 10, 5, 8, 4, '#a8e4ff'); R(w - 3, h - 15, 3, 3, '#fffbe0'); R(0, h - 15, 2, 3, '#ff4a3a'); if (two) { R(5, 15, w - 20, 6, '#d0202e'); for (let x = 8; x < w - 20; x += 5) R(x, 17, 3, 2, '#fff0c8'); }
+    for (const x of [8, w - 20]) { R(x, h - 9, 11, 9, '#14101a'); R(x + 1, h - 10, 9, 10, '#14101a'); R(x + 3, h - 7, 5, 5, '#8a8ea0'); R(x + 4, h - 6, 3, 3, '#3a3e4a'); }
+  });
+  S.canoe = mk(38, 13, (R) => { for (let y = 0; y < 7; y++) R(y * 0.7, 3 + y, 38 - y * 1.4, 1, y === 0 ? '#e0a060' : y < 3 ? '#a8683a' : '#7a4628'); R(0, 1, 4, 3, '#a8683a'); R(34, 1, 4, 3, '#a8683a'); R(0, 0, 3, 1, '#e0a060'); R(35, 0, 3, 1, '#e0a060'); for (let i = 0; i < 6; i++) R(6 + i * 5, 5, 3, 1, ['#f2b705', '#1f8a48', '#d0202e'][i % 3]); R(3, 10, 32, 1, '#d8f8f0'); });
+  S.bus_danfo = bus(52, 31, false); S.bus_molue = bus(84, 51, true);
+  // the swarm: scam DMs drained to purple, and the murk they bring
+  for (const k of ['a', 'b']) { const im = S['dm_' + k].r, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.55; q.fillStyle = '#8a2ad8'; q.fillRect(0, 0, c.width, c.height); S['swarm_' + k] = c; }
+  { const c = document.createElement('canvas'); c.width = 230; c.height = 4; const q = c.getContext('2d'), gr = q.createLinearGradient(0, 0, 230, 0); gr.addColorStop(0, 'rgba(28,4,48,0.94)'); gr.addColorStop(0.6, 'rgba(70,12,110,0.72)'); gr.addColorStop(1, 'rgba(120,30,170,0)'); q.fillStyle = gr; q.fillRect(0, 0, 230, 4); S.swarmFog = c; }
+  // background people: the friends' sprites, pushed back into the haze
+  for (const n of ['npc_ape', 'npc_legend', 'npc_mystic', 'npc_grandma', 'npc_host']) { const im = S[n].r, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.26; q.fillStyle = '#4a2a50'; q.fillRect(0, 0, c.width, c.height); S['shade_' + n] = c; S['shade_' + n + '_l'] = flip(c); }
+  // --- 2023: canvases to paint, speakers to jump on, a lantern to ride
+  S.canvasBlank = mk(20, 20, (R) => { R(0, 0, 20, 20, '#c89a50'); R(0, 0, 20, 1, '#ffe0a0'); R(2, 2, 16, 16, '#f4f0e4'); R(2, 16, 16, 2, '#d8d2c0'); for (let k = 0; k < 4; k++) { R(5 + k * 3, 6 + k * 2, 1, 1, '#c8c2b0'); R(14 - k * 3, 6 + k * 2, 1, 1, '#c8c2b0'); } });
+  const art = [['#2a1a5a', '#ff7a5a', '#ffd34a', '#ff4a8a'], ['#0c3a5a', '#38d0b0', '#f2f6ff', '#ffb040'], ['#5a1a4a', '#b06aff', '#ffb0d8', '#40e0ff'], ['#123a2a', '#f2b705', '#1f9a50', '#e8343a'], ['#7a2418', '#ffd34a', '#ff7a3a', '#fff2c0']];
+  S.paintings = art.map(([bg, a, b, c], n) => mk(20, 20, (R) => { R(0, 0, 20, 20, '#ffd34a'); R(0, 0, 20, 1, '#fff6c8'); R(2, 2, 16, 16, bg); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const u = x - 7.5, v = y - 7.5, q = n === 0 ? (Math.hypot(u, v + 2) < 4 ? a : y > 10 + Math.sin(x) ? c : 0) : n === 1 ? (Math.sin(x * 0.7) * 3 + 9 < y ? a : Math.hypot(u - 3, v + 4) < 2.5 ? b : 0) : n === 2 ? (Math.abs(u) + Math.abs(v) < 6 ? (Math.abs(u) + Math.abs(v) < 3 ? b : a) : (x + y) % 5 === 0 ? c : 0) : n === 3 ? ((x >> 2) + (y >> 2)) % 2 ? a : (x >> 1) % 2 ? b : c : (Math.hypot(u, v) % 4 < 2 ? a : b); if (q) R(2 + x, 2 + y, 1, 1, q); } }));
+  S.speaker = mk(32, 18, (R) => { R(0, 0, 32, 18, '#2a1c40'); R(0, 0, 32, 2, '#ff8ac8'); R(0, 0, 32, 1, '#ffd0ec'); R(30, 2, 2, 16, '#160c26'); for (const x of [8, 23]) { for (let y = -5; y <= 5; y++) { const w = Math.round(Math.sqrt(25 - y * y)); R(x - w, 10 + y, w * 2 + 1, 1, '#5a4480'); } for (let y = -3; y <= 3; y++) { const w = Math.round(Math.sqrt(9 - y * y)); R(x - w, 10 + y, w * 2 + 1, 1, '#140a24'); } R(x - 1, 9, 2, 2, '#ff5fa2'); } });
+  S.lantern = mk(50, 34, (R) => { R(2, 0, 46, 5, '#a8542a'); R(2, 0, 46, 1, '#ffc070'); for (let y = 0; y < 22; y++) { const w = 20 + Math.round(Math.sin((y / 22) * Math.PI) * 3); for (let x = -w; x < w; x++) R(25 + x, 5 + y, 1, 1, Math.abs(x) % 9 === 0 ? '#d8602a' : Math.hypot(x / 1.6, y - 12) < 7 ? '#fff4b8' : Math.hypot(x / 1.6, y - 12) < 11 ? '#ffd060' : '#ff9a3a'); } R(6, 27, 38, 3, '#a8542a'); for (let i = 0; i < 6; i++) R(9 + i * 6, 30, 1, 3, ['#f2b705', '#1f8a48', '#d0202e'][i % 3]); });
+  // --- Feb 2024: the court, the kiosks you hide under
+  S.hoop = mk(24, 44, (R) => { R(20, 2, 3, 42, '#4a4a66'); R(16, 0, 4, 26, '#f4f0ec'); R(16, 8, 4, 10, '#ff5a3a'); R(17, 10, 2, 6, '#f4f0ec'); R(1, 26, 16, 2, '#ff7a2a'); R(1, 26, 16, 1, '#ffb070'); for (let y = 0; y < 10; y++) for (let x = 0; x < 14; x++) if ((x + y) % 4 === 0 && x > y / 3 && x < 14 - y / 3) R(2 + x, 28 + y, 1, 1, '#e8e4f0'); });
+  { const c = document.createElement('canvas'); c.width = 302; c.height = 71; const g = c.getContext('2d'), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };   // (no outline: a fence should stay light)
+    R(0, 0, 302, 67, 'rgba(60,40,90,0.28)'); for (let x = -70; x < 302; x += 10) for (let y = 0; y < 66; y++) { g.fillStyle = 'rgba(210,196,236,0.26)'; g.fillRect(x + y, y, 1, 1); g.fillRect(x + 70 - y, y, 1, 1); }
+    for (let x = 0; x < 302; x += 60) { R(x, 0, 2, 67, '#7a6a9c'); R(x, 0, 1, 67, '#b8a8d8'); } R(0, 0, 302, 2, '#b8a8d8'); R(0, 66, 302, 5, '#c8683a'); R(0, 66, 302, 1, '#fff0d8');
+    for (const x of [76, 206]) { R(x, 46, 34, 3, '#c08a50'); R(x, 46, 34, 1, '#f0c080'); R(x + 3, 49, 3, 18, '#7a4a2a'); R(x + 28, 49, 3, 18, '#7a4a2a'); } S.decor_court = c; }
+  S.decor_kiosk = mk(52, 52, (R) => { R(3, 10, 3, 42, '#4a3468'); R(46, 10, 3, 42, '#4a3468'); R(6, 12, 40, 30, '#1a0e30'); R(0, 4, 52, 8, '#8a3ac8'); for (let i = 0; i < 7; i++) R(i * 8, 4, 4, 8, '#e8c8ff'); R(0, 3, 52, 1, '#ffffff'); R(0, 12, 52, 2, '#5a2090'); R(0, 40, 52, 3, '#7a5a98'); R(0, 40, 52, 1, '#c8a8e8'); R(2, 43, 48, 9, '#3a2058'); for (let i = 0; i < 5; i++) R(8 + i * 8, 33, 5, 7, ['#ff5fa2', '#40e8ff', '#ffc23a'][i % 3]); R(18, 18, 16, 9, '#40e8ff'); R(20, 20, 12, 5, '#0c2038'); R(22, 22, 8, 1, '#40e8ff'); });
+  S.decor_seats = mk(230, 26, (R) => { for (let i = 0; i < 14; i++) { const x = i * 16 + 3; R(x + 2, 4, 8, 9, '#1c0c30'); R(x + 3, 0, 6, 6, '#1c0c30'); R(x, 13, 13, 13, '#4a1a5a'); R(x, 13, 13, 2, '#8a3a98'); R(x + 5, 3, 1, 1, '#ff5fa2'); R(x + 7, 3, 1, 1, '#ff5fa2'); } });
+  // --- 2024: scaffolding of the building he stopped drawing, the studio, AIR
+  S.decor_scaffold = mk(120, 110, (R) => { for (const x of [4, 58, 112]) { R(x, 0, 3, 110, '#8a8a98'); R(x, 0, 1, 110, '#c0c0cc'); } for (const y of [14, 62]) { R(0, y, 120, 3, '#a08868'); R(0, y, 120, 1, '#d0b890'); } for (let k = 0; k < 48; k++) { R(6 + k * 1.1, 17 + k * 0.92, 1, 1, '#7a7a88'); R(112 - k * 1.1, 17 + k * 0.92, 1, 1, '#7a7a88'); } R(16, 70, 34, 26, '#e8f0f8'); R(16, 70, 34, 1, '#ffffff'); for (let k = 0; k < 4; k++) { R(20 + k * 7, 74, 1, 18, '#5a88c8'); R(18, 76 + k * 5, 30, 1, '#5a88c8'); } });
+  S.decor_studio = mk(110, 60, (R) => { R(0, 0, 110, 60, '#4a3a6a'); R(0, 0, 110, 2, '#8a72b8'); R(4, 6, 60, 30, '#1c1430'); for (let i = 0; i < 14; i++) { const h = 4 + hash(i, 3) * 20; R(7 + i * 4, 33 - h, 3, h, ['#ff5fa2', '#7fdbff', '#ffd34a'][i % 3]); } R(70, 8, 34, 28, '#2a1c44'); for (const y of [15, 29]) for (let q = -5; q <= 5; q++) { const w = Math.round(Math.sqrt(25 - q * q)); R(87 - w, y + q, w * 2, 1, '#6a5490'); } R(0, 42, 110, 4, '#c08a50'); for (let i = 0; i < 20; i++) { R(6 + i * 4, 46, 3, 8, '#fff6e8'); if (i % 7 !== 2 && i % 7 !== 6) R(8 + i * 4, 46, 2, 5, '#1c1430'); } });
+  S.cloudlet = mk(48, 14, (R) => { for (let x = 0; x < 48; x++) { const e = Math.min(x, 47 - x), t = Math.max(0, 3 - e * 0.6), b = 9 + Math.sin(x * 0.7) * 2 - Math.max(0, 4 - e); R(x, 1 + t, 1, b, '#ffffff'); R(x, 1 + t + b - 3, 1, 3, '#c0e0f4'); } });
+  S.blimp = mk(96, 44, (R) => { for (let y = -15; y <= 15; y++) { const w = Math.round(Math.sqrt(1 - (y / 15.5) ** 2) * 44); R(46 - w, 16 + y, w * 2, 1, y < -6 ? '#ffffff' : y < 5 ? '#e0f2ff' : '#a8d0ee'); } R(86, 6, 9, 20, '#5ab0e8'); R(38, 31, 20, 8, '#5a7a98'); R(40, 33, 16, 3, '#c8f0ff'); const T = { A: ['0110', '1001', '1111', '1001', '1001'], I: ['111', '010', '010', '010', '111'], R: ['1110', '1001', '1110', '1010', '1001'] }; let x = 20; for (const ch of 'AIR') { T[ch].forEach((r, y) => [...r].forEach((v, k) => { if (v === '1') R(x + k * 3, 8 + y * 3, 3, 3, '#2c7be5'); })); x += T[ch][0].length * 3 + 4; } });
+  // --- 2025: the stream set
+  S.decor_screen = mk(100, 62, (R) => { R(46, 48, 8, 14, '#1c2450'); R(0, 0, 100, 50, '#0c1030'); R(0, 0, 100, 2, '#7aa8ff'); R(3, 4, 94, 42, '#5a1a9a'); for (let y = 0; y < 42; y += 3) R(3, 4 + y, 94, 1, '#6a28b0'); R(32, 12, 36, 30, '#2a0c50'); R(40, 14, 20, 6, '#f7931a'); R(56, 18, 8, 2, '#b8650a'); R(42, 20, 16, 9, '#8a5232'); R(45, 23, 2, 2, '#1a1010'); R(53, 23, 2, 2, '#1a1010'); R(38, 29, 24, 13, '#23262e'); R(6, 7, 16, 7, '#ff2f45'); for (let i = 0; i < 3; i++) R(8 + i * 4, 9, 3, 3, '#ffffff'); for (let i = 0; i < 6; i++) { R(74, 9 + i * 6, 5, 3, ['#ffd34a', '#7fe8ff', '#ff8ad8'][i % 3]); R(80, 9 + i * 6, 8 + (i * 5) % 8, 3, '#d8c8ff'); } });
+  S.decor_booth = mk(56, 60, (R) => { R(6, 12, 44, 48, '#24407a'); R(6, 12, 2, 48, '#7aa8ff'); R(0, 4, 56, 9, '#ffd34a'); for (let i = 0; i < 7; i++) R(i * 8 + 2, 4, 4, 9, '#1a1420'); R(0, 3, 56, 1, '#fff6c8'); R(14, 20, 28, 16, '#0c1838'); R(16, 22, 24, 12, '#8ad0ff'); R(24, 24, 8, 10, '#8a5232'); R(22, 22, 12, 3, '#1a1420'); R(12, 40, 32, 10, '#e8f0ff'); R(15, 43, 18, 1, '#24407a'); R(15, 46, 24, 1, '#24407a'); });
   S.server = mk(16, 30, (R) => { R(0, 0, 16, 30, '#123c30'); R(0, 0, 16, 1, '#4ad890'); R(0, 0, 1, 30, '#2a8a62'); R(13, 0, 3, 30, '#0a2a20'); for (let i = 0; i < 6; i++) { R(2, 3 + i * 4, 10, 3, '#06201a'); for (let k = 0; k < 4; k++) R(3 + k * 2, 4 + i * 4, 1, 1, hash(i, k) > 0.4 ? '#5affa0' : hash(k, i) > 0.7 ? '#ffd66a' : '#1a5a44'); } R(1, 28, 14, 2, '#06201a'); });
   S.sign = mk(16, 14, (R) => { R(7, 8, 2, 6, '#6a4028'); R(7, 8, 1, 6, '#a06a40'); R(0, 0, 16, 9, '#a86a3a'); R(0, 0, 16, 1, '#e0a464'); R(0, 8, 16, 1, '#6a4028'); R(1, 1, 14, 7, '#fff0cc'); R(1, 7, 14, 1, '#dcc496'); R(3, 2, 7, 1, '#7a4a2a'); R(3, 4, 10, 1, '#7a4a2a'); R(3, 6, 5, 1, '#7a4a2a'); R(12, 2, 1, 1, '#d0202e'); });
   const FLAG = (on, f) => mk(18, 27, (R) => {                                      // checkpoint: a strip of cloth that unrolls when you reach it
@@ -439,55 +432,52 @@ export function wovenLogo() {
 // ---------- tiles & backgrounds ----------
 export function hash(x, y) { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 
-// The ground is cloth (the game is called Woven Out): a basket-weave body that darkens with depth, stitched motifs buried in it,
-// and on every surface you can stand on a bright woven band with a fringe of loose threads.
+// The ground is cloth (the game is called Woven Out): one deep, quiet twill that sinks into shadow, and along every surface you can
+// stand on a slim woven selvedge: a lit edge, a plain stripe, and every few tiles a run of kente. Loose threads hang from it.
 export function drawGroundTile(g, x, y, top, pal, tx, ty, o = {}) {
-  const depth = Math.min(o.depth || 0, 5), body = dark(pal.body, depth * 0.13), hi = light(body, 0.075), lo = dark(body, 0.2), mid = dark(body, 0.08);
-  for (let cy = 0; cy < 4; cy++) for (let cx = 0; cx < 4; cx++) {            // over, under: 4 px cells
-    const X = x + cx * 4, Y = y + cy * 4, over = (cx + cy) & 1;
-    g.fillStyle = over ? body : mid; g.fillRect(X, Y, 4, 4);
-    if (over) { g.fillStyle = hi; g.fillRect(X, Y, 4, 1); g.fillStyle = lo; g.fillRect(X, Y + 3, 4, 1); g.fillStyle = mid; g.fillRect(X, Y + 2, 4, 1); }
-    else { g.fillStyle = lo; g.fillRect(X + 3, Y, 1, 4); g.fillStyle = body; g.fillRect(X + 1, Y, 1, 4); }
-  }
-  // now and then a motif stitched into the cloth: a stepped diamond, or a few loose stitches
-  const r = hash(tx * 131 + ty * 57, ty * 97 + tx * 23), ink = hexMix(body, pal.edge2, 0.5 - depth * 0.06), ink2 = hexMix(body, pal.accent || pal.edge, 0.55 - depth * 0.07);
-  if (!top && r > 0.89) { for (let k = 0; k < 4; k++) { g.fillStyle = k & 1 ? ink2 : ink; g.fillRect(x + 7 - k, y + 4 + k, 2 + k * 2, 1); g.fillRect(x + 7 - k, y + 10 - k, 2 + k * 2, 1); } g.fillStyle = body; g.fillRect(x + 7, y + 7, 2, 1); }
-  else if (r < 0.16) { g.fillStyle = ink; const sy = y + (top ? 11 : 6); for (let k = 0; k < 4; k++) g.fillRect(x + 2 + k * 3, sy + (k & 1), 2, 1); }
-  // selvedge down exposed sides, hem along the underside
-  const sel = hexMix(body, pal.edge2, 0.6);
-  if (o.left) { g.fillStyle = OUTLINE; g.fillRect(x, y, 1, 16); g.fillStyle = sel; for (let k = 0; k < 16; k += 4) g.fillRect(x + 1, y + k, 2, 2); }
-  if (o.right) { g.fillStyle = OUTLINE; g.fillRect(x + 15, y, 1, 16); g.fillStyle = dark(sel, 0.3); for (let k = 0; k < 16; k += 4) g.fillRect(x + 13, y + k, 2, 2); }
-  if (o.bottom) { g.fillStyle = OUTLINE; g.fillRect(x, y + 15, 16, 1); g.fillStyle = sel; for (let k = 1; k < 16; k += 4) g.fillRect(x + k, y + 13, 2, 1); }
+  const depth = Math.min(o.depth || 0, 5), base = dark(pal.body, 0.16 + depth * 0.13);
+  for (let r = 0; r < 16; r++) { g.fillStyle = dark(base, (r / 16) * 0.13); g.fillRect(x, y + r, 16, 1); }
+  const tw = light(base, 0.05), sh = dark(base, 0.16), wx = tx * 16, wy = ty * 16;
+  for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) { const k = (wx + c + (wy + r) * 1) % 8; if (k === 0) { g.fillStyle = tw; g.fillRect(x + c, y + r, 1, 1); } else if (k === 1 && r & 1) { g.fillStyle = sh; g.fillRect(x + c, y + r, 1, 1); } }
+  if (!top && depth < 4 && hash(tx * 131 + ty * 57, ty * 97 + tx * 23) > 0.965) { const a = hexMix(base, pal.accent || pal.edge, 0.32), b = hexMix(base, pal.edge2, 0.42); for (let k = 0; k < 4; k++) { g.fillStyle = k & 1 ? a : b; g.fillRect(x + 7 - k, y + 4 + k, 2 + k * 2, 1); g.fillRect(x + 7 - k, y + 10 - k, 2 + k * 2, 1); } }
+  const rim = hexMix(base, pal.edge2, 0.45);
+  if (o.left) { g.fillStyle = OUTLINE; g.fillRect(x, y, 1, 16); g.fillStyle = rim; g.fillRect(x + 1, y, 1, 16); }
+  if (o.right) { g.fillStyle = OUTLINE; g.fillRect(x + 15, y, 1, 16); g.fillStyle = dark(rim, 0.35); g.fillRect(x + 14, y, 1, 16); }
+  if (o.bottom) { g.fillStyle = OUTLINE; g.fillRect(x, y + 15, 16, 1); for (let k = 1; k < 16; k += 3) { g.fillStyle = rim; g.fillRect(x + k, y + 12 + (hash(tx * 16 + k, ty) * 3 | 0), 1, 3); } }
   if (top) {
-    // the band: 1 lit thread, 1 edge, 4 rows of pattern (warp stripes and stepped blocks take turns every 8 px), 1 dark thread
-    const A = pal.edge, B = pal.edge2, C = pal.accent || light(pal.edge, 0.5), N = dark(pal.edge2, 0.62);
-    g.fillStyle = light(A, 0.5); g.fillRect(x, y, 16, 1); g.fillStyle = A; g.fillRect(x, y + 1, 16, 1);
-    for (let h = 0; h < 2; h++) {
-      const X = x + h * 8, k = (tx * 2 + h) % 4;
-      if (k & 1) { for (let i = 0; i < 8; i++) { g.fillStyle = [B, B, N, C, C, N, A, A][i]; g.fillRect(X + i, y + 2, 1, 4); } }
-      else {
-        g.fillStyle = k ? N : B; g.fillRect(X, y + 2, 8, 4); g.fillStyle = k ? A : C;
-        g.fillRect(X + 3, y + 2, 2, 1); g.fillRect(X + 2, y + 3, 4, 1); g.fillRect(X + 1, y + 4, 6, 1); g.fillRect(X + 3, y + 5, 2, 1); g.fillStyle = k ? C : N; g.fillRect(X + 3, y + 4, 2, 1);
-      }
-    }
-    g.fillStyle = N; g.fillRect(x, y + 6, 16, 1); g.fillStyle = dark(body, 0.45); g.fillRect(x, y + 7, 16, 1);
-    for (let i = 0; i < 16; i += 2) { const d = hash(tx * 16 + i, ty * 3 + 1), n = 1 + (d * 4 | 0); g.fillStyle = i % 4 ? B : hexMix(A, B, 0.5); g.fillRect(x + i, y + 7, 1, n); if (n === 4) { g.fillStyle = C; g.fillRect(x + i, y + 7 + n, 1, 1); } }
-    if (o.left) { g.fillStyle = OUTLINE; g.fillRect(x, y + 1, 1, 6); g.clearRect(x, y, 1, 1); }
-    if (o.right) { g.fillStyle = OUTLINE; g.fillRect(x + 15, y + 1, 1, 6); g.clearRect(x + 15, y, 1, 1); }
+    const A = pal.edge, B = pal.edge2, C = pal.accent || light(pal.edge, 0.5), N = dark(pal.edge2, 0.66), run = ((tx % 7) + 7) % 7;
+    g.fillStyle = light(A, 0.45); g.fillRect(x, y, 16, 1); g.fillStyle = hexMix(A, B, 0.35); g.fillRect(x, y + 1, 16, 1); g.fillStyle = N; g.fillRect(x, y + 2, 16, 3); g.fillStyle = hexMix(N, B, 0.45); g.fillRect(x, y + 3, 16, 1);
+    if (run < 2) for (let i = 0; i < 16; i++) { const u = (i + run * 16) % 16, cols = u < 6 ? [B, C, B] : u < 8 ? [N, N, N] : u < 14 ? [A, u & 1 ? N : A, A] : [N, N, N]; cols.forEach((c, k) => { g.fillStyle = c; g.fillRect(x + i, y + 2 + k, 1, 1); }); }
+    g.fillStyle = dark(base, 0.5); g.fillRect(x, y + 5, 16, 2);
+    for (let i = 0; i < 16; i++) { const d = hash(wx + i, ty * 3 + 1); if (d > 0.7) { const n = 2 + ((d - 0.7) * 26 | 0); g.fillStyle = d > 0.95 ? C : hexMix(base, B, 0.7); g.fillRect(x + i, y + 5, 1, n); } }
+    if (o.left) g.clearRect(x, y, 1, 1); if (o.right) g.clearRect(x + 15, y, 1, 1);
   }
 }
+// a rooftop building seen from the street: plaster, floor lines, shuttered windows with someone home behind a few
+export function drawWallTile(g, x, y, tx, ty, o) {
+  const wall = ['#6a3450', '#7a4048', '#54305a', '#45365e'][o.house % 4], lo = dark(wall, 0.25), hi = light(wall, 0.12);
+  g.fillStyle = wall; g.fillRect(x, y, 16, 16);
+  for (let i = 0; i < 5; i++) { g.fillStyle = hash(tx * 9 + i, ty * 7) > 0.5 ? hi : lo; g.fillRect(x + ((hash(tx + i, ty * 5) * 13) | 0), y + ((hash(tx * 3, ty + i * 9) * 15) | 0), 3, 1); }
+  if (o.depth % 3 === 1) { g.fillStyle = lo; g.fillRect(x, y + 15, 16, 1); g.fillStyle = hi; g.fillRect(x, y + 14, 16, 1); }
+  if (o.depth % 3 !== 0 && tx % 2 === 0 && !o.left && !o.right) {
+    const lit = hash(tx * 17, ty * 31) > 0.45;
+    if (o.depth % 3 === 1) { g.fillStyle = OUTLINE; g.fillRect(x + 3, y + 3, 10, 10); g.fillStyle = lit ? '#ffc768' : '#2e1a40'; g.fillRect(x + 4, y + 4, 8, 8); g.fillStyle = lit ? '#fff0b0' : '#4a2c5c'; g.fillRect(x + 4, y + 4, 8, 2); g.fillStyle = OUTLINE; g.fillRect(x + 7, y + 4, 1, 8); if (hash(tx, ty * 3) > 0.6) { g.fillStyle = ['#1f8a48', '#d0202e', '#f2b705'][tx % 3]; g.fillRect(x + 4, y + 4, 3, 7); } g.fillStyle = hi; g.fillRect(x + 2, y + 13, 12, 1); }
+  }
+  if (o.left) { g.fillStyle = OUTLINE; g.fillRect(x, y, 1, 16); g.fillStyle = light(wall, 0.35); g.fillRect(x + 1, y, 1, 16); }
+  if (o.right) { g.fillStyle = OUTLINE; g.fillRect(x + 15, y, 1, 16); g.fillStyle = lo; g.fillRect(x + 12, y, 3, 16); }
+}
+// a thin deck: boards on a steel lip. World.bake() gives every run of them legs or ropes, so nothing just floats
 export function drawPlank(g, x, y, pal) {
-  const p = pal.plank;
-  g.fillStyle = OUTLINE; g.fillRect(x, y - 1, 16, 8);
-  g.fillStyle = p; g.fillRect(x, y, 16, 6);
-  g.fillStyle = light(p, 0.45); g.fillRect(x, y, 16, 1);
-  g.fillStyle = light(p, 0.12); g.fillRect(x, y + 1, 16, 1);
-  g.fillStyle = pal.plank2; g.fillRect(x, y + 4, 16, 2);
-  g.fillStyle = dark(p, 0.2); g.fillRect(x + 5, y + 2, 5, 1); g.fillRect(x + 9, y + 3, 4, 1);
-  // cloth lashed around each join
-  g.fillStyle = pal.edge2; g.fillRect(x, y, 3, 6); g.fillStyle = pal.accent || pal.edge; g.fillRect(x + 1, y, 1, 6); g.fillStyle = light(pal.edge2, 0.35); g.fillRect(x, y, 3, 1);
-  g.fillStyle = OUTLINE; g.fillRect(x + 3, y, 1, 6);
-  g.fillStyle = pal.edge2; g.fillRect(x + 1, y + 7, 1, 2);
+  const p = hexMix(pal.plank, '#8a7a78', 0.3);
+  g.fillStyle = OUTLINE; g.fillRect(x, y, 16, 6);
+  g.fillStyle = light(p, 0.4); g.fillRect(x, y, 16, 1); g.fillStyle = p; g.fillRect(x, y + 1, 16, 2);
+  g.fillStyle = dark(p, 0.35); g.fillRect(x + 5, y + 1, 1, 2); g.fillRect(x + 13, y + 1, 1, 2);
+  g.fillStyle = dark(pal.plank2, 0.35); g.fillRect(x, y + 3, 16, 2);
+}
+export function drawSupports(g, x0, x1, y, foot, pal) {
+  const c = dark(hexMix(pal.plank2, '#5a5468', 0.5), 0.3), l = hexMix(c, pal.edge, 0.3);
+  if (foot) { for (const x of [x0 + 2, x1 - 4]) { g.fillStyle = OUTLINE; g.fillRect(x - 1, y + 5, 4, foot - y - 5); g.fillStyle = c; g.fillRect(x, y + 5, 2, foot - y - 5); g.fillStyle = l; g.fillRect(x, y + 5, 1, foot - y - 5); } const a = x0 + 4, b = x1 - 4; g.fillStyle = c; for (let yy = y + 6; yy + 14 < foot; yy += 28) for (let k = 0; k <= b - a; k++) g.fillRect(a + k, Math.round(yy + (k / (b - a)) * Math.min(24, foot - yy - 4)), 1, 1); }
+  else for (const [x, d] of [[x0 + 3, -1], [x1 - 4, 1]]) for (let k = 0; y - k > -4; k++) { g.globalAlpha = Math.max(0, 0.95 - k / 150); g.fillStyle = k % 6 < 3 ? '#d8c09a' : '#8a7454'; g.fillRect(Math.round(x + d * k * 0.05), y - k, 1, 1); g.globalAlpha = 1; }
 }
 export function drawRug(g, x, y, shake = 0) {
   x += shake ? ((Math.random() * 3) | 0) - 1 : 0;

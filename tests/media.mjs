@@ -56,6 +56,7 @@ check(await ev(() => window.__trenches.media.track.rev === false && window.__tre
 await ev(() => { window.__trenches.world.p.dead = 0; });
 // bear market sinks the song
 await ev(() => window.__trenches.startLevel(3)); await skipStory(); await until(() => window.__trenches.state === 'play');
+await ev(() => { const w = window.__trenches.world; w.freeze = 0; w.p.x = w.L.marketAt * 16 + 20; w.p.y = 13 * 16; w.p.vy = 0; w.p.hurt = 1e6; }); await wait(100);   // the market opens after the studio
 await ev(() => { window.__trenches.world.market.t = 7.5; }); await wait(300);
 check(await ev(() => window.__trenches.media.fx.rate < 1 && window.__trenches.media.fx.lpf < 2000), 'a bear market slows and darkens the music');
 await ev(() => { window.__trenches.world.market.t = 0.5; }); await wait(300);

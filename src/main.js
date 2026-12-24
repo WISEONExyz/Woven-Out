@@ -8,7 +8,7 @@ import CREATOR from './creator-ghosts.json';
 import { HOOPS_FOES, hoopsCall, HOOPS_OVER } from './media-catalog.js';   // AOWISEONE's own runs per chapter id: { time, track } (see AGENTS.md, Modes)
 import { World } from './world.js';
 import { GI } from './gi.js';
-import { initAudio, sfx, setVolumes, setHostMuted, setPaused, playSong, musicMode, musicTick } from './audio.js';
+import { initAudio, sfx, setVolumes, setHostMuted, setPaused, playSong, setTune, musicMode, musicTick } from './audio.js';
 import { loadMedia, say as mediaSay, stopVoice, music as mediaMusic, stopMusic, updateAudioFx, imgUrl, img as mediaImg, credits as mediaCredits, count as mediaCount, mediaState } from './media.js';
 
 const started = og.init();
@@ -25,6 +25,12 @@ if (save.ghost === undefined) save.ghost = true;
 if (save.crt === undefined) save.crt = true;
 save.scores ||= {}; save.hiscores ||= {}; save.initials ||= 'WIS';
 save.hoops ||= { best: 0, runs: 0 };
+// a rebuilt year: times and ghosts from its old, shorter layout can't be compared, so they go (clears, art, badges, scores and coins stay)
+save.layout ||= {};
+for (const L of LEVELS) if (L.layout && save.layout[L.id] !== L.layout) {
+  const b = save.best[L.id]; if (b) { b.time = undefined; b.fastest = undefined; } delete ghosts[L.id];
+  save.layout[L.id] = L.layout; saveGhosts();
+}
 save.light ||= 'auto';                       // Lighting: auto | on | off (radiance cascades, gi.js)
 // a player who already cleared a chapter before the Academy existed doesn't get forced into it
 if (save.unlocked > 1 && !save.tutorialDone) save.tutorialDone = 'skipped';
@@ -255,6 +261,7 @@ const ui = {
   levelDone(w) { setTimeout(() => showDrop(w), 700); },
   gulag(w) { enterCourt(w); },
   music(m) { musicMode(m === 'market' ? 'boss' : m); mediaMusic(m === 'level' ? cur().theme.key : m); },   // 'market': THE MARKET's loop (boss loop / chiptune boss mode if absent)
+  tune(m) { setTune(m); },
   say(speaker, text) { mediaSay(speaker, text); },
 };
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
@@ -308,7 +315,7 @@ function chapters() {
     b.innerHTML = `<span class="yr"></span><span class="nm"></span><span class="st"></span><span class="bd"></span>`;
     b.querySelector('.yr').textContent = L.year;
     b.querySelector('.nm').textContent = locked ? 'Locked' : L.title;
-    b.querySelector('.st').textContent = best ? `${best.coins} coins · ${fmt(best.time)}` : locked ? '' : 'Not cleared';
+    b.querySelector('.st').textContent = best ? `${best.coins} coins${best.time ? ' · ' + fmt(best.time) : ' · no time on the new layout yet'}` : locked ? '' : 'Not cleared';
     if (!locked) {
       const bg = save.badges[L.id] || {}, got = (save.nfts[L.id] || []).length;
       b.querySelector('.bd').innerHTML = BADGES.map((x) => `<i class="${bg[x.k] ? 'on' : ''}" title="${x.name}: ${x.how}">${x.icon}</i>`).join('') + `<em>${got}/3 art</em>` + (save.bear[L.id] ? '<em class="bear">🐻 cleared</em>' : '');
@@ -700,7 +707,7 @@ function wallet() {
     b.className = 'skin' + (save.skin === k ? ' on' : '') + (ok ? '' : ' locked');
     b.disabled = !ok;
     const prevSkin = save.skin; buildHero(k);
-    const cv = document.createElement('canvas'); const hs = S.hero_stand.r; cv.width = hs.width; cv.height = hs.height; cv.getContext('2d').drawImage(hs, 0, 0);
+    const cv = document.createElement('canvas'); const hs = S.hero_stand.r; cv.width = 22; cv.height = 32; cv.getContext('2d').drawImage(hs, -7, 0);
     buildHero(prevSkin);
     b.appendChild(cv);
     const t = document.createElement('span'); t.textContent = ok ? v.name : v.need === 'vaults' ? 'open all 6 seals' : `${v.need} badges`; b.appendChild(t);
@@ -853,13 +860,14 @@ let last = performance.now();
 const prof = { avg: 0, max: 0 };
 const demoInput = { left: false, right: false, jump: false, jumpPressed: false };
 // ---------- attract mode: the title idles for 6 s → the years play behind one-line captions (any press returns) ----------
+const at = (i, x) => (LEVELS[i].at ? LEVELS[i].at(x) : x);     // old column → column on the rebuilt layout
 const ATTRACT = [
-  { i: 0, x: 26, cap: 'A true story, 2021 → 2026. It starts with ₦2,000 and a new obsession.' },
-  { i: 2, x: 104, cap: 'THE SPACE: a whole room is told the fake account is you. Prove them wrong.' },
-  { i: 4, x: 62, cap: 'Dash INTO a scammer to take over their account. Fly as a scam DM. Fire their fees back.' },
-  { i: 3, x: 96, cap: 'Bull runs make you light. Bear markets rain red candles.' },
-  { i: 1, x: 40, cap: 'Made a mistake? Hold R to rewind time. It even undoes a fall.' },
-  { i: 5, x: 22, cap: 'The Kente Seal decrypts scam messages and shows the hidden path.' },
+  { i: 0, x: at(0, 26), cap: 'A true story, 2021 → 2026. It starts with ₦2,000 and a new obsession.' },
+  { i: 2, x: at(2, 104), cap: 'THE SPACE: a whole room is told the fake account is you. Prove them wrong.' },
+  { i: 4, x: at(4, 62), cap: 'Dash INTO a scammer to take over their account. Fly as a scam DM. Fire their fees back.' },
+  { i: 3, x: at(3, 96), cap: 'Bull runs make you light. Bear markets rain red candles.' },
+  { i: 1, x: at(1, 40), cap: 'Made a mistake? Hold R to rewind time. It even undoes a fall.' },
+  { i: 5, x: at(5, 22), cap: 'The Kente Seal decrypts scam messages and shows the hidden path.' },
 ];
 let idleT = 0, attract = -1, attractT = 0, wokeAt = -1e9, handheldOn = false;   // handheldOn: the first press booted it
 function attractStep() {

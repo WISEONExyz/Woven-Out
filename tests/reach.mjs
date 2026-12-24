@@ -5,6 +5,7 @@ const NODASH = !!process.env.NODASH || process.argv.includes('--nodash');
 // Gas gates are treated as paid. Spikes and pits are fatal.
 import { LEVELS, SECRET, H, NFT_NEEDS } from '../src/levels.js';
 import { PHYS } from '../src/world.js';
+import { trafficAt, lanternPath, LANTERN_W, PAD_V } from '../src/scenes.js';
 const { STEP, RUN, ACC, AIR_ACC, GRAV, FALL_MAX, JUMP, DJUMP, PW, PH, DASH_V, DASH_T } = PHYS;
 const TS = 16;
 let failed = 0;
@@ -26,15 +27,23 @@ for (const L of [...LEVELS, SECRET]) {   // 2027's hidden planks (h) count: the 
     if (c === 'M') plats.push({ x0: x * TS - 34, x1: x * TS + 32 + 34, y: y * TS });
     if (c === 'P') { const base = { x0: x * TS, x1: x * TS + 32, y: y * TS, pump: y * TS - 5 * TS }; plats.push(base); plats.push({ x0: x * TS, x1: x * TS + 32, y: y * TS - 5 * TS }); }
   }
+  // moving traffic: the convoy as it stands at one instant (the gaps between buses never change, so if you can cross it frozen you can cross it moving)
+  for (const r of L.traffic || []) for (const q of trafficAt(r, 2)) if (q.w > PW) plats.push({ x0: q.x, x1: q.x + q.w, y: q.y });
+  // clouds hold until they vanish; a lantern can be stepped off anywhere on its path (it always starts at the first point);
+  // speakers throw you: a taller jump from their top
+  for (const c of L.clouds || []) plats.push({ x0: c.x * TS, x1: (c.x + c.w) * TS, y: c.y * TS });
+  for (const l of L.lanterns || []) { const pts = lanternPath(l); plats.push({ x0: pts[0][0], x1: pts[0][0] + LANTERN_W, y: Math.round(pts[0][1]), ride: pts.filter((_, i) => i % 5 === 0 || i === pts.length - 1) }); }
+  for (const c of L.pads || []) plats.push({ x0: c.x * TS, x1: (c.x + (c.w || 2)) * TS, y: (c.y || 14) * TS - 9, pad: true });
   const spike = (px, py) => { const c = at(Math.floor(px / TS), Math.floor(py / TS)); return c === '^' || (c === 'v' && !NODASH); };
   let sx = 0, sy = 0, dx0 = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (at(x, y) === 'S') { sx = x * TS + 3; sy = y * TS + TS - PH; } if (at(x, y) === 'D') dx0 = x * TS - 8; }
   // simulate one action; returns landing {x,y} or null
   // dj: time after take-off of the double jump (Infinity = none, <0 = walk off the edge instead of jumping)
-  function sim(x, y, dir, vx0, dj, air, dash = null) {
+  function sim(x, y, dir, vx0, dj, air, dash = null, boost = 0) {
     const hold = dj;
     let vx = vx0, vy = -JUMP, t = 0, ground = false, dashT = 0, dashed = false, djDone = false;
     if (hold < 0) vy = 0;          // walk off
+    if (boost) vy = -boost;
     for (let i = 0; i < 240 * 3; i++) {
       t += STEP;
       const d = t < 0.05 || hold < 0 ? dir : air;
@@ -103,6 +112,10 @@ for (const L of [...LEVELS, SECRET]) {   // 2027's hidden planks (h) count: the 
     // riding a pump rocket carries you to its peak
     for (const p of plats) if (p.pump !== undefined && x + PW - 1 > p.x0 && x + 1 < p.x1 && Math.abs(p.y - (y + PH)) < 1) queue.push([x, p.pump - PH]);
     if (!NODASH) for (const [ex, ey] of dms) if (!flown.has(ex * 1000 + ey) && Math.abs(x - ex * TS) < 5 * TS && Math.abs(y - ey * TS) < 7 * TS) { flown.add(ex * 1000 + ey); for (const s of fly(ex, ey)) queue.push(s); }
+    for (const p of plats) if ((p.ride || p.pad) && x + PW - 1 > p.x0 && x + 1 < p.x1 && Math.abs(p.y - (y + PH)) < 1) {
+      if (p.pad) { for (const dir of [-1, 1]) for (const v of [0, 0.5, 1]) for (const air of [dir, 0]) { const r = sim(x, y, dir, dir * RUN * v, Infinity, air, null, PAD_V); if (r) queue.push([r.x, r.y]); } }
+      else if (!p.taken) { p.taken = true; for (const [rx, ry] of p.ride) { seenPts.push(rx + 19, ry - PH); for (const dir of [-1, 1]) for (const hold of [Infinity, 0.3]) { const r = sim(rx + 19, ry - PH, dir, dir * RUN, hold, dir); if (r) queue.push([r.x, r.y]); } } }
+    }
     // walk ±4px
     for (const dx of [-4, 4]) {
       const nx = x + dx;

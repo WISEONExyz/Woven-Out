@@ -1,5 +1,7 @@
 // Every new move and experimental mechanic, driven with real key presses.
 import { start } from './lib.mjs';
+import { LEVELS as LV } from '../src/levels.js';
+const at = (i, x) => (LV[i].at ? LV[i].at(x) : x);   // columns below are from the older, shorter layouts
 const T = await start({ save: { unlocked: 7, best: {} } });
 const { page, ev, wait, until, check, finish, skipStory, shot } = T;
 const W = () => ev(() => { const w = window.__trenches.world, p = w.p; return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, dead: p.dead, vibes: p.vibes, coins: w.coins, fud: w.fud.size, dashT: p.dashT, ground: p.onGround, rev: w.reverting }; });
@@ -8,6 +10,7 @@ const tp = (x, y) => ev(([x, y]) => { const w = window.__trenches.world, p = w.p
 
 // --- dash ---
 await play(0);
+await ev(() => { window.__trenches.world.moments = []; });   // no coin rain: it would refill what the rewind costs
 await tp(40 * 16, 13 * 16 + 1); await wait(300);
 let a = await W();
 await page.keyboard.press('ShiftLeft'); await wait(120);
@@ -15,7 +18,7 @@ let b = await W();
 check(b.x - a.x > 30, `Shift dashes forward (${Math.round(b.x - a.x)} px in 0.12 s)`);
 await shot('30-dash');
 // --- ground pound smashes FUD ---
-await tp(88 * 16 + 4, 7 * 16); await wait(80);
+await tp(159 * 16 + 4, 7 * 16); await wait(80);
 const fud0 = (await W()).fud;
 await page.keyboard.press('ArrowDown'); await wait(700);
 check((await W()).fud < fud0, 'ground pound (↓ in the air) smashes FUD blocks');
@@ -37,7 +40,7 @@ const r = await W();
 check(r.dead <= 0 && r.y < 14 * 16, 'holding R during a fall reverts the death');
 // --- wall jump (2023 shaft) ---
 await play(1);
-await tp(115 * 16, 9 * 16); await wait(30);
+await tp(at(1, 115) * 16, 9 * 16); await wait(30);
 await page.keyboard.down('ArrowLeft'); await wait(120);
 const slide = await ev(() => window.__trenches.world.p.wall);
 await page.keyboard.press('Space'); await wait(40);
@@ -58,14 +61,14 @@ check(h2 > h1 + 25, `double-pressing jump goes higher (${h1.toFixed(0)} px → $
 check(h3 < h2 + 6, `a third press does nothing: one double jump per airtime (${h3.toFixed(0)} px)`);
 // --- the Impersonator (Setup) ---
 await play(2);
-await tp(62 * 16, 13 * 16 + 1); await page.keyboard.down('ArrowRight'); await wait(400); await page.keyboard.up('ArrowRight');
+await tp(at(2, 62) * 16, 13 * 16 + 1); await page.keyboard.down('ArrowRight'); await wait(400); await page.keyboard.up('ArrowRight');
 check(await until(() => !!window.__trenches.world.imp, 2000), 'passing the sign spawns the Impersonator');
 const v0 = (await W()).vibes;
 await until(() => window.__trenches.world.imp.vis, 3000); await wait(1800);
 await shot('33-impersonator');
 check((await W()).vibes < v0, 'standing still lets the Impersonator catch you');
 // --- bull / bear market (Thin AIR) ---
-await play(3);
+await play(3); await tp(at(3, 73) * 16 + 20, 13 * 16 + 1); await wait(200);   // the hype (bull and bear runs) starts after the studio
 await ev(() => { window.__trenches.world.p.hurt = 999; });
 const bull0 = await ev(() => window.__trenches.world.market.bull);
 await shot('34-market');
@@ -76,7 +79,7 @@ await until(() => window.__trenches.world.ents.some((e) => e.kind === 'candle'),
 check(await ev(() => window.__trenches.world.ents.some((e) => e.kind === 'candle')), 'bear market drops red candles');
 // --- block time (2025) ---
 await play(4);
-await tp(100 * 16, 13 * 16 + 1); await wait(300);
+await tp(at(4, 98) * 16, 13 * 16 + 1); await wait(300);
 const on1 = await ev(() => window.__trenches.world.plats.filter((p) => p.t === 'block' && p.on).map((p) => p.x).join());
 await wait(1300);
 const on2 = await ev(() => window.__trenches.world.plats.filter((p) => p.t === 'block' && p.on).map((p) => p.x).join());

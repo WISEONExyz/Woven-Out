@@ -170,7 +170,7 @@ export class GI {
     const gl = this.gl;
     if (world !== this.world || world.solid !== this.solidRef) this.setLevel(world);
     this.size(vw, vh);
-    const W = this.W, H = this.H, th = world.L.theme, dark = Math.min(0.85, (th.dark || 0) + (world.rainK || 0) * 0.25);
+    const W = this.W, H = this.H, dark = Math.min(0.85, world.darkness() + (world.rainK || 0) * 0.25);
     gl.disable(gl.BLEND);
     // 1. occluders, then emitters on top
     let u = this.pass(this.E, this.P.occ);

@@ -1,6 +1,8 @@
 // Kente update: woven cloth, .seun vaults, the Kente Seal, unlearning, learning scammers, daily twist,
 // the stitched cloth + 2027.
 import { start } from './lib.mjs';
+import { LEVELS as LV } from '../src/levels.js';
+const at = (i, x) => (LV[i].at ? LV[i].at(x) : x);   // columns below are from the older, shorter layouts
 const T = await start({ save: { unlocked: 7, best: {}, tutorialDone: true, habits: { double: 3, dash: 40, pound: 2, wall: 1 } } });
 const { page, ev, wait, until, check, finish, skipStory, shot } = T;
 const TS = 16, floor = 13 * TS + 1;
@@ -47,7 +49,7 @@ const z = await ev(() => { const e = window.__trenches.world.ents.find((e) => e.
 await tp(z.x); await wait(900); await page.keyboard.press('ArrowDown'); await wait(200);
 check(await ev(() => window.__trenches.world.ents.find((e) => e.t === 'real').verified), 'the Seal verifies the real airdrop as genuine');
 // the fake golden plank
-await tp(62 * TS + 2, 10 * TS - 40); await wait(700);
+await tp(at(5, 62) * TS + 2, 10 * TS - 40); await wait(700);
 check(await ev(() => window.__trenches.world.plats.some((p) => p.lie && p.st !== 'idle')), 'the too-good golden plank gives way as soon as you land on it');
 // unlearning: no rewinds past the sign
 await ev(() => { window.__trenches.world.coins = 50; });
