@@ -27,9 +27,9 @@ await page.keyboard.down('ArrowRight'); await wait(60); await page.keyboard.up('
 check((await ev(() => window.__trenches.world.freeze)) <= 0, 'pressing a direction ends the freeze at once');
 await ev(() => window.__trenches.actCard(window.__trenches.world.L));
 await shot('sega-card');
-const t0 = await ev(() => window.__trenches.world.time);
-await wait(400);
-check((await ev(() => window.__trenches.world.time)) - t0 < 0.15, 'the timer does not run during the freeze');
+// measured inside the page, frame by frame: on a busy machine the screenshot alone can outlast the freeze
+const ran = await ev(async () => { const t = window.__trenches, w = t.world; t.actCard(w.L); const t0 = w.time; let n = 0, most = 0; while (w.freeze > 0) { most = Math.max(most, w.time - t0); n++; await new Promise(requestAnimationFrame); } return { n, most }; });
+check(ran.n > 3 && ran.most === 0, `the timer does not run during the freeze (${ran.n} frames, ${ran.most} s)`);
 await until(() => window.__trenches.world.freeze <= 0, 3000);
 check(await ev(() => document.querySelector('#badge #hudYear').textContent.startsWith('2021')), 'the badge shows the year in play');
 
