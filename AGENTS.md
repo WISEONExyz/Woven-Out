@@ -1,6 +1,6 @@
 # Woven Out — guide for coding agents
 
-A pixel-art comedy platformer based on AOWISEONE's real online journey, 2021 → 2026 (crypto is the background; the game itself uses no crypto words, see Content rules). Six chapters, one per year. Each opens with a story card in his voice, plays as a short platformer level built around that year's events, and ends at a market stall showing what that year's artwork drop actually sold for. The last chapter ends with his closing message. It's built for OpenGame (opengame.io), Game Jam #1, Platformer track. **Private preview only** (first deployed 15 Dec 2026 as "Woven Out"; latest release `8ba9c215-86a9-4af1-a45c-7d1061815b61` (18 Dec, adds the LONGER-YEARS sections) on top of `ff4e1954` (17 Dec) with THE MARKET, Modes, the new lighting, the ElevenLabs voices, the court fixes, corner correction, 10 more checkpoints, the start-up fix and the FIXES.md polish, in OpenGame review; not published, not a jam entry): see "Status and what's left" below.
+A pixel-art comedy platformer based on AOWISEONE's real online journey, 2021 → 2026 (crypto is the background; the game itself uses no crypto words, see Content rules). Six chapters, one per year. Each opens with a story card in his voice, plays as a short platformer level built around that year's events, and ends at a market stall showing what that year's artwork drop actually sold for. The last chapter ends with his closing message. It's built for OpenGame (opengame.io), Game Jam #1, Platformer track. **Live and public** at https://opengame.io/g/ugwzvfaap4 (1.4, release `44bf28d6-b70c-46b4-8ed4-261d7b351b44`, 24 Dec 2026, adds the new look; 1.3 was `8ba9c215`, the Game Jam #1 entry). **Every deploy can go straight to players**: see "Status and what's left" below.
 
 **Priorities:** smooth 60 fps on any laptop or phone, tight jump feel, and staying true to the story. It's plain JavaScript with a Canvas 2D renderer and no engine. Out of the box there are no image or audio files: all art is pixel strings baked at boot, and all sound is synthesised. Optional generated media (ElevenLabs voice/music/sfx, fal art) loads from `public/media/manifest.json` when it exists; see MEDIA.md.
 
@@ -207,10 +207,10 @@ CLI: `npm i -g @opengamehq/cli`, then `opengame setup`. Read the `AGENTS.md` in 
 ```bash
 opengame check . --build --json     # clean today
 opengame login --json               # the creator approves the link
-opengame deploy . --wait --json     # private preview
+opengame deploy . --wait --json     # the game is live: this PUBLISHES by itself once review passes
 ```
 
-- **Always ask the creator (AOWISEONE) before any `deploy` or `publish`.** Show the build and the title, and wait for a clear yes. During OpenGame's Game Jam #1, a new game goes up only as a jam entry (2 per account; Emberhold may already use one).
+- **Always ask the creator (AOWISEONE) before any `deploy` or `publish`.** Show the build, the title and the player notes (`--update-title`, `--notes`), say that it goes live to all players, and wait for a clear yes. 1.4 went live within minutes of its upload. For a preview that waits, he makes a token with only the `deploy` scope and sets it as `OPENGAME_TOKEN`. Check the live state with `opengame games --json`, not with this file.
 - Never put a token in a command, file or reply.
 - Saves live in `localStorage` under `trenches-save` (`unlocked, best, music, sfx, ghost, tutorialDone, nfts, badges, skin, bear, bearOn`). Keep the key and shape so players keep progress; new fields need defaults in `main.js`.
 - The SDK is bundled: `og.init()` first, `og.ready()` once the title screen is live, plus pause and mute from the host. No in-game fullscreen button.
@@ -222,18 +222,18 @@ opengame deploy . --wait --json     # private preview
 - Real friend names, once they say yes.
 - Already built (don't re-add): per-chapter speedrun and high-score boards, daily twist board, secret 2027 chapter, Bear Market, Modes (Time Attack, Daily Challenge, 1v1 Hoops).
 
-## Status and what's left (as of 15 Dec 2026)
+## Status and what's left (as of 24 Dec 2026)
 
 Everything above is built and `npm test` passes. Remaining, in order:
 
-1. **Jam deadline:** OpenGame Game Jam #1 entries close **18 Dec 2026, 11:59 pm PT** (19 Dec, 8:59 am Lagos).
+1. **Jam:** Game Jam #1 closed to entries on 18 Dec 2026, 11:59 pm PT. Release `8ba9c215` (1.3) was submitted that day (SUB-20653: Platformer, Best use of the ElevenLabs API). The 1.4 submission (SUB-49019) shows no jam: AOWISEONE should check on the jam page that the entry still stands.
 2. **Sign in:** `opengame login --json` prints a link + code; AOWISEONE approves it in the browser, then `opengame login --continue --json`. The CLI talks to `api.opengame.gg` and `media.opengame.gg` (uploads), not only opengame.io.
-3. **Check + private preview:** `npm test`, `opengame check . --build --json`, then (after AOWISEONE says yes) `opengame deploy . --wait --json`. Share the preview link; AOWISEONE plays it on his phone and laptop (Safari/Firefox too: the menus use CSS `zoom` and container queries).
-4. **Jam entry:** only with a clear yes on the build and the title "Woven Out". 2 entries per account; decide whether Emberhold takes the other. Follow the CLI's own AGENTS.md and https://opengame.io/for-agents.md for the jam/publish steps: don't guess commands.
+3. **Updating the live game:** `npm test`, `opengame check . --build --json`, then (after AOWISEONE says yes) `opengame deploy . --wait --json` with player notes. It publishes once review passes; he then plays it on his phone and laptop (Safari/Firefox too: the menus use CSS `zoom` and container queries).
+4. **Local manifest:** the tagline and controls were edited on OpenGame's website and are kept there; `opengame pull` copies them into `opengame.json`.
 5. **Voices done (15 Dec 2026):** all 149 lines generated with ElevenLabs stock voices (cast in `.env`: you = Chris, 2021 you = Harry, coach = Sarah, THE SPACE = Callum, THE MARKET = Charlie, announcer = Brian, NPCs Lily/Will/Roger/Daniel/Eric/River, others George; AOWISEONE: don't change them). 4.3 MB in `public/media/voice`; title credits "Voices: ElevenLabs". The ElevenLabs free plan is non-commercial. Not generated: ElevenLabs sfx/music, fal art (fal balance empty); `npm run media:import` takes his own artwork.
 6. **Optional sponsor-prize media** (ElevenLabs, fal): copy `.env.example` to `.env`, fill the keys and voice ids, `npm run media:dry` to see the plan, then `npm run media:voice`, `media:music`, `media:sfx`, `media:art`. Includes the "WISE-ONE!" boot line. Media is generated at build time into `public/media/`; keys never go into the game. Rerun `npm test` after.
 7. **Submission (piece 5, drafted 16 Dec):** `SUBMISSION.md` has the page fields (title, tagline, description), the jam form (Platformer track, models, ElevenLabs sponsor evidence) and what only AOWISEONE can do: the models list, his ElevenLabs account email, seeded boards with his own runs, a cold playtest, and the yes to publish. `npm run test:submission` checks its lengths and banned words. The clip: `npm run build && npm run clip` → `clip-out/` (git-ignored; WebM, about 27 s, silent, a still per scene).
-8. **Longer years (LONGER-YEARS.md, 18 Dec):** two scammers-only sections in each year 2023-2026 (see the SCAMMERS ONLY doors row). Pars now 2021 41 s, 2023 77, Feb 2024 77, 2024 81, 2025 98, 2026 101 (width formula + `parAdd` 8 s); set from the formula, not yet from a hand-played run. In private preview release `8ba9c215` (18 Dec); creator ghosts should be recorded on these final layouts.
+8. **Longer years (LONGER-YEARS.md, 18 Dec):** two scammers-only sections in each year 2023-2026 (see the SCAMMERS ONLY doors row). Pars now 2021 41 s, 2023 77, Feb 2024 77, 2024 81, 2025 98, 2026 101 (width formula + `parAdd` 8 s); set from the formula, not yet from a hand-played run. Live since 1.3 (`8ba9c215`, 18 Dec); creator ghosts should be recorded on these final layouts.
 
 Jam rules to respect: no wallets, tokens, NFTs, blockchains or mining *in* the game (crypto as a story topic is fine; in-game wording is "lost artworks", "Gallery", "coins"); no payments, ads or sign-in walls; API keys stay server-side; the first frame renders offline; at most 25 leaderboards and 48 variant combinations per board.
 
