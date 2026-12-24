@@ -49,6 +49,22 @@ for (const [name, dev] of [['portrait', devices['iPhone 13']], ['landscape', dev
   await page.waitForTimeout(400);
   check(await page.evaluate(() => window.__trenches.world.ui.touch && window.__trenches.TUTORIAL.lessons.every((l) => l.touch && !/Shift|Space|\bR\b/.test(l.touch))), `${name}: Academy lessons use touch-button wording`);
   await page.screenshot({ path: `tests/shots/mobile-${name}-academy.png` });
+  // the goals card and the pause list fit; the caption strip stays inside the game view, over the ground
+  await page.evaluate(() => window.__trenches.startLevel(5));
+  for (let i = 0; i < 3; i++) { await page.evaluate(() => window.__trenches.advanceStory()); await page.waitForTimeout(60); }
+  const fit = (id, sel) => page.evaluate(([id, sel]) => { const s = document.getElementById(id), r = s.getBoundingClientRect(); return s.scrollHeight - s.clientHeight <= 8 && [...s.querySelectorAll(sel)].every((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && q.left >= r.left - 1 && q.right <= r.right + 1; }); }, [id, sel]);
+  check(await fit("story", "#storyGoals .g, .hint"), `${name}: the goals card fits`);
+  await page.screenshot({ path: `tests/shots/mobile-${name}-goals.png` });
+  await page.evaluate(() => window.__trenches.advanceStory()); await page.waitForTimeout(2600);
+  await page.evaluate(() => { const w = window.__trenches.world; w.talk.clear(); w.p.x = 30 * 16; w.speak({ who: "npc", name: "Lecturer", text: "Lesson one: if they ask you to pay to unlock, it is a scam." }); });
+  await page.waitForTimeout(400);
+  const cap = await page.evaluate(() => { const w = window.__trenches.world, c = w.talk.cur; return { lines: c.cap ? c.cap.lines.length : 0, wide: c.cap && c.cap.bw <= w.view.w, h: w.capH / (w.view.w / w.vw) }; });
+  check(cap.lines > 0 && cap.lines <= 2 && cap.wide && cap.h < 48, `${name}: the caption is at most two lines, inside the view and no taller than the ground (${cap.lines} lines, ${Math.round(cap.h)} px)`);
+  await page.screenshot({ path: `tests/shots/mobile-${name}-caption.png` });
+  await page.evaluate(() => document.getElementById("pauseBtn").click()); await page.waitForTimeout(150);
+  check(await fit("pause", "#pauseGoals .g, .col button"), `${name}: the pause menu with its goals fits`);
+  await page.screenshot({ path: `tests/shots/mobile-${name}-pause.png` });
+  await page.evaluate(() => document.getElementById("pauseBtn").click());
   // Wallet fits
   await page.evaluate(() => window.__trenches.wallet()); await page.waitForTimeout(200);
   check(await page.evaluate(() => { const r = document.getElementById('walletGrid').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }), `${name}: Wallet grid fits the width`);

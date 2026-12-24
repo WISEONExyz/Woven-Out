@@ -64,7 +64,7 @@ function L1() {
   b.ground(48, 78).coins(45, 11, 3).put(50, 13, '!').put(56, 13, 'F').put(61, 13, 'F').ground(65, 68, 5).coins(65, 11, 4).put(71, 13, 'C').put(74, 13, '!');
   // CHURCH (Sunday, bright): up the front to the bell
   b.ground(82, 128).coins(79, 11, 3).put(86, 13, 'N').plat(93, 11, 3).plat(97, 8, 4).coins(97, 7, 4).plat(102, 8, 5).plat(109, 6, 3).put(110, 4, 'Y');
-  b.put(115, 13, '!').plat(118, 13, 2, '^').put(121, 13, 'H').put(122, 13, '!').block(125, 11, 126, 13, 'X').put(128, 13, 'C');
+  b.put(112, 13, '!').plat(118, 13, 2, '^').put(121, 13, 'H').put(122, 13, '!').block(125, 11, 126, 13, 'X').put(128, 13, 'C');
   // THE ROOFTOPS (sunset): up a scaffold, then roof to roof with washing lines between
   b.ground(129, 137).plat(133, 11, 3).ground(138, 149, 8).coins(141, 8, 4).put(146, 8, 'F');
   b.ground(153, 163, 10).coins(150, 5, 3).put(155, 6, 'C').plat(158, 6, 2, '^').put(161, 6, '!');
@@ -99,10 +99,10 @@ function L1() {
 const Y21 = (x) => x + (x >= 306 ? 154 : x >= 196 ? 108 : x >= 129 ? 64 : x >= 76 ? 34 : 0);
 function L2() {
   const b = new Builder(165);   // + 54 columns of new sections, below
-  b.ground(0, 20).put(2, 13, 'S').put(5, 13, '!').put(10, 13, 'N').put(17, 13, '!').plat(21, 14, 5, 'R');
+  b.ground(0, 20).put(2, 13, 'S').put(3, 13, '!').put(11, 13, 'N').put(20, 13, '!').plat(21, 14, 5, 'R');
   b.ground(26, 50).put(27, 13, 'C').coins(28, 13, 6).put(31, 13, '!').put(36, 10, 'E').ground(44, 46, 6).put(48, 13, 'F');
   b.plat(52, 12, 3, 'R').coins(52, 11, 3).plat(57, 11, 3, 'R').coins(57, 10, 3).put(60, 8, 'Y').plat(62, 12, 3, 'R').coins(62, 11, 3).plat(67, 11, 3, 'R').coins(67, 10, 3);
-  b.ground(71, 95).put(73, 13, 'C').put(79, 13, 'N').put(81, 13, '!').block(84, 2, 84, 10).block(88, 2, 88, 10).put(86, 1, 'O').put(87, 3, 'Y').coins(86, 5, 1).coins(86, 8, 1).put(92, 13, 'F');
+  b.ground(71, 95).put(73, 13, 'C').put(82, 13, '!').block(84, 2, 84, 10).block(88, 2, 88, 10).put(86, 1, 'O').put(87, 3, 'Y').coins(86, 5, 1).coins(86, 8, 1).put(92, 13, 'F');
   b.plat(97, 12, 2);
   b.ground(100, 164).put(101, 13, 'C').plat(105, 11, 3).coins(105, 10, 3).plat(110, 9, 3).coins(110, 8, 3).plat(115, 7, 3).put(116, 5, 'O').put(118, 3, 'Y');
   b.plat(121, 13, 3, '^').put(127, 12, 'H').put(131, 13, 'N').put(136, 10, 'E').put(141, 13, 'F').put(146, 9, 'E').coins(148, 13, 4).put(154, 13, 'W').put(156, 13, 'D');
@@ -128,7 +128,7 @@ function L2() {
   b.coins(X + 5, 8, 2).coins(X + 14, 7, 2).coins(X + 23, 8, 2).add('decor', { k: 'studio', x: X + 8, y: 14 }).add('crowd', ...[1, 4, 8, 12, 17, 19, 22, 27].map((k, i) => ({ x: X + k, sprite: PEOPLE[i % 5] })));
   b.add('scenes', { x: X, name: 'ON STAGE', sub: 'Mic on. Everybody can hear you.', tod: 'night', dark: 0.2, music: { tempo: 0.14 } });
   X = 104; b.insert(X, 42);             // "The blank wall": five canvases waiting for you
-  b.ground(X, X + 41).say(X + 1, 13, 'Blank canvases. Touch them. Fill the wall').plat(X + 9, 10, 4).plat(X + 15, 7, 4).plat(X + 25, 10, 4).plat(X + 30, 6, 4);
+  b.ground(X, X + 41).put(X + 40, 13, 'N').say(X + 1, 13, 'Blank canvases. Touch them. Fill the wall').plat(X + 9, 10, 4).plat(X + 15, 7, 4).plat(X + 25, 10, 4).plat(X + 30, 6, 4);
   b.add('canvases', { x: X + 5, y: 12 }, { x: X + 10.5, y: 8 }, { x: X + 16.5, y: 5 }, { x: X + 31.5, y: 4 }, { x: X + 37, y: 12 }).coins(X + 26, 9, 2).put(X + 21, 13, 'F').put(X + 33, 13, 'F').put(X + 24, 5, 'E');
   b.add('crowd', ...[7, 14, 20, 28, 35].map((k, i) => ({ x: X + k, sprite: PEOPLE[(i + 2) % 5] })));
   b.add('scenes', { x: X, name: 'THE BLANK WALL', sub: '"Ain\'t nobody stopping my shine."', tod: 'night', dark: 0.18, fade: 40, music: { tempo: 0.15 } });
@@ -167,20 +167,20 @@ function L3() {
   b.add('crowd', ...[4, 10, 14, 22, 27, 34, 38, 45].map((k, i) => ({ x: X + k, sprite: PEOPLE[i % 5] }))).add('shun', { x0: X - 6, x1: X + 46 });
   b.add('scenes', { x: X - 4, name: 'THE WALK HOME', sub: 'Why is everybody looking at me?', tod: 'night', dark: 0.26, fade: 20, music: { root: 185, tempo: 0.17, scale: [0, 1, 5, 6, 7, 10] } });
   X = 6; b.insert(X, 22).add('propZones', { x0: X, x1: X + 21, props: [] });               // "Playing ball": the last normal evening
-  b.ground(X, X + 21).add('decor', { k: 'court', x: X, y: 14 }).say(X + 1, 13, 'Phone in the bag. One more shot').plat(X + 7, 11, 3).add('hoops', { x: X + 12, y: 9.5 }).coins(X + 7, 10, 3).coins(X + 16, 13, 4).add('crowd', { x: X + 4, sprite: 'npc_host' }, { x: X + 10, sprite: 'npc_ape' }, { x: X + 18, sprite: 'npc_legend' });
+  b.ground(X, X + 21).add('decor', { k: 'court', x: X, y: 14 }).say(X + 8, 13, 'Phone in the bag. One more shot').plat(X + 7, 11, 3).add('hoops', { x: X + 12, y: 9.5 }).coins(X + 7, 10, 3).coins(X + 16, 13, 4).add('crowd', { x: X + 4, sprite: 'npc_host' }, { x: X + 10, sprite: 'npc_ape' }, { x: X + 18, sprite: 'npc_legend' });
   return b;
 }
 function L4() {
   const b = new Builder(175);   // + 58 columns of new sections, below
-  b.ground(0, 14).put(2, 13, 'S').put(4, 13, '!').ground(17, 30).coins(22, 13, 2).ground(33, 48).put(46, 13, '!');
+  b.ground(0, 14).put(2, 13, 'S').put(4, 13, '!').ground(17, 30).coins(22, 13, 2).ground(33, 48).put(44, 13, '!');
   b.coins(24, 8, 3).put(27, 8, 'Y').put(39, 7, 'O');
-  b.ground(49, 70).put(50, 13, 'C').coins(51, 12, 1, 'n').coins(53, 11, 1, 'n').coins(55, 12, 1, 'n').coins(57, 11, 1, 'n').put(60, 13, 'N').put(67, 13, '!');
+  b.ground(49, 70).put(50, 13, 'C').coins(51, 12, 1, 'n').coins(53, 11, 1, 'n').coins(55, 12, 1, 'n').coins(57, 11, 1, 'n').put(54, 13, 'N');
   b.put(72, 14, 'P').plat(77, 9, 3).put(78, 7, 'g').coins(77, 8, 1).put(82, 14, 'P');
   b.ground(85, 100, 6).put(86, 10, 'C').put(90, 10, 'F').put(95, 7, 'E').coins(87, 10, 3).put(99, 10, '!');
   b.put(102, 11, 'b').put(106, 10, 'b').put(108, 7, 'g').put(109, 4, 'Y').put(110, 11, 'b').put(114, 10, 'b');
   b.ground(117, 140).put(119, 13, 'C').put(125, 13, 'F').put(130, 10, 'E').put(133, 12, 'g').plat(135, 10, 3).put(136, 8, 'g').coins(122, 13, 3);
   b.coins(142, 7, 4);
-  b.ground(141, 174).put(148, 13, 'F').put(150, 12, 'g').put(156, 13, '!').coins(159, 12, 5).put(170, 8, 'Y').put(164, 13, 'W').put(166, 13, 'D');
+  b.ground(141, 174).put(148, 13, 'F').put(150, 12, 'g').put(151, 13, '!').coins(159, 12, 5).put(170, 8, 'Y').put(164, 13, 'W').put(166, 13, 'D');
   // LONGER-YEARS: two scammers-only sections (right to left, so the columns above stay as they were; wind moves with them)
   let X = 117; b.insert(X, 30);  // "Verified only": a low corridor with a fake handle in it; wear its account through the door
   b.ground(X, X + 29).put(X + 1, 13, 'C').put(X + 2, 13, '!');
@@ -192,7 +192,7 @@ function L4() {
   b.put(X + 5, 11, 'b').put(X + 9, 9, 'b').put(X + 13, 7, 'b').coins(X + 6, 9, 1).coins(X + 10, 7, 1).coins(X + 14, 5, 1);
   b.block(X + 16, 7, X + 21, 16).put(X + 19, 4, 'E');
   b.block(X + 22, 5, X + 22, 16).put(X + 22, 4, 'V').block(X + 22, 0, X + 22, 0).coins(X + 23, 2, 2);
-  b.ground(X + 23, X + 27).coins(X + 24, 13, 3);
+  b.ground(X + 23, X + 27).coins(X + 24, 13, 3).put(X + 27, 13, '!');   // the hype rockets' sign, right before them
   // ---- the experience pass ----
   b.keep(); X = 216; b.insert(X, 64);   // "Thin AIR": a climb that only goes up, until all of it is gone
   b.ground(X, X + 7).put(X + 1, 13, 'C').say(X + 3, 13, 'AIR: it only goes up!').put(X + 9, 12, 'b').put(X + 13, 10, 'b').put(X + 17, 8, 'b').put(X + 21, 6, 'b').coins(X + 9, 10, 2).coins(X + 13, 8, 2).coins(X + 17, 6, 2).coins(X + 21, 4, 2);
@@ -200,7 +200,7 @@ function L4() {
   b.add('blimps', { x: X + 45, y: 4 }).add('bait', { x: X + 53, y: 1 }).ground(X + 42, X + 63).put(X + 58, 13, 'C').add('moments', { x: X + 50, y: 4, kind: 'vanish' });
   b.add('scenes', { x: X, name: 'THIN AIR', sub: 'Everybody is in. How can it go wrong?', tod: 'gold', dark: 0, fade: 20, music: { root: 294, tempo: 0.125, scale: [0, 2, 4, 7, 9] } }, { x: X + 58, name: 'THE MORNING AFTER', sub: '-$100. Still standing.', tod: 'evening', dark: 0.06, fade: 12, music: { root: 220, tempo: 0.2, scale: [0, 2, 4, 7, 9], sparse: true } });
   X = 61; b.insert(X, 46);              // "The studio": keys that come and go on the beat, speakers, notes
-  b.ground(X, X + 8).put(X + 2, 13, 'C').say(X + 1, 13, 'The keys play on the beat. Hop when they flash').add('pads', { x: X + 5 }).coins(X + 4, 7, 4, 'n').add('decor', { k: 'studio', x: X, y: 14 });
+  b.ground(X, X + 8).put(X + 2, 13, 'C').say(X + 3, 13, 'The keys play on the beat. Hop when they flash').add('pads', { x: X + 5 }).coins(X + 4, 7, 4, 'n').add('decor', { k: 'studio', x: X, y: 14 });
   [[10, 12, 'K'], [14, 11, 'k'], [18, 10, '='], [22, 10, 'K'], [26, 11, 'k'], [30, 12, '=']].forEach(([x, y, c]) => b.plat(X + x, y, 3, c).put(X + x + 1, y - 2, 'n'));
   b.ground(X + 34, X + 45).put(X + 35, 13, 'C').add('pads', { x: X + 39 }).coins(X + 38, 7, 4, 'n').put(X + 43, 13, 'F').add('decor', { k: 'studio', x: X + 36, y: 14 });
   b.add('scenes', { x: X, name: 'THE STUDIO', sub: 'Prompt. Listen. Again.', dark: 0, music: { root: 262, tempo: 0.15, mute: false } });
@@ -211,7 +211,7 @@ function L4() {
 function L5() {
   const b = new Builder(226);   // + 58 columns of new sections, below
   b.ground(0, 40).put(2, 13, 'S').put(1, 13, 'V').block(0, 9, 1, 9).put(0, 13, 'Y').put(4, 13, '!').coins(6, 13, 8).plat(14, 11, 6).coins(14, 10, 6).put(24, 13, 'F').coins(26, 13, 6).put(32, 10, 'E').put(38, 13, 'G');
-  b.ground(41, 60).put(42, 13, '!').put(48, 13, 'F').coins(50, 13, 5);
+  b.ground(41, 60).put(55, 13, '!').put(48, 13, 'F').coins(50, 13, 5);
   b.ground(64, 125).put(65, 13, 'C').put(66, 13, '!').put(72, 13, 'T').coins(74, 13, 2).put(76, 12, 'f').put(77, 12, 'f').coins(78, 13, 2);
   b.plat(84, 11, 3).coins(84, 10, 3).put(90, 13, 'T').put(96, 9, 'E').put(96, 2, 'Y').coins(95, 13, 5).put(101, 13, '!');
   b.block(103, 14, 111, 16, ' ').plat(104, 12, 2, 'K').plat(107, 11, 2, 'k').plat(110, 12, 1, 'K').coins(107, 10, 2);
@@ -251,7 +251,7 @@ function L5() {
 }
 function L6() {
   const b = new Builder(232);   // + 64 columns of new sections, below
-  b.ground(0, 22).put(2, 13, 'S').put(1, 13, 'V').block(0, 9, 1, 9).put(0, 13, 'Y').put(19, 13, 'F').put(4, 13, '!').put(9, 13, 'N').coins(12, 13, 3).put(15, 13, 'f').coins(16, 13, 3).put(7, 13, '!').put(21, 13, '!');
+  b.ground(0, 22).put(2, 13, 'S').put(1, 13, 'V').block(0, 9, 1, 9).put(0, 13, 'Y').put(19, 13, 'F').put(3, 13, '!').put(53, 13, 'N').coins(12, 13, 3).put(15, 13, 'f').coins(16, 13, 3).put(11, 13, '!').put(21, 13, '!');
   b.put(29, 11, 'J').put(76, 11, 'J').put(118, 11, 'J').put(62, 10, 'L').put(63, 10, 'L').put(131, 9, 'L').put(132, 9, 'L');
   b.ground(26, 55).put(27, 13, 'C').put(34, 13, 'T').put(40, 10, 'E').put(44, 12, 'f').put(48, 13, 'F').plat(50, 11, 3).coins(50, 10, 3);
   b.plat(57, 13, 3, 'R').plat(62, 12, 3, 'R').put(63, 8, 'Y').plat(67, 13, 3, 'R').coins(62, 11, 3);
@@ -278,7 +278,7 @@ function L6() {
   // ---- the experience pass: the years come back, and this time you have the Seal ----
   b.keep(); X = 184; b.insert(X, 186);
   let E = X;                            // 2021: they chased you over the bridge. Stand still and look at them
-  b.ground(E, E + 11).put(E + 1, 13, 'C').say(E + 3, 13, 'You know this bridge. This time, stand still and scan them').add('traffic', { x0: E + 12, x1: E + 42, v: 56, fleet: ['danfo', 'danfo', 'molue'] }).ground(E + 42, E + 51).coins(E + 16, 11, 4).coins(E + 26, 10, 4).coins(E + 36, 11, 4);
+  b.ground(E, E + 11).put(E + 1, 13, 'C').say(E + 4, 13, 'You know this bridge. This time, stand still and scan them').add('traffic', { x0: E + 12, x1: E + 42, v: 56, fleet: ['danfo', 'danfo', 'molue'] }).ground(E + 42, E + 51).coins(E + 16, 11, 4).coins(E + 26, 10, 4).coins(E + 36, 11, 4);
   b.add('chase', { x0: E + 5, x1: E + 46, seal: true }).add('scenes', { x: E, name: '2021, AGAIN', sub: 'Same bridge. Different you.', world: 'btc', tod: 'sunset', dark: 0.1, fade: 0, music: MEM('btc') }).add('moments', { x: E, kind: 'glitch' });
   E = X + 52;                           // 2023: one more lantern, no wish this time
   b.ground(E, E + 4).put(E + 1, 13, 'C').add('lanterns', { path: [[E + 6, 13], [E + 14, 8], [E + 21, 9], [E + 26, 13]], v: 60 }).ground(E + 30, E + 35).arc(E + 11, 7, 5).arc(E + 19, 6, 5).add('canvases', { x: E + 32, y: 12 });
@@ -322,6 +322,13 @@ const B2 = L2(), B3 = L3(), B4 = L4(), B5 = L5(), B6 = L6();
 const withX = (b, own) => { const m = b.extras(); for (const [k, v] of Object.entries(own)) m[k] = Array.isArray(v) && Array.isArray(m[k]) ? [...v, ...m[k]] : v; if (m.scenes) m.scenes.sort((p, q) => p.x - q.x); return { ...m, at: (x) => b.at(x), layout: 2 }; };
 const groundOf = (k) => THEMES[k].ground;
 const NFT = (names) => names.map((name) => ({ name }));
+
+// signs that tell the story: they wait their turn. Every other sign teaches or warns, and shows at once.
+export const STORY_SIGNS = new Set([
+  '1 view. It is you.', 'On Spaces: "HI I AM WISEONE, I AM A TECH ENTHUSIAST"', 'They set you up on a Space while you were out playing ball', 'Phone in the bag. One more shot',
+  'Nothing feels right. Keep walking. It passes.', 'A hype project called AIR. Feel that wind?', 'AIR: it only goes up!', 'Blue City: cheap tolls. Never sold a thing here, though',
+  'Fee street. Everybody wants a cut', 'Silver City. The tolls remind you that you are broke', 'Almost there. Someone is waiting for you',
+]);
 
 export const TUTORIAL = {
   id: 0, year: 'Academy', title: 'Trenches Academy', theme: THEMES.air, rows: L0().rows(), freeRevert: true, tutorial: true,
@@ -439,7 +446,7 @@ export const LEVELS = [
       'Then AI music arrived, and I found my groove with prompts.',
       'Hype season online. Everybody launching. Everybody vanishing.',
     ],
-    signs: B4.signs(['Nothing feels right. Keep walking. It passes.', 'AI music! Grab the notes', 'Hype rockets go up… then drop. Jump off at the top!', 'Ride up. Log in. Fly through', 'AIR balloons pop. Keep hopping', 'VERIFIED ONLY. Wear a fake handle to get in. Dash into one', 'A hype project called AIR. Feel that wind?']),
+    signs: B4.signs(['Nothing feels right. Keep walking. It passes.', 'AI music! Grab the notes', 'Ride up. Log in. Fly through', 'Hype rockets go up… then drop. Jump off at the top!', 'AIR balloons pop. Keep hopping', 'VERIFIED ONLY. Wear a fake handle to get in. Dash into one', 'A hype project called AIR. Feel that wind?']),
     npcs: [{ sprite: 'npc_grandma', name: 'Dope Grandma', lines: ['Competition time, baby!', 'Find my 5 badges, win the prize.'] }],
     drop: { title: 'SOUND, SALES & GRANDMA', sub: 'a strange good year', result: '+$40 music · +$60 sale · +$150 Grandma', note: 'Then a hype project called AIR took $100. It disappeared into thin air.' },
   },
@@ -524,12 +531,18 @@ const lastN = (rows, n) => rows.slice(-n);
 const VAULTS = {
   1: { name: 'Emaa Da', meaning: '"It has not happened before": innovation, uniqueness', need: 'a lost artwork, and 5 coins in a row', lore: '2021: the ₦2,000 was never the point. Learning to look was.', test: (r) => count(r, (v) => v & 4) >= 1 && streak(r, (v) => v & 8) >= 5 },
   2: { name: 'Twin Gold', need: '2 lost artworks in this run', lore: 'Make the thing you wish existed. Then keep making it.', test: (r) => count(r, (v) => v & 4) >= 2 },
-  3: { name: 'Unbroken', need: 'no hits in the last 30 steps (the whole Space)', lore: 'They can borrow your name. They cannot borrow your history.', test: (r) => !lastN(r, 30).some((v) => v & 16) },
+  3: { name: 'Unbroken', fades: true, need: 'no hits in the last 30 steps (the whole Space)', lore: 'They can borrow your name. They cannot borrow your history.', test: (r) => !lastN(r, 30).some((v) => v & 16) },
   4: { name: 'High Thread', need: '12 steps spent high above the ground', lore: 'Some seasons you build on thin air. Build anyway.', test: (r) => count(r, (v) => (v & 3) >= 2) >= 12 },
   5: { name: 'Sika Fre Mogya', meaning: '"Money attracts blood relations": family, responsibility, sharing', need: 'possess a scammer and recover a lost artwork', lore: 'Every platform charges a fee. Pay attention, not just tolls.', test: (r) => count(r, (v) => v & 32) >= 1 && count(r, (v) => v & 4) >= 1 },
-  6: { name: 'Adwinasa', meaning: '"All motifs are used up": excellence, superior craftsmanship', need: 'a Kente Seal scan, and no hits in the last 30 steps', lore: 'Verify, then trust. In that order.', test: (r) => count(r, (v) => v & 64) >= 1 && !lastN(r, 30).some((v) => v & 16) },
+  6: { name: 'Adwinasa', meaning: '"All motifs are used up": excellence, superior craftsmanship', fades: true, need: 'a Kente Seal scan, and no hits in the last 30 steps', lore: 'Verify, then trust. In that order.', test: (r) => count(r, (v) => v & 64) >= 1 && !lastN(r, 30).some((v) => v & 16) },
 };
-for (const L of LEVELS) L.vault = VAULTS[L.id];
+for (const L of LEVELS) L.vault = VAULTS[L.id];   // fades: a later hit can undo it, so nothing says "ready" early
+// how each year is finished: the goals card after the story, and the pause menu
+const GOALS = {
+  1: 'Reach the stall', 2: 'Reach the stall', 3: 'Win back THE SPACE, then reach the stall', 4: 'Reach the stall',
+  5: 'Beat THE MARKET, then reach the stall. Keep some coins for the tolls', 6: 'Get 2021 you to the stall. Keep some coins for the toll',
+};
+for (const L of LEVELS) L.goal = GOALS[L.id];
 
 // the secret chapter: unlocked by decrypting the stitched cloth (all six seals)
 function L7() {

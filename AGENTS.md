@@ -36,6 +36,7 @@ npm test                             # build + reachability + full flow + perf
 | `npm run test:modes` | Browser: the Modes menu; Time Attack (no story, clock waits for the first move, ghost + live split, speedrun board, restart and quit stay in the mode); Daily Challenge from Modes; 1v1 Hoops (ladder, streak on the LCD, `hoops_streak` board, Run it back, Escape); Story unchanged |
 | `npm run test:scenes` | Browser: 2021's hours, the prize, the bell, riding and jumping off buses, the chase (catches, falls back, gives up), old times dropped once |
 | `npm run test:years` | Browser: 2023-2026's own moments (band, canvases, lantern, first sale, searchlights and cover, replies, colour, speakers, AIR vanishing, chat, the Seal ending the chase and the lights) |
+| `npm run test:talk` | Node: the dialogue queue (`queue.mjs`) and the 10-tile spacing of signs and characters (`spacing.mjs`, with its listed exceptions); browser (`talk.mjs`): lines finish after you run on, stale ones drop, the goals card and the pause list, arenas clear the queue |
 | `npm run test:scenery` | Browser: the woven logo, no level toasts over the title, a different painted world per year, a restart reuses its painting, every chapter card gets its still |
 | `npm run test:lighting` | Browser on the real GPU (`start({ gpu: true })`: headless Chrome with D3D11/ANGLE): every year lit and under 4 ms, a screenshot per year (`tests/shots/95-light-*.png`), THE MARKET lit, the slow-frame guard, Settings persistence across a reload; then SwiftShader: Auto stays off. Machines with only software WebGL skip the per-year GPU part |
 | `npm run test:judge` | Browser, fresh save: everything open, Play → 2021 story, the Academy hint, attract mode and waking it without a click, the Academy button; first paint (script held back): only the full-window loading screen shows until `resize()` adds `body.laid`, so nothing flashes in the top-left |
@@ -92,6 +93,15 @@ A level can declare, in tiles: `scenes` (place, caption, hour `tod`, `dark`, `fa
 - `tools/clip.mjs` still uses columns from the old layouts: update it before recording a new clip.
 - **`layout`:** bump it when a rebuild changes a year. Old times and ghosts for that year are dropped once (`save.layout`); coins, art, badges and scores stay. Online boards are not reset by this.
 - Tests: `npm run test:scenes`.
+
+### Dialogue and goals (`src/talk.js`; design in `docs/superpowers/specs/2026-12-24-dialogue-and-goals-design.md`)
+
+- **One line at a time, and a line that started finishes.** Use `world.speak({ who, name, text, show, src, x, first, start, dropped })` for anything spoken in a year, never `ui.say` directly. A line lasts as long as its voice clip or its reading time (`readTime()`), whichever is longer. Several lines in one `speak()` are one conversation: once begun, none is dropped. A waiting line is dropped 25 tiles from its speaker.
+- **Where it shows:** the speaker's bubble while you are near, else the caption strip (`drawCaption()`, at most two lines, over the ground). Place names wait up to 4 s for it, the live chat shrinks to two lines, one toast at a time. No captions in Time Attack.
+- **Signs** teach or warn by default: text at once, voice next in line. Signs that only tell the story are listed in `STORY_SIGNS` (levels.js) and wait their turn ("…").
+- **Direct to the voice, not queued:** the Academy's coach, locked arenas and the finale. `lockArena()` and THE COURT clear the queue.
+- **Spacing:** signs and characters 10+ tiles apart; add an exception with its reason to `tests/spacing.mjs` (never under 8).
+- **Goals:** `L.goal` (GOALS in levels.js) + the artworks + `L.vault.need` make the goals card, the last page after the story cards (`#story.asks`; not after Restart chapter, nor in Time Attack or the Daily Challenge) and the pause menu's live list (`goalsHtml()`). "Seal ready" shows once, except for vaults with `fades: true` (a later hit can undo them).
 
 ### Kente update: cloth, seals, Seal, unlearning, daily, 2027
 
@@ -158,6 +168,7 @@ Graphics:
 | `src/levels.js` | **All content.** The level builder, 6 level layouts, themes (palettes and music), story cards, signs, NPC lines, gas-gate fees, drop results, ending text |
 | `src/world.js` | Runtime for one level: tile grid, fixed-step physics (240 Hz), player feel, every hazard, enemy and platform type, the boss, particles, camera, rendering, in-world text. Exports `PHYS` (used by the reachability test) |
 | `src/sprites.js` | Pixel-art sprites as strings, baked to canvases with auto-outline; tile, rug, plank, prop and logo painters |
+| `src/talk.js` | The dialogue queue (see Dialogue and goals) |
 | `src/scenes.js` | Scenes, moments, crowds, traffic, the chase (see Scenes above) |
 | `src/scenery.js` | The painted world of each year (sky, parallax layers, moving details), the chapter-card stills |
 | `src/audio.js` | Synth sound effects and a looping chiptune per chapter (`theme.music`), boss mode |

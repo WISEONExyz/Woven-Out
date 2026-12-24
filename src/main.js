@@ -9,7 +9,7 @@ import { HOOPS_FOES, hoopsCall, HOOPS_OVER } from './media-catalog.js';   // AOW
 import { World } from './world.js';
 import { GI } from './gi.js';
 import { initAudio, sfx, setVolumes, setHostMuted, setPaused, playSong, setTune, musicMode, musicTick } from './audio.js';
-import { loadMedia, say as mediaSay, stopVoice, music as mediaMusic, stopMusic, updateAudioFx, imgUrl, img as mediaImg, credits as mediaCredits, count as mediaCount, mediaState } from './media.js';
+import { loadMedia, say as mediaSay, stopVoice, voiceOn, music as mediaMusic, stopMusic, updateAudioFx, imgUrl, img as mediaImg, credits as mediaCredits, count as mediaCount, mediaState } from './media.js';
 
 const started = og.init();
 const $ = (id) => document.getElementById(id);
@@ -210,6 +210,7 @@ function pollInput() {
 let state = 'loading', world = null, levelIdx = 0, storyI = 0, storyT = 0, bearRun = false, dragonRun = false;
 const cur = () => (levelIdx < 0 ? TUTORIAL : levelIdx === 100 ? SECRET : LEVELS[levelIdx]);
 let dailyRun = null, court = null, nerfRun = false;
+let noGoals = false;                       // Restart chapter: you have seen the goals card
 let taRun = null, hoops = null;            // Modes: Time Attack run { idx, go, ghostBy, reach, prevBest }, 1v1 Hoops ladder { rung, streak }
 const boardLog = [];                        // every leaderboard key submitted (tests read it)
 // ---------- daily twist: same rules for everyone today, seeded by the date ----------
@@ -255,14 +256,15 @@ const ui = {
   toast(msg) {
     const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
     $('toasts').appendChild(d);
-    while ($('toasts').children.length > 2) $('toasts').firstChild.remove();
+    while ($('toasts').children.length > (world && world.caption() ? 1 : 2)) $('toasts').firstChild.remove();
     setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3100);
   },
   levelDone(w) { setTimeout(() => showDrop(w), 700); },
-  gulag(w) { enterCourt(w); },
+  gulag(w) { w.talk.clear(); enterCourt(w); },
   music(m) { musicMode(m === 'market' ? 'boss' : m); mediaMusic(m === 'level' ? cur().theme.key : m); },   // 'market': THE MARKET's loop (boss loop / chiptune boss mode if absent)
   tune(m) { setTune(m); },
-  say(speaker, text) { mediaSay(speaker, text); },
+  say(speaker, text) { return mediaSay(speaker, text); },
+  voiceOn, hush: stopVoice,
 };
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
 function setState(s, screen) {
@@ -438,8 +440,10 @@ function startLevel(i, opt = {}) {
   // the fake you steals your name in the badge once per story year from 2023 on, somewhere in the middle (UPDATE.md task 5)
   world.nameAt = !taRun && !dailyRun && !L.tutorial && L.id >= 2 ? Math.round(L.rows[0].length * 16 * (0.35 + Math.random() * 0.25)) : null;
   setGlow(L.theme.key);
+  stopVoice();
+  noGoals = !!opt.noGoals;
   if (opt.skipStory) { playSong(L.theme); mediaMusic(L.theme.key); storyI = L.story.length; setState('play'); hudLabel(L); actCard(L); og.track?.('level_restarted', { level: L.id }); return; }
-  storyI = 0; storyT = 0;
+  storyI = 0; storyT = 0; $('story').classList.remove('asks');
   $('storyYear').textContent = L.year;
   $('storyTitle').textContent = L.title;
   $('storyText').textContent = L.story[0];
@@ -482,10 +486,22 @@ function leaveCourt(won) {
   if (won) { world.gulagWin(); ui.music(world.arenaMusic()); setState('play'); ui.toast('Name recovered. Back in with 1 vibe.'); }
   else { const keepDaily = dailyRun; startLevel(levelIdx, { nerf: true, skipStory: true }); dailyRun = keepDaily; ui.toast('The fake kept your name. Start the year over: no dash, no possession until you finish it.'); }
 }
+// how to finish the year, and the two optional things in it. With a world: how far this run has got (pause menu).
+function goalsHtml(L, w) {
+  const art = (L.nfts || []).length, V = L.vault, open = w && w.vaultOpened, met = w && !open && V.test(w.weave.rows);
+  const row = (k, text, st = '', on = false) => `<div class="g${on ? ' ok' : ''}"><b>${k}</b><span>${text}</span>${st ? `<i>${st}</i>` : ''}</div>`;
+  return row('Finish', L.goal)
+    + row('Optional', `Find ${art} lost artworks`, w && `${w.nfts.length}/${art}`, w && w.nfts.length === art)
+    + row('Optional', `Open the seal by the stall. It needs ${V.need}`, w && (open ? 'open' : met ? 'ready' : 'not yet'), open || met);
+}
 function advanceStory() {
   const L = cur();
   storyI++; storyT = 0; sfx.ui();
+  if (storyI === L.story.length && L.goal && !noGoals) {       // last page: what this year asks of you
+    $('story').classList.add('asks'); $('storyGoals').innerHTML = goalsHtml(L); $('storyStep').textContent = ''; return;
+  }
   if (storyI >= L.story.length) {
+    stopVoice();                                               // a card you skipped doesn't talk over the first sign
     setState('play'); hudLabel(L); actCard(L);
     // Play starts the story; point first-timers at the Academy once
     if (levelIdx === 0 && !save.tutorialDone && !save.academyHint) { save.academyHint = true; persist(); setTimeout(() => ui.toast(isTouch ? 'New here? The Academy (on the title screen) teaches every move.' : 'New here? The Academy (on the title screen) teaches every move. Signs here explain the basics too.'), 1300); }
@@ -717,7 +733,7 @@ function wallet() {
   setState('wallet', 'wallet');
 }
 function pause(on) {
-  if (on && state === 'play') { setState('pause', 'pause'); setPaused(true); $('btnResume').focus(); }
+  if (on && state === 'play') { const L = cur(); $('pauseGoals').innerHTML = L.goal && !taRun ? goalsHtml(L, world) : ''; setState('pause', 'pause'); setPaused(true); $('btnResume').focus(); }
   else if (!on && state === 'pause') { setState('play'); setPaused(false); }
 }
 
@@ -763,7 +779,7 @@ function wire() {
   $('btnNext').onclick = () => { if (!initialsOn) next(); };
   $('btnRetry').onclick = () => { sfx.ui(); startLevel(levelIdx); };
   $('btnResume').onclick = () => pause(false);
-  $('btnRestart').onclick = () => { setPaused(false); startLevel(levelIdx); };
+  $('btnRestart').onclick = () => { setPaused(false); startLevel(levelIdx, { noGoals: true }); };
   $('btnQuit').onclick = () => { setPaused(false); playSong(null); if (taRun) taMenu(); else if (dailyRun) modes(); else title(); };
   $('btnEndBack').onclick = () => { sfx.ui(); playSong(null); title(); };
   $('story').onclick = () => { if (storyT > 0.25) advanceStory(); };

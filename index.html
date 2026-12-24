@@ -66,6 +66,16 @@
   #storyTitle { font-size: 22px; letter-spacing: .3em; text-transform: uppercase; margin: 6px 0 34px; color: var(--bone); }
   #storyText { font-size: clamp(19px, 2.4cqw, 26px); max-width: 760px; line-height: 1.45; min-height: 3em; padding: 0 24px; }
   .hint { margin-top: 30px; font-size: 13px; opacity: .6; }
+  .goals { display: grid; gap: 8px; width: min(620px, 90cqw); text-align: left; font-size: 17px; line-height: 1.35; }
+  .goals:empty { display: none; }
+  .goals .g { display: flex; gap: 12px; align-items: baseline; background: var(--deep); border-left: 4px solid var(--divider); padding: 8px 12px; color: var(--text); }
+  .goals .g:first-child { border-color: var(--sand); }
+  .goals .g.ok { border-color: var(--focus); }
+  .goals b { flex: 0 0 5.6em; font-size: .78em; letter-spacing: .06em; text-transform: uppercase; color: var(--sand); }
+  .goals span { flex: 1; } .goals i { font-style: normal; font-weight: 800; color: var(--lav); white-space: nowrap; }
+  #storyGoals, #story.asks #storyText { display: none; } #story.asks #storyGoals { display: grid; }
+  #pause .logo { font-size: 64px; } #pauseGoals { font-size: 14px; gap: 5px; margin: 12px 0 0; } #pauseGoals .g { padding: 5px 10px; } #pause .col { margin-top: 18px; }
+  @container (max-height: 640px) { #pause .logo { font-size: 34px; } #pause .col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(460px, 92cqw); margin-top: 10px; } #pause #btnResume { grid-column: 1 / -1; } #pause .col button { padding: 8px 10px; font-size: 15px; } #pauseGoals { font-size: 13px; margin-top: 6px; } #story.asks #storyYear { font-size: 44px; } #story.asks #storyTitle { margin-bottom: 12px; } .goals { font-size: 15px; gap: 6px; } }
   #storyStep { font-size: 13px; opacity: .6; margin-top: 10px; }
   /* drop result */
   #drop { background: rgba(19,11,32,.9); overflow-y: auto; justify-content: safe center; }
@@ -406,6 +416,7 @@
   <div id="storyYear"></div>
   <div id="storyTitle"></div>
   <div id="storyText"></div>
+  <div id="storyGoals" class="goals"></div>
   <div id="storyStep"></div>
   <div class="hint"><span class="abtn">A</span>continue<small class="kb">Space</small></div>
   <button id="btnSkipTut" class="ghost" style="display:none;margin-top:18px">Skip training</button>
@@ -437,8 +448,9 @@
 </div>
 
 <div id="pause" class="screen center">
-  <h2 class="logo" style="font-size:64px">Paused</h2>
-  <div class="col" style="margin-top:26px">
+  <h2 class="logo">Paused</h2>
+  <div id="pauseGoals" class="goals"></div>
+  <div class="col">
     <button id="btnResume">Resume</button>
     <button id="btnRestart" class="ghost">Restart chapter</button>
     <button class="ghost" data-open="controls">Controls</button>

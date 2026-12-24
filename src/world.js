@@ -2,6 +2,8 @@ import { BOSS_LINES } from './media-catalog.js';
 import { img as mediaImg } from './media.js';
 import { S, drawGlitch, drawGroundTile, drawPlank, drawRug, drawCandles, drawWallTile, drawSupports, hash } from './sprites.js';
 import { makeScene } from './scenery.js';
+import { Talk } from './talk.js';
+import { STORY_SIGNS } from './levels.js';
 import { initScenes, stepRoads, stepScenes, chaseRewound, hourAt, bakeDecor, drawCrowd, drawBus, drawChase, drawPlace, lightScenes, drawRide, drawBeams, drawGlitchCut, drawSceneEnt, stepSceneEnt, drawChat, sealScenes, hourKey } from './scenes.js';
 import { H } from './levels.js';
 import { sfx } from './audio.js';
@@ -56,7 +58,7 @@ function touchText(t) {
 
 export class World {
   constructor(level, ui, opts = {}) {
-    this.L = level; this.ui = ui;
+    this.L = level; this.ui = ui; this.talk = new Talk(ui);
     this.ghost = opts.ghost || null; this.track = [];
     this.fud = new Set(); this.lamps = []; this.trail = []; this.rings = []; this.amb = [];
     // time-travel recording: [x, y, vx, vy, face, vibes, pose] per sample
@@ -107,8 +109,8 @@ export class World {
         case 'F': this.ents.push({ t: 'egg', x: px + 2, y: py + 5, w: 12, h: 11, vx: -28, alive: true, home: px, sx: px + 2, sy: py + 5 }); break;
         case 'E': this.ents.push({ t: 'dm', x: px, y: py + 3, w: 18, h: 10, hx: px, hy: py + 3, sx: px, sy: py + 3, alive: true }); break;
         case 'T': this.ents.push({ t: 'tg', x: px + 2, y: py, w: 12, h: 16, cd: 1.5, alive: true, sx: px + 2, sy: py }); break;
-        case 'N': this.ents.push({ t: 'npc', x: px + 2, y: py, w: 12, h: 16, d: level.npcs[ni++], line: 0, lt: 0, gifted: false }); break;
-        case '!': { const raw = level.signs[si++]; this.ents.push({ t: 'sign', x: px + 2, y: py + 5, w: 12, h: 11, text: opts.touch ? touchText(raw) : raw, raw }); break; }
+        case 'N': this.ents.push({ t: 'npc', x: px + 2, y: py, w: 12, h: 16, d: level.npcs[ni++], line: -1, gifted: false }); break;
+        case '!': { const raw = level.signs[si++]; this.ents.push({ t: 'sign', x: px + 2, y: py + 5, w: 12, h: 11, text: opts.touch ? touchText(raw) : raw, raw, story: STORY_SIGNS.has(raw) }); break; }
         case 'D': this.ents.push({ t: 'stall', x: px - 8, y: py + TS - 20, w: 32, h: 20, hidden: !!(level.boss || level.escort || level.marketBoss) }); break;
         case 'Z': this.ents.push({ t: 'real', x: px + 3, y: py + 3, w: 10, h: 10 }); break;
         case 'W': this.ents.push({ t: 'vault', x: px - 4, y: py - 12, w: 24, h: 28, open: false, denyT: 0, anim: 0 }); break;
@@ -255,6 +257,7 @@ export class World {
 
   // ---------- update ----------
   update(dt, input) {
+    if (!this.demo) this.talk.update(dt, this.p.x);        // real time, through freezes and rewinds: a line that started finishes
     if (this.stamp && (this.stamp.t += dt) >= this.stamp.max) this.stamp = null;   // full-width stamp: real time, even through hitstop
     if (this.vhs > 0) this.vhs = Math.max(0, this.vhs - dt);
     if (this.freeze > 0) { if (input && (input.left || input.right || input.jumpPressed || input.dashPressed)) this.freeze = 0; else { this.freeze -= dt; this.frame(dt); return; } }
@@ -290,7 +293,7 @@ export class World {
       return;
     }
     if (this.reverting) { this.reverting = false; chaseRewound(this); sfx.revertEnd(); this.hitstop = 0.05; }
-    if (this.firstRew && !this.reverting) { this.firstRew = false; if (this.ui.say) this.ui.say('me', REWIND_LINE); }   // (also when it stopped because the coins ran out)
+    if (this.firstRew && !this.reverting) { this.firstRew = false; this.speak({ who: 'me', name: 'You', text: REWIND_LINE, first: true }); }   // (also when it stopped because the coins ran out)
     if (!input.revert) this._gasMsg = 0;
     // first takeover's slow motion: physics and particles run at 0.25× for 0.5 s of real time; the recorder below keeps the real rate
     let sdt = dt;
@@ -423,7 +426,7 @@ export class World {
     // weave: one weft row per new tile column you reach (height band + threads picked up since the last row)
     if (!this.L.lessons) {
       const W = this.weave, col = Math.floor((p.x + PW / 2) / TS);
-      while (W.max < col) { W.max++; const band = Math.max(0, Math.min(3, Math.floor((13 * TS + 1 - p.y) / 36))); W.rows.push(band | W.pend); W.pend = 0; }
+      while (W.max < col) { W.max++; const band = Math.max(0, Math.min(3, Math.floor((13 * TS + 1 - p.y) / 36))); W.rows.push(band | W.pend); W.pend = 0; this.sealReady(); }
     }
     if (this.tileAt(p.x + 2, p.y + PH - 2) === 3 || this.tileAt(p.x + PW - 2, p.y + PH - 2) === 3) this.hurt('Red candles!');
     if (p.y > this.pxH + 24) this.fall();
@@ -450,7 +453,7 @@ export class World {
     let found = 0;
     for (const e of this.ents) {
       if (e.dead || Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) > R) continue;
-      if (e.t === 'msg' && !e.revealed) { e.revealed = true; found++; this.ui.say && this.ui.say('coach', e.m.truth); this.float(e.x - 10, e.y - 10, 'DECRYPTED', '#7dffb0'); }
+      if (e.t === 'msg' && !e.revealed) { e.revealed = true; found++; this.speak({ who: 'coach', name: 'Kente Seal', text: e.m.truth, src: e, x: e.x, first: true }); this.float(e.x - 10, e.y - 10, 'DECRYPTED', '#7dffb0'); }
       if (e.t === 'real' && !e.verified) { e.verified = true; found++; this.float(e.x - 18, e.y - 10, 'SEAL: GENUINE', '#7dffb0'); }
     }
     for (const pl of this.plats) {
@@ -461,6 +464,11 @@ export class World {
     if (sealScenes(this)) found++;
     if (!found) this.float(p.x - 14, p.y - 12, 'nothing hidden', '#9fd8ff');
   }
+  // the seal's requirement is met for the first time: say so (not where a later hit could undo it: vault.fades)
+  sealReady() {
+    const V = this.L.vault; if (!V || V.fades || this.sealSaid || this.quiet || this.demo || !V.test(this.weave.rows)) return;
+    this.sealSaid = true; this.ui.toast('Seal ready: take it to the vault by the stall');
+  }
   updVault(e, dt, touch) {
     const p = this.p, V = this.L.vault;
     e.anim += dt; e.denyT = Math.max(0, e.denyT - dt);
@@ -470,7 +478,7 @@ export class World {
       e.open = true; this.vaultOpened = true; sfx.win(); this.hitstop = 0.08; this.shake = 0.2;
       this.burst(e.x + 12, e.y + 10, 40, '#f2b705', 150, 0.9, 40); this.burst(e.x + 12, e.y + 10, 20, '#1f7a3a', 120, 0.8, 40);
       this.ui.toast(`SEALED .seun DECRYPTED: ${V.name}`);
-      this.ui.say && this.ui.say('me', V.lore);
+      this.speak({ who: 'me', name: 'You', text: V.lore, src: e, x: e.x, first: true });
     } else if (!e.denyT) { e.denyT = 2.5; sfx.scam(); }
   }
 
@@ -492,6 +500,7 @@ export class World {
 
   // arenas: once the walls close, falls respawn you inside and rewinds can't carry you back out
   lockArena(trigX) {
+    this.talk.clear();
     this.cp = { x: trigX + 6, y: 14 * TS - PH };
     this.recN = 0;
     this.lastSafe = null;   // a court win must not put you back outside the locked walls (THE MARKET's floor never counts as safe ground)
@@ -571,6 +580,14 @@ export class World {
     b.granted = true; b.blinkTo = this.time + 0.6;
     this.float(b.x - 60, b.y - 4, 'ACCESS GRANTED · WELCOME BACK, SCAMMER', '#7dffb0'); sfx.granted();
   }
+  // one line at a time (talk.js). The Academy's coach and the locked arenas keep their own timing: straight to the voice.
+  speak(...lines) {
+    if (this.demo) return;
+    if (this.L.lessons || (this.walls && !this.walls[0].open)) { const l = lines[0]; if (l.start) l.start(); if (this.ui.say) this.ui.say(l.who, l.text); return; }
+    this.talk.talk(lines);
+  }
+  // the line for the caption strip: the current one, once its speaker's bubble is out of range (none in Time Attack)
+  caption() { const c = this.talk.cur; return c && !this.quiet && !(c.src && c.src.near && !c.src.dead) ? c : null; }
   say(who, text, t = 2.2) { who.speech = { text, t }; this.ui.say && this.ui.say(who === this.p ? 'me' : 'kid', text); }
 
   // the loose end of WiseOne's kente scarf: seven links that follow each other, pushed back by speed and down by weight
@@ -766,13 +783,17 @@ export class World {
           break;
         case 'npc': {
           const near = Math.abs(p.x - e.x) < 46 && Math.abs(p.y - e.y) < 30 && !(this.ui.cardLeft && this.ui.cardLeft() > 0);   // no speech under the year card: it starts, in full, once the card leaves
-          if (near && !e.near && this.ui.say) this.ui.say('npc_' + e.d.sprite, e.d.lines[e.line]);
           e.near = near;
-          if (near) { e.lt += dt; if (e.lt > 2.6) { e.lt = 0; e.line = (e.line + 1) % e.d.lines.length; if (this.ui.say) this.ui.say('npc_' + e.d.sprite, e.d.lines[e.line]); } }
-          if (near && e.d.gift && !e.gifted && e.line === 1) { e.gifted = true; this.coins += e.d.gift; sfx.big(); this.float(e.x - 10, e.y - 10, `A gift! +${e.d.gift} coins`, '#7fdbff'); }
+          if (near && !e.heard) {                  // each line once; then the bubble rests on the last one
+            e.heard = true;
+            this.speak(...e.d.lines.map((text, i) => ({
+              who: 'npc_' + e.d.sprite, name: text.startsWith('WiseOne:') ? '' : e.d.name, text, src: e, x: e.x, dropped: () => { e.heard = false; },
+              start: () => { e.line = i; if (e.d.gift && !e.gifted && i === 1) { e.gifted = true; this.coins += e.d.gift; sfx.big(); this.float(p.x - 10, p.y - 10, `A gift! +${e.d.gift} coins`, '#7fdbff'); } },
+            })));
+          }
           break;
         }
-        case 'sign': e.near = Math.abs(p.x - e.x) < 40 && Math.abs(p.y - e.y) < 34; if (e.near && !e.read) { e.read = true; this.ui.say && this.ui.say('me', e.raw); } break;
+        case 'sign': e.near = Math.abs(p.x - e.x) < 40 && Math.abs(p.y - e.y) < 34; if (e.near && !e.read) { e.read = true; this.speak({ who: 'me', text: e.raw, show: e.text, src: e, x: e.x, first: !e.story, start: () => { e.told = true; }, dropped: () => { e.read = false; } }); } break;
         case 'gate': this.updGate(e, dt); break;
         case 'nft': if (touch) {
           e.dead = true; this.nfts.push(e.idx); sfx.nft(); this.hitstop = 0.06; this.weave.pend |= TH.GOLD;
@@ -836,7 +857,7 @@ export class World {
       this.stamp = { text: 'ACCOUNT TAKEN OVER', color: '#d9a0ff', t: 0, max: 1.2 };
       this.burst(p.x + PW / 2, p.y + PH / 2, 40, '#d9a0ff', 170, 0.8, 0);
       sfx.takeover();
-      if (this.ui.say) this.ui.say('me', TAKEOVER_LINE);
+      this.speak({ who: 'me', name: 'You', text: TAKEOVER_LINE, first: true });
     }
   }
   possessEnd(blown) {
@@ -1634,6 +1655,26 @@ export class World {
     lines.forEach((l, i) => g.fillText(l, x + fs * 0.8, y + fs * 1.9 + i * fs * 1.3));
   }
 
+  // the caption strip: a line whose speaker you have left behind, at the foot of the view (over the ground, under the player). Returns its height.
+  drawCaption(g, scale, V) {
+    const c = this.caption(); if (!c) return 0;
+    const text = (c.name ? c.name + ': ' : '') + (c.show || c.text);
+    if (!c.cap || c.cap.w !== V.w || c.cap.scale !== scale) {      // measured once per line and size
+      const max = Math.min(V.w - 16 * scale, 250 * scale); let fs = this.ui.touch ? 7 : 5.2, lines;   // bigger on a phone
+      for (; ; fs -= 0.4) {                                        // at most two lines
+        g.font = `700 ${Math.round(fs * scale)}px system-ui, sans-serif`; lines = []; let cur = '';
+        for (const w of text.split(' ')) { const t = cur ? cur + ' ' + w : w; if (cur && g.measureText(t).width > max) { lines.push(cur); cur = w; } else cur = t; }
+        lines.push(cur); if (lines.length <= 2 || fs <= 3.4) break;
+      }
+      c.cap = { w: V.w, scale, lines, font: g.font, lh: (fs + 1.4) * scale, bw: Math.max(...lines.map((l) => g.measureText(l).width)) + 8 * scale };
+    }
+    const K = c.cap, h = K.lines.length * K.lh + 3 * scale, up = this.chat && this.chat.on ? 19 * scale : 4 * scale, x = V.x + V.w / 2, y = V.y + V.h - up - h;
+    g.globalAlpha = Math.min(1, c.t * 6 + 0.2); g.fillStyle = 'rgba(16,8,26,0.86)'; g.beginPath(); g.roundRect(x - K.bw / 2, y, K.bw, h, 2 * scale); g.fill();
+    g.font = K.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff6e0';
+    K.lines.forEach((l, i) => g.fillText(l, x, y + 1.5 * scale + K.lh * (i + 0.5)));
+    g.textAlign = 'left'; g.globalAlpha = 1;
+    return up + h;
+  }
   // crisp text on the full-resolution canvas (after the pixel buffer is scaled up)
   renderText(g, scale, ox, oy) {
     const sx = (wx) => ox + (wx - this.cx) * scale, sy = (wy) => oy + (wy - this.cy) * scale;
@@ -1656,13 +1697,13 @@ export class World {
     for (const e of this.ents) {
       if (e.dead) continue;
       if (e.psst > this.time) bubble(sx(e.x + e.w / 2), sy(e.y - 13), 'psst… want in?', 'rgba(255,214,236,0.97)', '#14101a', 90);
-      if (e.t === 'sign' && e.near) bubble(sx(e.x + 6), sy(e.y - 15), e.text, 'rgba(232,212,168,0.97)');
+      if (e.t === 'sign' && e.near) bubble(sx(e.x + 6), sy(e.y - 15), e.story && !e.told ? '…' : e.text, 'rgba(232,212,168,0.97)');
       else if (e.t === 'msg' && e.near) bubble(sx(e.x + 7), sy(e.y - 12), e.revealed ? `KENTE SEAL: ${e.m.truth}` : `${e.m.fake}   [${this.ui.touch ? '▼' : '↓'} scan]`, e.revealed ? 'rgba(200,255,220,0.97)' : 'rgba(255,214,236,0.97)');
       else if (e.t === 'vault' && e.near && this.L.vault) {
         const V = this.L.vault;
         bubble(sx(e.x + 12), sy(e.y - 6), e.open ? `${V.name}${V.meaning ? ' (' + V.meaning + ')' : ''} · ${V.lore}` : e.denyT > 0 ? `Your cloth doesn't match. The bot keeps guessing. Needs: ${V.need}` : `SEALED .seun · weave "${V.name}" to open: ${V.need}`, e.open ? 'rgba(255,240,190,0.97)' : 'rgba(220,230,255,0.97)');
       }
-      else if (e.t === 'npc' && e.near) bubble(sx(e.x + 6), sy(e.y - 12), `${e.d.name}: ${e.d.lines[e.line]}`);
+      else if (e.t === 'npc' && e.near) bubble(sx(e.x + 6), sy(e.y - 12), `${e.d.name}: ${e.line < 0 ? '…' : e.d.lines[e.line]}`);
       else if (e.t === 'gate' && !e.open) {
         g.font = `800 ${Math.round(5 * scale)}px system-ui, sans-serif`; g.textBaseline = 'bottom'; g.textAlign = 'center';
         const label = `TOLL ${e.fee}`;
@@ -1722,6 +1763,7 @@ export class World {
       g.lineWidth = scale * 1.4; g.strokeStyle = '#14101a'; g.strokeText(text, VV.x + VV.w / 2, y); g.fillStyle = color; g.fillText(text, VV.x + VV.w / 2, y);
       g.textAlign = 'left';
     };
+    this.capH = this.drawCaption(g, scale, VV);
     if (this.chat) drawChat(g, this, scale, VV);
     if (this.place) drawPlace(g, this, scale, VV);
     // full-width stamp (first takeover / first rewind): a dark band across the middle, the word scales in fast, fades at the end

@@ -40,14 +40,15 @@ function reversed(buf) {
 }
 
 // ---------- voice ----------
+// → how many seconds the clip lasts, 0 when there is none. A newer line (or stopVoice) wins over one still loading.
 export async function say(speaker, text) {
-  if (!M.manifest || !text) return false;
+  if (!M.manifest || !text) return 0;
   const id = voiceKey(speaker, text);
-  if (!has('voice', id)) return false;
+  if (!has('voice', id)) return 0;
   const { ctx, voiceBus, musicBus } = audioParts();
-  if (!ctx) return false;
-  const b = await buffer(M.manifest.voice[id]);
-  if (!b) return false;
+  if (!ctx) return 0;
+  const n = M.sayN = (M.sayN || 0) + 1, b = await buffer(M.manifest.voice[id]);
+  if (!b || n !== M.sayN) return 0;
   if (M.voiceSrc) { try { M.voiceSrc.stop(); } catch {} }
   const s = ctx.createBufferSource(); s.buffer = b; s.connect(voiceBus); s.start();
   M.voiceSrc = s; M.lastVoice = id; M.voiceUntil = ctx.currentTime + b.duration;
@@ -56,9 +57,10 @@ export async function say(speaker, text) {
   M.musicVol = musicLevel();              // a voice can play before the first updateAudioFx frame (e.g. the boot chant)
   g.cancelScheduledValues(t); g.setTargetAtTime(M.musicVol * 0.35, t, 0.05); g.setTargetAtTime(M.musicVol, t + b.duration, 0.25);
   s.onended = () => { if (M.voiceSrc === s) M.voiceSrc = null; };
-  return true;
+  return b.duration;
 }
-export function stopVoice() { if (M.voiceSrc) { try { M.voiceSrc.stop(); } catch {} M.voiceSrc = null; } }
+export const voiceOn = () => !!M.voiceSrc;
+export function stopVoice() { M.sayN = (M.sayN || 0) + 1; if (M.voiceSrc) { try { M.voiceSrc.stop(); } catch {} M.voiceSrc = null; } }
 
 // ---------- sound effects: generated files replace the synth versions ----------
 function wrapSfx() {

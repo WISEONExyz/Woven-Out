@@ -34,6 +34,7 @@
     "test:lighting": "node tests/lighting.mjs",
     "test:scenery": "node tests/scenery.mjs",
     "test:scenes": "node tests/scenes.mjs",
+    "test:talk": "node tests/queue.mjs && node tests/spacing.mjs && node tests/talk.mjs",
     "test:years": "node tests/years.mjs",
     "test:import": "node tests/import.mjs",
     "test:edge": "node tests/edge.mjs",

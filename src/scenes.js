@@ -97,7 +97,8 @@ export function stepRoads(w, dt) {
 export function stepScenes(w, dt) {
   const p = w.p, col = (p.x + PW / 2) / TS;
   if (w.cheer > 0) w.cheer -= dt;
-  if (w.place && (w.place.t += dt) > 3.2) w.place = null;
+  const P = w.place;                           // a place name waits (up to 4 s) for the line in the caption strip; a warning doesn't
+  if (P) { if (P.t >= 0 && P.t < 0.05 && !P.hot && w.caption() && (P.wait = (P.wait || 0) + dt) < 4) P.t = 0; else if ((P.t += dt) > 3.2) w.place = null; }
   if (w.scenes) {
     let i = 0; while (i + 1 < w.scenes.length && col >= w.scenes[i + 1].x) i++;
     if (i > w.sceneI) {                         // only forward: walking back never replays an entrance
@@ -307,7 +308,7 @@ export function drawChat(g, w, scale, V) {
   const C = w.chat; if (!C || !C.on) return;
   const x = V.x + 5 * scale, fs = Math.round(4.6 * scale); let y = V.y + V.h - 9 * scale;
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = scale * 1.1; g.strokeStyle = '#120820';
-  for (let i = C.lines.length - 1; i >= 0; i--) {
+  for (let i = C.lines.length - 1; i >= (w.capH ? Math.max(0, C.lines.length - 2) : 0); i--) {   // a caption sits above the newest two
     const l = C.lines[i]; g.globalAlpha = Math.min(1, l.t * 6 + 0.3) * (1 - (C.lines.length - 1 - i) * 0.13);
     g.font = `800 ${fs}px system-ui, sans-serif`; const who = l.who + ' '; g.strokeText(who, x, y); g.fillStyle = ['#ffd34a', '#7fe8ff', '#ff8ad8', '#8affb0'][l.c]; g.fillText(who, x, y); const ww = g.measureText(who).width;
     g.font = `600 ${fs}px system-ui, sans-serif`; g.strokeText(l.text, x + ww, y); g.fillStyle = '#ffffff'; g.fillText(l.text, x + ww, y); y -= 6.6 * scale;
@@ -318,7 +319,7 @@ export function drawChat(g, w, scale, V) {
 // a quiet caption at the foot of the screen: where you are now
 export function drawPlace(g, w, scale, V) {
   const P = w.place; if (!P || P.t < 0) return;
-  const a = Math.min(1, P.t / 0.35, (3.2 - P.t) / 0.6), x = V.x + V.w / 2, y = V.y + V.h - (w.chat && w.chat.on ? 46 : 25) * scale, fs = Math.round(Math.min(11 * scale, V.w / P.text.length * 1.35));
+  const a = Math.min(1, P.t / 0.35, (3.2 - P.t) / 0.6), x = V.x + V.w / 2, y = V.y + V.h - Math.max((w.chat && w.chat.on ? 46 : 25) * scale, w.capH ? w.capH + 17 * scale : 0), fs = Math.round(Math.min(11 * scale, V.w / P.text.length * 1.35));
   g.globalAlpha = Math.max(0, a); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   g.font = `900 ${fs}px system-ui, sans-serif`; g.lineWidth = scale * 2; g.strokeStyle = '#14081e'; g.strokeText(P.text, x, y); g.fillStyle = P.hot ? '#ff8ad8' : '#ffd34a'; g.fillText(P.text, x, y);
   if (P.sub) { g.font = `700 ${Math.round(5.6 * scale)}px system-ui, sans-serif`; g.lineWidth = scale * 1.4; g.strokeText(P.sub, x, y + 10.5 * scale); g.fillStyle = '#fff6e0'; g.fillText(P.sub, x, y + 10.5 * scale); }

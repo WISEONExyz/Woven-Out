@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, writeFileSync } from 'node:fs';
 
-const ALL = [['reach'], ['reach', '--nodash'], ['import'], ['submission'], ['flow'], ['mechanics'], ['academy'], ['finale'], ['dragon'], ['media'], ['kente'],
+const ALL = [['reach'], ['reach', '--nodash'], ['import'], ['submission'], ['queue'], ['spacing'], ['talk'], ['flow'], ['mechanics'], ['academy'], ['finale'], ['dragon'], ['media'], ['kente'],
   ['court'], ['edge'], ['mobile'], ['sega'], ['judge'], ['scamdoor'], ['loud'], ['market'], ['modes'], ['scenery'], ['scenes'], ['years'], ['lighting'], ['perf']];
 const only = process.argv.slice(2);
 const steps = only.length ? ALL.filter(([f]) => only.includes(f)) : ALL;
