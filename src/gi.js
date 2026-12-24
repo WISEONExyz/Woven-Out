@@ -75,8 +75,9 @@ const COMP = `#version 300 es
 precision highp float; uniform sampler2D S, I; uniform vec2 view; uniform float amb, gain; out vec4 o;
 void main() {
   vec2 uv = gl_FragCoord.xy / view; vec3 c = texture(S, uv).rgb, l = texture(I, uv).rgb * gain;
-  vec3 lit = 1.7 * (1. - exp(-l));                 // soft exposure: bright near lights, never blown out
-  o = vec4(c * (amb + lit) + lit * .045, 1.);
+  vec3 lit = 1.2 * (1. - exp(-l));                 // soft exposure: bright near lights, never blown out
+  // in a bright scene light only warms and tints; the darker the scene, the more it reveals
+  o = vec4(c * (amb + lit * (1.18 - amb)) + lit * .035, 1.);
 }`;
 
 // light colours by the world's glow index (0 neutral, 1 warm, 2 gold, 3 red, 4 purple, 5 green, 6 blue)

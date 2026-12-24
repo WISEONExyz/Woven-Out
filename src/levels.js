@@ -23,26 +23,19 @@ class Builder {
 }
 
 const THEMES = {
-  btc: { dark: 0.3, amb: 'fire', props: ['palm', 'lamp', 'bus', 'bush', 'umbrella'], sky: ['#1b1030', '#5a2a4a', '#f08a3a'], far: '#3a2040', near: '#24142a', win: '#ffcf7a', winFar: '#a8607a', sun: '#ffd27a', ground: { body: '#3a2a1e', dot: '#4a3828', dot2: '#2a1e14', edge: '#f7b44a', edge2: '#b86a1a', plank: '#c98a4a', plank2: '#8a5a2a' }, music: { root: 220, tempo: 0.16, scale: [0, 2, 4, 7, 9] } },
-  tezos: { dark: 0.45, amb: 'confetti', props: ['lamp', 'bush', 'bus'], sky: ['#071a33', '#1d4a8a', '#5fa8ff'], far: '#14325e', near: '#0c2140', win: '#9fe0ff', winFar: '#3f7ac0', stars: true, ground: { body: '#1d3557', dot: '#274770', dot2: '#152842', edge: '#7fdbff', edge2: '#2c7be5', plank: '#8ac8ff', plank2: '#3a78c0' }, music: { root: 247, tempo: 0.15, scale: [0, 2, 4, 5, 7, 9, 11] } },
-  setup: { dark: 0.6, darkCol: '#08020f', amb: 'sparks', props: ['lamp', 'bush'], sky: ['#07040f', '#1d0f33', '#3d1f5c'], far: '#2a1645', near: '#160b26', win: '#ff5fa2', winFar: '#6a3a9a', stars: true, ground: { body: '#2a1838', dot: '#3a2250', dot2: '#1c0f28', edge: '#b05cff', edge2: '#6a2ab0', plank: '#9a6ad0', plank2: '#5a2a8a' }, music: { root: 196, tempo: 0.13, scale: [0, 3, 5, 6, 7, 10] } },
-  air: { dark: 0, amb: 'pollen', props: ['palm', 'bush', 'umbrella'], sky: ['#7ec8ff', '#b6e2ff', '#ffe8a3'], far: '#a8c8e8', near: '#7aa0c8', win: '#ffffff', winFar: '#d8ecff', sun: '#fff3b0', ground: { body: '#5a4a3a', dot: '#6a5a48', dot2: '#4a3a2c', edge: '#8fe388', edge2: '#4aa04a', plank: '#f2e2c0', plank2: '#b8a080' }, music: { root: 262, tempo: 0.17, scale: [0, 2, 4, 7, 9] } },
-  chains: { dark: 0.5, amb: 'blocks', props: ['lamp', 'server', 'bush'], sky: ['#06102a', '#0b2a6a', '#3a5bd9'], far: '#132a5a', near: '#0a1a3a', win: '#8ab4ff', winFar: '#3a5ab0', stars: true, ground: { body: '#1c2440', dot: '#283460', dot2: '#121a30', edge: '#5b8cff', edge2: '#2a4ab0', plank: '#9ab0e0', plank2: '#5a70a0' }, music: { root: 233, tempo: 0.14, scale: [0, 2, 3, 5, 7, 10] } },
-  cyber: { dark: 0.62, darkCol: '#010805', amb: 'matrix', props: ['server', 'lamp'], sky: ['#020a07', '#06261b', '#0f3d2e'], far: '#0a2a1e', near: '#05170f', win: '#39ff88', winFar: '#1a8a50', stars: true, ground: { body: '#0c241c', dot: '#123426', dot2: '#081a12', edge: '#39ff88', edge2: '#1a9a50', plank: '#2aff9a', plank2: '#0a8a50' }, music: { root: 208, tempo: 0.13, scale: [0, 3, 5, 7, 10] } },
+  btc: { dark: 0.1, darkCol: '#1a0826', dust: '#ffd8a0', amb: 'fire', props: ['palm', 'lamp', 'bus', 'bush', 'umbrella'], ground: { body: '#54283a', edge: '#ffc24a', edge2: '#d8562c', accent: '#2fae8a', plank: '#d08a4a', plank2: '#8a4a2a' }, music: { root: 220, tempo: 0.16, scale: [0, 2, 4, 7, 9] } },
+  tezos: { dark: 0.18, darkCol: '#041030', dust: '#c8f0ff', amb: 'confetti', props: ['lamp', 'bush', 'bus'], ground: { body: '#1c3a72', edge: '#8ae8ff', edge2: '#2c7be5', accent: '#ffd34a', plank: '#9ad0f8', plank2: '#3a78c0' }, music: { root: 247, tempo: 0.15, scale: [0, 2, 4, 5, 7, 9, 11] } },
+  setup: { dark: 0.24, darkCol: '#0c0424', dust: '#f0c0ff', amb: 'sparks', props: ['lamp', 'bush'], ground: { body: '#361a5e', edge: '#d884ff', edge2: '#8030d8', accent: '#ff5fa2', plank: '#b07ae8', plank2: '#5a2a9a' }, music: { root: 196, tempo: 0.13, scale: [0, 3, 5, 6, 7, 10] } },
+  air: { dark: 0, darkCol: '#1a3a5a', pit: '#0c3040', dust: '#fff6d8', amb: 'pollen', props: ['palm', 'bush', 'umbrella'], ground: { body: '#94623f', edge: '#a4f07a', edge2: '#36a058', accent: '#ffd84a', plank: '#f6dcae', plank2: '#b88a58' }, music: { root: 262, tempo: 0.17, scale: [0, 2, 4, 7, 9] } },
+  chains: { dark: 0.2, darkCol: '#04082a', dust: '#d0e0ff', amb: 'blocks', props: ['lamp', 'server', 'bush'], ground: { body: '#202e66', edge: '#84b0ff', edge2: '#3a5ad8', accent: '#ffd66a', plank: '#a8bcf0', plank2: '#5468b0' }, music: { root: 233, tempo: 0.14, scale: [0, 2, 3, 5, 7, 10] } },
+  cyber: { dark: 0.26, darkCol: '#010f0a', dust: '#c8ffe0', amb: 'matrix', props: ['server', 'lamp'], ground: { body: '#0f4030', edge: '#5affa0', edge2: '#1f9a5c', accent: '#f2b705', plank: '#6af0b0', plank2: '#1a8a5c' }, music: { root: 208, tempo: 0.13, scale: [0, 3, 5, 7, 10] } },
 };
-THEMES.future = { ...THEMES.cyber, dark: 0.35, darkCol: '#08040a', amb: 'sparks', props: ['lamp'], sky: ['#140e22', '#3a2a52', '#e8a83a'], far: '#2a1f3f', near: '#1a1228', win: '#f2b705', winFar: '#8a6a2a', stars: true,
-  ground: { body: '#2a1a10', dot: '#3a2616', dot2: '#1a0f08', edge: '#f2b705', edge2: '#1f7a3a', plank: '#f2b705', plank2: '#c8102e' } };
+THEMES.future = { ...THEMES.cyber, dark: 0.08, darkCol: '#1a0820', dust: '#ffe8b0', amb: 'sparks', props: ['lamp'],
+  ground: { body: '#4a2030', edge: '#ffcf2e', edge2: '#1f8a48', accent: '#e02a38', plank: '#f2b705', plank2: '#c8102e' } };
 for (const [k, t] of Object.entries(THEMES)) t.key = k;   // used to pick the generated music loop
-// painted-background settings per chapter (see makeBackground / makeHills / makeSkyline)
-THEMES.btc.art = { lowSun: true, clouds: '#ff9a7a', cloudShade: '#c05a5a', hills: '#4a2040', water: '#8a3a3a', trees: true, rim: '#ffb060', sign: '#f7931a' };
-THEMES.btc.flowers = ['#ffd34a', '#ff7a5a'];
-THEMES.tezos.art = { moon: '#e8f4ff', aurora: ['#3affc0', '#5fa8ff', '#b05cff'], hills: '#0a2244', rim: '#7fdbff', sign: '#2c7be5' };
-THEMES.setup.art = { moon: '#ffd0f0', crescent: true, clouds: '#3a1f5c', cloudShade: '#24123d', hills: '#140a26', bubbles: true, rim: '#b05cff', sign: '#ff5fa2' };
-THEMES.air.art = { clouds: '#ffffff', cloudShade: '#cfe4f6', hills: '#7ab87a', trees: true, birds: true, rim: '#fff3b0', sign: '#ff5fa2' };
+THEMES.btc.flowers = ['#ff5a6a', '#ffe08a'];
 THEMES.air.flowers = ['#ffffff', '#ffd34a', '#ff8ac0'];
-THEMES.chains.art = { cubes: '#8ab4ff', hills: '#0a1838', rim: '#5b8cff', sign: '#5b8cff' };
-THEMES.cyber.art = { glyphs: '#39ff88', hills: '#03140c', rim: '#39ff88', sign: '#39ff88' };
-THEMES.future.art = { aurora: ['#f2b705', '#1f7a3a', '#c8102e'], hills: '#140a1e', rim: '#f2b705', sign: '#f2b705' };
+// each theme's painted world (sky, skyline, live details) is in scenery.js, by key
 
 // zone tints for the 2025 chains level (by tile x)
 export const ZONES = [

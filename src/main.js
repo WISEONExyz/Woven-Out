@@ -1,5 +1,6 @@
+import { postcard } from './scenery.js';
 import { og } from '@opengamehq/sdk';
-import { buildSprites, buildHero, SKINS, S } from './sprites.js';
+import { buildSprites, buildHero, SKINS, S, wovenLogo } from './sprites.js';
 import { LEVELS, ENDING, TUTORIAL, SECRET, CLOTH_MESSAGE } from './levels.js';
 import { drawStrip, horizontal, stitch, encode, decode } from './weave.js';
 import { Court } from './court.js';
@@ -286,11 +287,12 @@ function chapters() {
   t.innerHTML = `<span class="yr">Training</span><span class="nm">Trenches Academy</span><span class="st"></span>`;
   t.querySelector('.st').textContent = save.tutorialDone === true ? 'Graduated · every move explained' : 'Every move, explained';
   t.onclick = () => { sfx.ui(); startLevel(-1); };
+  paintCard(t, TUTORIAL);
   g.appendChild(t);
   if (save.secret) {
     const sc = document.createElement('button'); sc.className = 'chap secret';
     sc.innerHTML = `<span class="yr">2027</span><span class="nm">Unwritten</span><span class="st">${save.secretDone ? 'Walked' : 'Decrypted from your cloth'}</span>`;
-    sc.onclick = () => { sfx.ui(); startLevel(100); };
+    sc.onclick = () => { sfx.ui(); startLevel(100); }; paintCard(sc, SECRET);
     g.appendChild(sc);
   }
   $('bearRow').style.display = bearOpen() ? '' : 'none';
@@ -312,6 +314,7 @@ function chapters() {
       b.querySelector('.bd').innerHTML = BADGES.map((x) => `<i class="${bg[x.k] ? 'on' : ''}" title="${x.name}: ${x.how}">${x.icon}</i>`).join('') + `<em>${got}/3 art</em>` + (save.bear[L.id] ? '<em class="bear">🐻 cleared</em>' : '');
     }
     b.onclick = () => { sfx.ui(); startLevel(i); };
+    if (!locked) paintCard(b, L);
     g.appendChild(b);
   });
   setState('chapters', 'chapters');
@@ -320,6 +323,15 @@ const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 const fmt2 = (t) => `${fmt(t)}.${Math.floor((t % 1) * 10)}`;
 
 // ---------- Modes (DESIGN.md piece 3): Story, Time Attack, Daily Challenge, 1v1 Hoops ----------
+// a small painting of each year behind its card; painted one at a time, after the menu is already up
+const cards = {};
+function paintCard(b, L) {
+  b.classList.add('pic');
+  const set = () => b.style.setProperty('--card', `url(${cards[L.theme.key]})`);
+  if (cards[L.theme.key]) return set();
+  paintCard.n = (paintCard.n || 0) + 1;
+  setTimeout(() => { paintCard.n--; cards[L.theme.key] ||= postcard(L.theme, 160, 92).toDataURL(); set(); }, 60 + paintCard.n * 40);
+}
 function modeCard(g, cls, yr, nm, st, go) {
   const b = document.createElement('button'); b.className = 'chap mode ' + cls;
   b.innerHTML = '<span class="yr"></span><span class="nm"></span><span class="st"></span>';
@@ -345,6 +357,7 @@ function taMenu() {
   LEVELS.forEach((L, i) => {
     const best = save.best[L.id]?.fastest, gh = taGhost(L.id);
     const b = modeCard(g, '', L.year, L.title, best ? `Best ${fmt2(best)}` : 'No time yet', () => { taRun = { idx: i }; startLevel(i); });
+    paintCard(b, L);
     b.insertAdjacentHTML('beforeend', `<span class="tag">${gh ? 'GHOST · ' + gh.by : 'NO GHOST YET'}</span>`);
   });
   setState('ta', 'ta');
@@ -923,6 +936,7 @@ function loop(now) {
 
 async function boot() {
   buildSprites(save.skin);
+  $('logoArt').replaceWith(Object.assign(wovenLogo(), { id: 'logoArt' }));
   setSkin(save.skin);
   resize();
   addEventListener('resize', resize);

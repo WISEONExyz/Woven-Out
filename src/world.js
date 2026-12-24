@@ -1,6 +1,7 @@
 import { BOSS_LINES } from './media-catalog.js';
 import { img as mediaImg } from './media.js';
-import { S, drawGlitch, drawGroundTile, drawPlank, drawRug, drawCandles, makeBackground, makeSkyline, makeHills, hash } from './sprites.js';
+import { S, drawGlitch, drawGroundTile, drawPlank, drawRug, drawCandles, hash } from './sprites.js';
+import { makeScene } from './scenery.js';
 import { H, ZONES } from './levels.js';
 import { sfx } from './audio.js';
 import { MarketBoss } from './marketboss.js';
@@ -27,6 +28,7 @@ const RESPAWNS = new Set(['dm', 'egg', 'tg']);                                  
 const RESPAWN_RANGE = { dm: 24, egg: 24, tg: 18 };                                        // ...if they stand this many tiles before it (inside each possession's budget)
 const REWIND_LINE = 'You will lose some. You will learn more.';                           // an existing voice line (me-60766dab)
 const VHS_T = 1;                                                                          // first rewind: seconds of the heavier VHS look
+const SHADOW = { egg: 7, dm: 7, tg: 7, npc: 7, stall: 24, vault: 13, flag: 5, sign: 6 };   // contact shadow half-widths
 const SCAM_NEAR = 10 * 16;                                                                // scammers this close notice a takeover (task 4)
 
 // the "?" that scammers show while you wear one of their accounts: 6×8 white pixels with a dark outline, baked once
@@ -168,7 +170,7 @@ export class World {
       if (L.zones) { const z = ZONES.find((q) => x <= q.until); pal = { ...pal, edge: z.edge, edge2: z.edge2 }; }
       if (s === 1 && !this.fud.has(y * this.w + x)) {
         const isG = (xx, yy) => xx < 0 || xx >= this.w || (yy >= this.h) || (yy >= 0 && this.solid[yy * this.w + xx] === 1 && !this.fud.has(yy * this.w + xx));
-        let depth = 0; while (depth < 4 && y - depth - 1 >= 0 && isG(x, y - depth - 1)) depth++;
+        let depth = 0; while (depth < 5 && y - depth - 1 >= 0 && isG(x, y - depth - 1)) depth++;
         drawGroundTile(g, x * TS, y * TS, !isG(x, y - 1) || y === 0, pal, x, y, { depth, left: !isG(x - 1, y), right: !isG(x + 1, y), bottom: !isG(x, y + 1) });
       }
       else if (s === 2) drawPlank(g, x * TS, y * TS, pal);
@@ -201,10 +203,14 @@ export class World {
     for (let y = 1; y < this.h; y++) for (let x = 0; x < this.w; x++) {
       if (this.solid[y * this.w + x] !== 1 || this.solid[(y - 1) * this.w + x] === 1 || this.fud.has(y * this.w + x)) continue;
       let pal = th.ground; if (L.zones) { const z = ZONES.find((q) => x <= q.until); pal = { ...pal, edge: z.edge }; }
-      for (let i = 0; i < 16; i++) {
-        const r = hash(x * 16 + i, y);
-        if (r > 0.5) { const h = 1 + ((hash(i, x) * 3) | 0); fg.fillStyle = r > 0.8 ? pal.edge2 : pal.edge; fg.fillRect(x * TS + i, y * TS - h, 1, h + 1); }
-        if (th.flowers && r > 0.975) { fg.fillStyle = th.flowers[(hash(i, y) * th.flowers.length) | 0]; fg.fillRect(x * TS + i, y * TS - 3, 1, 1); fg.fillStyle = pal.edge2; fg.fillRect(x * TS + i, y * TS - 2, 1, 2); }
+      // tufts in clumps, tall in the middle, so the woven band stays readable between them
+      if (hash(x * 3, y + 5) > 0.52) {
+        const n = 3 + ((hash(x, y + 9) * 4) | 0), x0 = x * TS + 1 + ((hash(x, y + 2) * (14 - n * 2)) | 0);
+        for (let i = 0; i < n; i++) {
+          const m = 1 - Math.abs(i / (n - 1) - 0.5) * 2, h = 2 + Math.round(m * 2 + hash(x * 9 + i, y) * 1.6), lean = i < n / 2 ? -1 : 1;
+          fg.fillStyle = i & 1 ? pal.edge2 : pal.edge; fg.fillRect(x0 + i * 2, y * TS - h + 1, 1, h); fg.fillRect(x0 + i * 2 + lean, y * TS - h, 1, 1);
+        }
+        if (th.flowers && hash(x, y + 31) > 0.45) { const fx = x0 + n, fy = y * TS - 6; fg.fillStyle = pal.edge2; fg.fillRect(fx, fy + 2, 1, 4); fg.fillStyle = th.flowers[(hash(x, y) * th.flowers.length) | 0]; fg.fillRect(fx - 1, fy, 3, 1); fg.fillRect(fx, fy - 1, 1, 3); fg.fillStyle = '#fff6d8'; fg.fillRect(fx, fy, 1, 1); }
       }
     }
     this.back = back; this.front = f;
@@ -215,10 +221,10 @@ export class World {
     if (this.bgW === vw && this.bgH === vh) return;
     const th = this.L.theme;
     this.bgW = vw; this.bgH = vh;
-    this.sky = makeBackground(th, vw, vh);
-    this.hills = makeHills(th, 640, vh);
-    this.far = makeSkyline(th, 640, vh, 3, true);
-    this.near = makeSkyline(th, 640, vh, 7, false);
+    this.scene = makeScene(th, vw, vh);
+    const pc = (this.pit = document.createElement('canvas')); pc.width = 1; pc.height = 46;
+    const pg = pc.getContext('2d'), dk = th.pit || '#0a0416';
+    for (let y = 0; y < 46; y++) { pg.globalAlpha = Math.min(0.94, 0.3 + y / 36); pg.fillStyle = dk; pg.fillRect(0, y, 1, 1); }
   }
 
   // ---------- helpers ----------
@@ -413,7 +419,7 @@ export class World {
     if (this.escort) this.updEscort(dt);
     this.scanCd = Math.max(0, this.scanCd - dt);
     if (this.scanFx) { this.scanFx.t += dt; if (this.scanFx.t > 0.6) this.scanFx = null; }
-    if (this.learnMsg && this.time > 1.5 && !this.learnShown) { this.learnShown = true; this.ui.toast(`The scammers studied your last four years. ${this.learnMsg} They will be waiting.`); }
+    if (this.learnMsg && !this.demo && this.time > 1.5 && !this.learnShown) { this.learnShown = true; this.ui.toast(`The scammers studied your last four years. ${this.learnMsg} They will be waiting.`); }
     if (this.L.lessons && this.ui.say) {
       const nd = this.ents.find((e) => e.t === 'udoor' && !e.open), key = nd ? nd.lesson : 'finale';
       if (key !== this.coachKey) { this.coachKey = key; const l = nd ? this.L.lessons[nd.lesson] : this.L.finale; if (l) this.ui.say('coach', this.ui.touch ? l.touch || l.text : l.text); }
@@ -1087,6 +1093,7 @@ export class World {
     else if (R && R.st === 'glitch' && (R.t += dt) > 0.3) R.st = 'gone';
     p.sq += (1 - p.sq) * Math.min(1, dt * 14);
     p.anim += dt * (Math.abs(p.vx) / 40 + 1);
+    if (p.onGround && Math.abs(p.vx) > 90 && !p.possess && (this.dustT = (this.dustT || 0) + dt) > 0.11) { this.dustT = 0; this.burst(p.x + PW / 2 - p.face * 4, p.y + PH, 2, this.L.theme.dust || '#ffffff', 22, 0.35, 20); }
     for (let i = this.parts.length - 1; i >= 0; i--) {
       const q = this.parts[i];
       q.life -= dt; if (q.life <= 0) { this.parts[i] = this.parts[this.parts.length - 1]; this.parts.pop(); continue; }
@@ -1127,6 +1134,17 @@ export class World {
   }
 
   // ---------- render ----------
+  // a flat dark ellipse on the first floor within 5 tiles below; smaller and fainter the higher you are
+  shadow(g, x, y, r, cx, cy) {
+    let ty = Math.floor((y + 1) / TS), k = 0, tx = Math.floor(x / TS);
+    if (tx < 0 || tx >= this.w) return;
+    for (; k < 5; k++, ty++) { const s = ty >= 0 && ty < this.h ? this.solid[ty * this.w + tx] : 0; if (s === 1 || s === 2) break; }
+    if (k === 5) return;
+    const d = Math.min(1, Math.max(0, ty * TS - y) / 80), w = Math.round(r * (1 - d * 0.5)), X = Math.round(x - cx), Y = ty * TS - cy;
+    g.fillStyle = '#0a0414'; g.globalAlpha = 0.5 * (1 - d * 0.75);
+    g.fillRect(X - w, Y, w * 2, 1); g.fillRect(X - w + 2, Y + 1, w * 2 - 4, 1); g.fillRect(X - w + 2, Y - 1, w * 2 - 4, 1);
+    g.globalAlpha = 1;
+  }
   render(g, vw, vh) {
     this.vw = vw;
     const p = this.p;
@@ -1150,8 +1168,7 @@ export class World {
     this.cx = cx; this.cy = cy;
     // background
     this.ensureBg(vw, vh);
-    g.drawImage(this.sky, 0, 0);
-    const par = (img, f, yoff) => { const ox = -((cx * f) % img.width); for (let x = ox; x < vw; x += img.width) g.drawImage(img, Math.round(x), yoff); };
+    this.scene.drawSky(g);
     if (this.cameo) {
       // the Emberhold dragon crosses the sky now and then (a nod to the other game)
       const C = this.cameo; C.t -= 1 / 60;
@@ -1166,7 +1183,7 @@ export class World {
         }
       }
     }
-    par(this.hills, 0.06, -14); par(this.far, 0.15, -10); par(this.near, 0.35, 12);
+    this.scene.draw(g, vw, cx, Math.max(0, this.pxH - vh - cy), this.time);
     const R = this.watcher;
     if (R && R.st !== 'gone') {
       // a rooftop between the skyline and the level (parallax 0.5), the fake you on its edge: dim, dark, glitching
@@ -1185,6 +1202,8 @@ export class World {
         }
       }
     }
+    // below the walking line everything falls away into the dark: a gap in the ground always reads as a drop
+    { const y = this.pxH - 46 - cy; if (y < vh) g.drawImage(this.pit, 0, y, vw, 46); }
     g.drawImage(this.back, cx, cy, vw, vh, 0, 0, vw, vh);
     // rain overlay zone
     const rain = this.L.rainUntil ? Math.max(0, Math.min(1, (this.L.rainUntil - p.x) / 120)) : 0;
@@ -1243,8 +1262,12 @@ export class World {
         }
       }
     }
-    // entities
+    // entities, each with a soft contact shadow on whatever is under it
     const t = this.time;
+    for (const e of this.ents) if (!e.dead && !e.hidden && SHADOW[e.t] && e.x > cx - 40 && e.x < cx + vw + 40) this.shadow(g, e.x + e.w / 2, e.y + e.h, SHADOW[e.t], cx, cy);
+    if (this.kid && this.kid.st !== 'gone') this.shadow(g, this.kid.x + PW / 2, this.kid.y + PH, 6, cx, cy);
+    if (this.imp && this.imp.vis) this.shadow(g, this.imp.x + PW / 2, this.imp.y + PH, 6, cx, cy);
+    if (p.dead <= 0) this.shadow(g, p.x + PW / 2, p.y + PH, 7, cx, cy);
     for (const e of this.ents) {
       if (e.dead) continue;
       const x = Math.round(e.x - cx), y = Math.round(e.y - cy);
@@ -1261,13 +1284,13 @@ export class World {
         case 'note': g.drawImage(S.note, x, y + Math.round(Math.sin(t * 4 + e.x) * 2)); break;
         case 'token': g.drawImage(S.grandma, x, y + Math.round(Math.sin(t * 3 + e.x) * 2)); break;
         case 'heart': g.drawImage(S.heart, x, y + Math.round(Math.sin(t * 5) * 1)); break;
-        case 'flag': g.drawImage(e.on ? S.flag_on : S.flag_off, x, y); break;
+        case 'flag': { const im = e.on ? S.flags[(t * 6 | 0) % 4] : S.flag_off; g.drawImage(im, x - 1, y + 16 - im.height); break; }
         case 'egg': { const s = (e.anim * 6) % 2 < 1 ? S.egg_a : S.egg_b, im = e.vx > 0 ? s.r : s.l; g.drawImage(im, Math.round(x + e.w / 2 - im.width / 2), Math.round(y + e.h + 1 - im.height)); break; }
         case 'dm': { const s = (e.anim * 8) % 2 < 1 ? S.dm_a : S.dm_b, im = this.p.x < e.x ? s.l : s.r; g.drawImage(im, Math.round(x + 9 - im.width / 2), Math.round(y + 5 - im.height / 2)); break; }
         case 'tg': { const im = e.face > 0 ? S.tg.r : S.tg.l; g.drawImage(im, Math.round(x + 6 - im.width / 2), Math.round(y + 17 - im.height)); break; }
-        case 'npc': g.drawImage(this.p.x < e.x ? S[e.d.sprite].l : S[e.d.sprite].r, x - 1, y - 1); if (e.d.ape && e.near) g.drawImage(S.ape, x + (this.p.x < e.x ? -12 : 12), y - 2); break;
-        case 'sign': g.drawImage(S.sign, x - 1, y - 1); break;
-        case 'stall': if (!e.hidden) g.drawImage(S.stall, x - 1, y - 1); break;
+        case 'npc': { const im = S[e.d.sprite][(this.p.x < e.x ? 'l' : 'r') + ((t * 1.6 + e.x) % 2 < 1 ? '2' : '')]; g.drawImage(im, x + 6 - (im.width >> 1), y + 17 - im.height); } if (e.d.ape && e.near) g.drawImage(S.ape, x + (this.p.x < e.x ? -12 : 12), y - 2); break;
+        case 'sign': g.drawImage(S.sign, x - 3, y + 12 - S.sign.height); break;
+        case 'stall': if (!e.hidden) g.drawImage(S.stall, x - 5, y + 21 - S.stall.height); break;
         case 'vault': {
           g.drawImage(e.open ? S.vault_open : S.vault, x - 1, y - 1);
           if (!e.open) {                                                           // the brute-force bot, guessing patterns forever
@@ -1456,7 +1479,7 @@ export class World {
     if (!this.vig || this.vig.width !== vw || this.vig.height !== vh) {
       this.vig = document.createElement('canvas'); this.vig.width = vw; this.vig.height = vh;
       const vg = this.vig.getContext('2d'), grd = vg.createRadialGradient(vw / 2, vh / 2, vh * 0.35, vw / 2, vh / 2, vw * 0.62);
-      grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,0.42)'); vg.fillStyle = grd; vg.fillRect(0, 0, vw, vh);
+      grd.addColorStop(0, 'rgba(12,4,24,0)'); grd.addColorStop(1, 'rgba(12,4,24,0.3)'); vg.fillStyle = grd; vg.fillRect(0, 0, vw, vh);
     }
     g.drawImage(this.vig, 0, 0);
   }

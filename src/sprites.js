@@ -1,5 +1,5 @@
 // Pixel art defined as strings, baked once into canvases (with an automatic dark outline).
-const OUTLINE = '#120d14';
+export const OUTLINE = '#120d14';
 
 function bake(rows, pal, outline = true) {
   const h = rows.length, w = Math.max(...rows.map((r) => r.length));
@@ -35,12 +35,12 @@ const both = (rows, pal) => { const r = bake(rows, pal); return { r, l: flip(r) 
 // 16×21 pixel hero, composed from a head+torso template, per-pose legs and arm overlays.
 // Base palette letters come from the skin; shades (uppercase / extra letters) are derived.
 const HERO = { c: '#f7931a', k: '#b8650a', s: '#8a5232', e: '#1a1010', h: '#23262e', o: '#f7931a', j: '#3b5ba5', w: '#f2f2f2', m: '#3a2014' };
-function hexMix(a, b, t) {
+export function hexMix(a, b, t) {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
   const ch = (sh) => Math.round(((pa >> sh) & 255) * (1 - t) + ((pb >> sh) & 255) * t);
   return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
 }
-const dark = (c, t) => hexMix(c, '#0a0610', t), light = (c, t) => hexMix(c, '#ffffff', t);
+export const dark = (c, t) => hexMix(c, '#0a0610', t), light = (c, t) => hexMix(c, '#ffffff', t);
 function heroPal(P) {
   return {
     ...P,
@@ -237,18 +237,7 @@ export function buildSprites(skin) {
   S.ghost = both(H_FRAMES.stand, GH);
 
   // props
-  S.lamp = bake(['.kkkk.', 'kyyyyk', '.kyyk.', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '..kk..', '.kkkk.', 'kkkkkk'], { k: '#2a2a34', y: '#fff2b0' });
-  S.bush = bake(['....gggg......', '..ggGggggg....', '.gggggGgggggg.', 'ggGgggggggGggg', 'gggggggggggggg', '.gggGggggggggg'], { g: '#3f8a3a', G: '#5fb04a' });
-  S.palm = bake([
-    '..gg......gg....', '...ggg..ggg.....', 'gggggggggggggg..', '.gg..gggg...gg..', 'g....gtg.....g..', '......tt........', '......tt........', '.....tt.........',
-    '.....tt.........', '.....tt.........', '......tt........', '......tt........', '......tt........', '.....tt.........', '.....tt.........', '.....tt.........', '......tt........', '......tt........', '.....tttt.......',
-  ], { g: '#3f9a4a', t: '#8a5a32' });
-  S.bus = bake([
-    '..yyyyyyyyyyyyyyyyyyyyyyyy...', '.yywwwwywwwwywwwwywwwwywwwy..', '.yywwwwywwwwywwwwywwwwywwwyy.', '.yywwwwywwwwywwwwywwwwywwwyyy',
-    '.yyyyyyyyyyyyyyyyyyyyyyyyyyyy', '.ykkkkkkkkkkkkkkkkkkkkkkkkkky', '.yyyyyyyyyyyyyyyyyyyyyyyyyyyy', '.yyyyrryyyyyyyyyyyyyyyyyrryyy', '..yy.bb.yyyyyyyyyyyyyyy.bb.yy', '.....bb.................bb...',
-  ], { y: '#ffd21a', w: '#9ad8ff', k: '#1a1a1a', r: '#ff4a2a', b: '#222222' });
-  S.umbrella = bake(['....rrrwwwrrr....', '..rrrwwwrrrwwwr..', '.rrwwwrrrwwwrrrw.', 'rrwwwrrrwwwrrrwww', '........k........', '........k........', '........k........', '........k........', '........k........', '........k........', '.......kkk.......'], { r: '#e8473b', w: '#fff3dc', k: '#3a2a1a' });
-  S.server = bake(['kkkkkkkkkk', 'kggkkkkrkk', 'kkkkkkkkkk', 'kgkkgkkgkk', 'kkkkkkkkkk', 'kggkkkkgkk', 'kkkkkkkkkk', 'kgkkgkkrkk', 'kkkkkkkkkk', 'kkkkkkkkkk'], { k: '#16201c', g: '#39ff88', r: '#ff4a4a' });
+  buildProps();
   // FUD block (breakable): bevelled stone, cracks, red stencil letters
   {
     const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
@@ -316,19 +305,20 @@ export function buildSprites(skin) {
   S.note = bake(['....kkk', '....kkk', '....k..', '....k..', '....k..', '.kkkk..', 'kkkkk..', 'kkkk...', '.kk....'], { k: '#ff5fa2' });
   S.heart = bake(['.rr.rr.', 'rrrrrrr', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], { r: '#ff3b5c', w: '#ffd0d8' });
   S.mic = bake(['..gggg..', '.gGggGg.', '.gggggg.', '.gGggGg.', '.gggggg.', '..gggg..', '...kk...', '.k.kk.k.', '..kkkk..', '...kk...', '...kk...', '.kkkkkk.'], { g: '#c9ccd6', G: '#8a8e9c', k: '#333844' });
-  S.sign = bake(['bbbbbbbbbbbb', 'bwwwwwwwwwwb', 'bwkkkwkkkkwb', 'bwwwwwwwwwwb', 'bwkkkkwkkkwb', 'bwwwwwwwwwwb', 'bbbbbbbbbbbb', '.....pp.....', '.....pp.....', '.....pp.....'], { b: '#8a5a32', w: '#e8d4a8', k: '#8a5a32', p: '#6a4422' });
-  const FLAG = (f) => bake(['pp.........', 'ppfffffff..', 'ppffffffff.', 'ppfffffff..', 'ppffff.....', 'pp.........', 'pp.........', 'pp.........', 'pp.........', 'pp.........', 'pp.........', 'pp.........', 'pp.........', 'bbbb.......'], { p: '#d0d0d0', f, b: '#555555' });
-  S.flag_off = FLAG('#6a6a7a'); S.flag_on = FLAG('#f7931a');
-
-  // NPCs: same body, different palettes
-  const PERSON = ['...hhhhh....', '..hhhhhhh...', '..sssssss...', '..ssesses...', '..sssssss...', '...sssss....', '..ttttttt...', '.ttttttttt..', '.sttttttts..', '.sttttttts..', '..ttttttt...', '..ppp.ppp...', '..ppp.ppp...', '..pp...pp...', '.ddd...ddd..'];
-  const npc = (h, t, p, s = '#6b3e26') => both(PERSON, { h, s, e: '#111111', t, p, d: '#222222' });
-  S.npc_ape = npc('#1a1a1a', '#e0e0e0', '#2b2b3a');
-  S.npc_legend = npc('#3a2a1a', '#2c7be5', '#1d3557');
-  S.npc_mystic = npc('#5a1a6a', '#b05cff', '#2a1838', '#8a5a3a');
-  S.npc_grandma = npc('#d9d9d9', '#d96aa7', '#6a3a5a', '#c98a5a');
-  S.npc_dev = npc('#111111', '#39ff88', '#0c241c');
-  S.npc_host = npc('#2a1a0a', '#f7931a', '#23262e');
+  // friends: WiseOne's build with their own hair, head ties and clothes (two breathing frames)
+  const HAIR = { fro: ['.....aaaaaa.....', '....aaaaaaaa....', '...aaaaaaaaaa...', '...aaaaaaaaaa...'], low: ['................', '.....aaaaaa.....', '....aaaaaaaa....', '...aaaaaaaaa....'], tie: ['...cc.yccc......', '..cccyccccc.....', '...cccyyccccc...', '...CcccccccCC...'], dreads: ['.....aaaaaa.....', '....aaaaaaaa....', '...aaaaaaaaaa...', '..aaaaaaaaaaa...'] };
+  const npc = (hair, pal, beard) => {
+    const P = heroPal({ c: '#f7931a', k: '#b8650a', e: '#1a1010', w: '#f2f2f2', m: '#2a1610', o: pal.h, ...pal }); if (pal.hair) P.a = pal.hair; if (!beard) P.m = P.s;
+    const mk = (rows) => both(rows.map((r) => r.split('')).map((r, y) => { if (y >= 5 && y <= 7 && hair === 'dreads') { r[2] = 'a'; r[3] = 'a'; } return r.join(''); }), P);
+    const f = (drop) => { const G = H_FRAMES[drop ? 'stand2' : 'stand'].slice(), o = 1 + (drop ? 1 : 0); for (let i = 0; i < 4; i++) G[o + i] = HAIR[hair][i]; if (drop) G[1] = '................'; return mk(G); };
+    const p1 = f(0), p2 = f(1); return { l: p1.l, r: p1.r, l2: p2.l, r2: p2.r };
+  };
+  S.npc_ape = npc('low', { s: '#7a4a2e', h: '#ece6da', o: '#c9a24a', j: '#3a3a52', hair: '#16100e' });
+  S.npc_legend = npc('fro', { s: '#7a4428', h: '#2c7be5', o: '#bfe6ff', j: '#1d3557', hair: '#2a1a12' }, true);
+  S.npc_mystic = npc('tie', { s: '#9a6240', h: '#8a3ad0', o: '#ffd34a', j: '#3a1c5a', c: '#d060ff', hair: '#3a1a4a' });
+  S.npc_grandma = npc('tie', { s: '#a06a48', h: '#c8386a', o: '#ffd34a', j: '#7a2450', c: '#f2b705', hair: '#d9d9d9' });
+  S.npc_dev = npc('low', { s: '#6a3e28', h: '#16543c', o: '#5affa0', j: '#14241e', hair: '#0e0c0c' }, true);
+  S.npc_host = npc('dreads', { s: '#7a4a2e', h: '#f7931a', o: '#fff0c8', j: '#2a2e3a', hair: '#2a1a10' });
   // the ape picture the church guy shows
   S.ape = bake(['bbbbbbbbbb', 'byyyyyyyyb', 'byffffffyb', 'byfaaaffyb', 'byaeaeafyb', 'byaaaaafyb', 'byammaafyb', 'byfaaaffyb', 'byyyyyyyyb', 'bbbbbbbbbb'], { b: '#6b4a2a', y: '#f2e2a0', f: '#4ac0d0', a: '#8a6a3a', e: '#111111', m: '#d9b07a' }, false);
 
@@ -362,61 +352,142 @@ export function buildSprites(skin) {
   S.space = space(false); S.space2 = space(true);
   S.bubble = bake(['.wwwwwwwwwwww.', 'wwwwwwwwwwwwww', 'wwrrwrrwrrwrrw', 'wwrrwrrwrrwrrw', 'wwrrwrrwrrwrrw', 'wwwwwwwwwwwwww', 'wwrrwrrwrrwrrw', '.wwwwwwwwwwww.', '...ww.........', '..w...........'], { w: '#ffffff', r: '#ff2f5a' });
   S.fee = bake(['.yyyyyyyyyy.', 'yykkkykkkkyy', 'yykyykyykyyy', 'yykkkykkyyyy', 'yykyykyykyyy', 'yykyykkkkkyy', '.yyyyyyyyyy.'], { y: '#ffd34a', k: '#b02020' });
+}
 
-  // drop stall: awning + easel
-  S.stall = bake([
-    'rrwwrrwwrrwwrrwwrrwwrrwwrrwwrrww', 'rrwwrrwwrrwwrrwwrrwwrrwwrrwwrrww', 'rrwwrrwwrrwwrrwwrrwwrrwwrrwwrrww', '.rw.rw.rw.rw.rw.rw.rw.rw.rw.rw.r',
-    '.p............................p.', '.p............................p.', '.p.......ffffffffff...........p.', '.p.......fccccccccf...........p.',
-    '.p.......fcyyccyycf...........p.', '.p.......fccyyyyccf...........p.', '.p.......fcyccccycf...........p.', '.p.......fccccccccf...........p.',
-    '.p.......ffffffffff...........p.', '.p.........p....p.............p.', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'bkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkb',
-    'bkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkb', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', '.b............................b.', '.b............................b.',
-  ], { r: '#e8473b', w: '#fff3dc', p: '#8a5a32', f: '#6b4a2a', c: '#1d2b4a', y: '#f7931a', b: '#8a5a32', k: '#c9925a' });
+// scenery you walk past, painted with rects (bigger and more detailed than the string sprites)
+function buildProps() {
+  const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f((x, y, ww, hh, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), ww, hh); }, g); return outlined(c); };
+  // a 1 px dark outline around whatever was painted
+  function outlined(src) { const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 1; const g = c.getContext('2d'), t = tinted(src, OUTLINE); for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(t, x, y); g.drawImage(src, 1, 1); return c; }
+  const K = ['#f2b705', '#1f8a48', '#d0202e', '#1a1018'];
+  S.lamp = mk(16, 36, (R) => {
+    R(7, 8, 2, 26, '#3a3a52'); R(7, 8, 1, 26, '#6a6a8a'); R(5, 33, 6, 2, '#2c2c40'); R(4, 35, 8, 1, '#3a3a52'); R(6, 20, 4, 1, '#6a6a8a');
+    R(4, 1, 8, 1, '#6a6a8a'); R(3, 2, 10, 1, '#3a3a52'); R(4, 3, 8, 5, '#ffe49a'); R(5, 3, 3, 4, '#fffbe0'); R(4, 3, 1, 5, '#e0a040'); R(11, 3, 1, 5, '#e0a040'); R(5, 8, 6, 1, '#3a3a52');
+    R(9, 12, 5, 8, K[0]); for (let i = 0; i < 4; i++) R(9, 12 + i * 2, 5, 1, K[(i + 1) % 4]); R(9, 11, 5, 1, '#6a6a8a');       // a little cloth banner
+  });
+  S.bush = mk(24, 13, (R) => { const B = (x, y, r, c) => { for (let yy = -r; yy <= r; yy++) { const w = Math.round(Math.sqrt(r * r - yy * yy)); if (y + yy < 13) R(x - w, y + yy, w * 2 + 1, 1, c); } }; B(6, 9, 5, '#22703c'); B(17, 9, 5, '#22703c'); B(12, 6, 6, '#22703c'); B(5, 7, 4, '#36964a'); B(16, 7, 4, '#36964a'); B(11, 4, 4, '#36964a'); B(4, 5, 2, '#74cc5c'); B(10, 2, 2, '#74cc5c'); B(15, 5, 2, '#74cc5c'); for (const [x, y] of [[8, 8], [14, 9], [19, 8], [12, 6]]) R(x, y, 1, 1, '#ffd34a'); });
+  S.palm = mk(38, 46, (R) => {
+    let bx = 0; for (let i = 0; i < 32; i++) { bx = 15 + Math.round(Math.sin((i / 32) * 1.5) * 5); const w = i < 5 ? 5 : i < 18 ? 4 : 3; R(bx, 45 - i, w, 1, i % 4 === 0 ? '#5e3a24' : '#9a6a40'); R(bx, 45 - i, 1, 1, '#c8945a'); R(bx + w - 1, 45 - i, 1, 1, '#5e3a24'); }
+    const tx = bx + 1, ty = 14;
+    const frond = (dx, up, len, a, b) => { for (let i = 0; i < len; i++) { const t = i / len, x = tx + dx * i, y = ty - Math.sin(t * 2.1) * 8 * up + t * t * 13; R(x, y, 1, 3 - (t * 2 | 0), a); R(x, y, 1, 1, b); if (i % 2 && i > 3) R(x, y + 2, 1, 3 - (t * 2 | 0), a); } };
+    frond(-1, -0.2, 11, '#1a5c38', '#2a7a46'); frond(1, -0.2, 11, '#1a5c38', '#2a7a46'); frond(-1, 0.55, 16, '#2a7a46', '#5cb85a'); frond(1, 0.55, 16, '#2a7a46', '#5cb85a'); frond(-1, 1.25, 13, '#36964a', '#96e070'); frond(1, 1.25, 13, '#36964a', '#96e070');
+    R(tx - 1, ty + 1, 3, 3, '#7a4a28'); R(tx + 2, ty + 2, 3, 3, '#9a6030'); R(tx + 2, ty + 2, 1, 1, '#d8a060');
+  });
+  S.bus = mk(50, 24, (R) => {                                                    // the yellow bus with two black stripes
+    R(3, 2, 42, 17, '#ffc71f'); R(2, 5, 46, 12, '#ffc71f'); R(5, 1, 38, 1, '#ffe88a'); R(3, 2, 42, 1, '#ffe88a'); R(2, 16, 46, 3, '#c88a10');
+    R(2, 12, 46, 1, '#1a1420'); R(2, 14, 46, 1, '#1a1420');
+    for (let i = 0; i < 4; i++) { R(5 + i * 9, 4, 7, 6, '#1f3a5a'); R(5 + i * 9, 4, 7, 2, '#8ad0f0'); R(6 + i * 9, 6, 2, 1, '#8ad0f0'); }
+    R(41, 4, 5, 7, '#1f3a5a'); R(42, 4, 4, 3, '#a8e4ff'); R(23, 10, 1, 9, '#c88a10'); R(46, 11, 2, 2, '#fff8d0'); R(2, 10, 1, 3, '#ff4a3a'); R(28, 15, 3, 1, '#1a1420');
+    R(8, 0, 12, 2, '#8a4a2a'); R(22, 0, 9, 2, '#3a7a5a'); R(9, 0, 4, 1, '#c87a4a');                                                                                                      // luggage on the roof rack
+    for (const x of [8, 35]) { R(x, 17, 8, 6, '#14101a'); R(x + 1, 16, 6, 7, '#14101a'); R(x + 2, 18, 4, 3, '#8a8ea0'); R(x + 3, 19, 2, 1, '#3a3e4a'); }
+  });
+  S.umbrella = mk(36, 30, (R) => {                                                 // market umbrella over a fruit table
+    for (let y = 0; y < 10; y++) { const w = Math.round(Math.sqrt(1 - ((9 - y) / 10) ** 2) * 17) + 1; for (let x = -w; x < w; x++) { const s = Math.floor((x / w) * 3 + 9) % 2; R(17 + x, y + 1, 1, 1, s ? (x > w * 0.5 ? '#c0302a' : '#f0503a') : (x > w * 0.5 ? '#d8cba8' : '#fff2d8')); } }
+    for (let i = 0; i < 9; i++) R(i * 4, 11, 2, 1, '#c0302a'); R(17, 0, 1, 30, '#7a5236');
+    R(3, 19, 30, 2, '#c08a50'); R(3, 19, 30, 1, '#e8b878'); R(5, 21, 2, 9, '#7a5236'); R(29, 21, 2, 9, '#7a5236'); R(7, 21, 22, 4, K[1]); for (let i = 0; i < 6; i++) R(7 + i * 4, 21, 2, 4, i & 1 ? K[2] : K[0]);
+    for (let i = 0; i < 5; i++) { R(5 + i * 3, 16 - (i % 2), 3, 3 + (i % 2), i % 2 ? '#ff9a2a' : '#f0622a'); R(5 + i * 3, 16 - (i % 2), 1, 1, '#ffe0a0'); } for (let i = 0; i < 4; i++) { R(21 + i * 3, 16, 3, 3, '#5cb85a'); R(21 + i * 3, 16, 1, 1, '#c8f0a0'); }
+  });
+  S.server = mk(16, 30, (R) => { R(0, 0, 16, 30, '#123c30'); R(0, 0, 16, 1, '#4ad890'); R(0, 0, 1, 30, '#2a8a62'); R(13, 0, 3, 30, '#0a2a20'); for (let i = 0; i < 6; i++) { R(2, 3 + i * 4, 10, 3, '#06201a'); for (let k = 0; k < 4; k++) R(3 + k * 2, 4 + i * 4, 1, 1, hash(i, k) > 0.4 ? '#5affa0' : hash(k, i) > 0.7 ? '#ffd66a' : '#1a5a44'); } R(1, 28, 14, 2, '#06201a'); });
+  S.sign = mk(16, 14, (R) => { R(7, 8, 2, 6, '#6a4028'); R(7, 8, 1, 6, '#a06a40'); R(0, 0, 16, 9, '#a86a3a'); R(0, 0, 16, 1, '#e0a464'); R(0, 8, 16, 1, '#6a4028'); R(1, 1, 14, 7, '#fff0cc'); R(1, 7, 14, 1, '#dcc496'); R(3, 2, 7, 1, '#7a4a2a'); R(3, 4, 10, 1, '#7a4a2a'); R(3, 6, 5, 1, '#7a4a2a'); R(12, 2, 1, 1, '#d0202e'); });
+  const FLAG = (on, f) => mk(18, 27, (R) => {                                      // checkpoint: a strip of cloth that unrolls when you reach it
+    R(2, 2, 2, 25, '#8a90a8'); R(2, 2, 1, 25, '#e8ecf6'); R(1, 0, 4, 2, on ? '#ffd34a' : '#8a90a8'); R(0, 26, 7, 1, '#4a4e62');
+    if (!on) { R(4, 3, 3, 10, '#6a6a80'); for (let i = 0; i < 5; i++) R(4, 3 + i * 2, 3, 1, '#4a4a60'); return; }
+    for (let x = 0; x < 13; x++) { const dy = Math.round(Math.sin((x / 13) * 4 + f * 1.6) * 1.3 * (x / 9)), b = (x / 3) | 0; for (let y = 0; y < 10; y++) R(4 + x, 3 + y + dy, 1, 1, y === 0 ? '#fff2a0' : K[(b + ((y / 3) | 0) * (b & 1 ? 1 : 2)) % 4]); if (x === 12) R(17, 4 + dy, 1, 8, K[0]); }
+  });
+  S.flag_off = FLAG(false, 0); S.flags = [0, 1, 2, 3].map((f) => FLAG(true, f)); S.flag_on = S.flags[0];
+  // the drop stall at the end of every year: striped awning, bulbs, the artwork on its easel, a cloth-covered counter
+  S.stall = mk(48, 38, (R) => {
+    R(2, 9, 2, 29, '#7a4a2a'); R(44, 9, 2, 29, '#7a4a2a'); R(2, 9, 1, 29, '#c08a50'); R(44, 9, 1, 29, '#c08a50'); R(4, 9, 40, 18, '#2a1838'); R(4, 9, 40, 5, '#1c0f28');
+    for (let i = 0; i < 12; i++) { const c = i & 1 ? '#fff4dc' : '#ec4a3a', d = i & 1 ? '#dccba8' : '#b42c2c'; R(i * 4, 1, 4, 7, c); R(i * 4, 7, 4, 2, d); R(i * 4 + 1, 9, 2, 1, d); R(i * 4, 0, 4, 1, i & 1 ? '#ffffff' : '#ff8a70'); }
+    for (let i = 0; i < 6; i++) R(7 + i * 7, 11 + (i % 2), 2, 2, i % 2 ? '#fff2a0' : '#ffc850');
+    R(16, 12, 16, 14, '#e0b050'); R(17, 13, 14, 12, '#12305a'); R(18, 21, 12, 4, '#1f8a48'); for (let k = 0; k < 4; k++) R(23 - k, 14 + k, 2 + k * 2, 1, '#ff9a3a'); R(22, 18, 4, 3, '#ffd34a'); R(19, 15, 1, 1, '#ffffff'); R(28, 16, 1, 1, '#ffffff');
+    R(7, 18, 6, 8, '#d060ff'); R(8, 19, 4, 6, '#2a1040'); R(35, 18, 6, 8, '#40d8e8'); R(36, 19, 4, 6, '#0c3048');
+    R(0, 26, 48, 2, '#c08a50'); R(0, 26, 48, 1, '#f0c080'); for (let x = 0; x < 48; x++) for (let y = 0; y < 8; y++) { const b = (x / 4) | 0; R(x, 28 + y, 1, 1, K[(b + ((y / 2) | 0) * (b & 1 ? 1 : 2)) % 4]); } for (let x = 1; x < 48; x += 2) R(x, 36, 1, 1 + (x % 4 === 1 ? 1 : 0), K[0]);
+  });
+}
+
+// the title, woven: block letters filled with kente strips, a few threads still hanging loose off the N
+export function wovenLogo() {
+  const A = {
+    W: ['111.....111', '111.....111', '111.....111', '111.....111', '111..1..111', '111.111.111', '111.111.111', '11111.11111', '1111...1111', '111.....111', '11.......11'],
+    O: ['..1111111..', '.111111111.', '1111...1111', '111.....111', '111.....111', '111.....111', '111.....111', '111.....111', '1111...1111', '.111111111.', '..1111111..'],
+    V: ['111.....111', '111.....111', '111.....111', '111.....111', '1111...1111', '.111...111.', '.1111.1111.', '..111.111..', '..1111111..', '...11111...', '....111....'],
+    E: ['11111111111', '11111111111', '111........', '111........', '111........', '111111111..', '111111111..', '111........', '111........', '11111111111', '11111111111'],
+    N: ['1111....111', '11111...111', '11111...111', '111111..111', '111.111.111', '111.111.111', '111..111111', '111...11111', '111...11111', '111....1111', '111.....111'],
+  };
+  const U = 3, c = document.createElement('canvas'); c.width = 5 * 12 * U + 22; c.height = 11 * U + 26; const g = c.getContext('2d'), G = '#ffc81e', K = ['#ffc81e', '#1f9a50', '#ffc81e', '#d8232e'];
+  const mask = document.createElement('canvas'); mask.width = c.width; mask.height = c.height; const m = mask.getContext('2d');
+  [...'WOVEN'].forEach((ch, i) => A[ch].forEach((r, y) => { for (let x = 0; x < 11; x++) if (r[x] === '1') m.fillRect(3 + (i * 12 + x) * U, 3 + y * U, U, U); }));
+  const cloth = document.createElement('canvas'); cloth.width = c.width; cloth.height = c.height; const q = cloth.getContext('2d');
+  // plain gold cloth above and below, one patterned band woven through the middle of the word, so the letters stay easy to read
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    const v = y - 14, u = x % 12, X = (x / 12) | 0; let col = y < 12 ? '#ffd23a' : '#ffb01e';
+    if (v >= 0 && v < 11) col = v === 0 || v === 10 ? '#fff2b0' : X & 1 ? ['#2aae5c', '#2aae5c', '#ffe27a', '#e8343a', '#e8343a', '#ffd23a', '#ffd23a', '#e8343a', '#e8343a', '#ffe27a', '#2aae5c', '#2aae5c'][u] : Math.abs(u - 5.5) + Math.abs(v - 5) < 3 ? '#fff2b0' : Math.abs(u - 5.5) + Math.abs(v - 5) < 6 ? '#e8343a' : '#2aae5c';
+    else if ((x + y) & 1) col = hexMix(col, y < 12 ? '#ffffff' : '#e06a14', 0.18);
+    if (y < 5) col = '#fff2b0'; q.fillStyle = col; q.fillRect(x, y, 1, 1);
+  }
+  q.globalCompositeOperation = 'destination-in'; q.drawImage(mask, 0, 0);
+  const thread = (x0, y0, n, col, k) => { for (let i = 0; i < n; i++) { g.fillStyle = OUTLINE; g.fillRect((x0 + Math.sin(i / 5 + k) * 3 + i * 0.35 * k) | 0, y0 + i, 3, 1); } for (let i = 0; i < n; i++) { g.fillStyle = col; g.fillRect(((x0 + Math.sin(i / 5 + k) * 3 + i * 0.35 * k) | 0) + 1, y0 + i, 1, 1); } };
+  const ink = tinted(mask, '#1a0a1e'), base = tinted(mask, '#8a2c1a');
+  for (let d = 5; d > 0; d--) g.drawImage(d > 3 ? ink : base, 0, d);
+  thread(169, 34, 22, '#ffc81e', 0.6); thread(173, 34, 17, '#2fc070', 1.4); thread(177, 34, 13, '#ff4a4a', 2);
+  for (const [x, y] of [[-2, 0], [2, 0], [0, -2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) g.drawImage(ink, x, y);
+  g.drawImage(cloth, 0, 0);
+  return c;
 }
 
 // ---------- tiles & backgrounds ----------
 export function hash(x, y) { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 
-// ground tile: depth-shaded body, stones, exposed edges, a lit grass/edge lip
+// The ground is cloth (the game is called Woven Out): a basket-weave body that darkens with depth, stitched motifs buried in it,
+// and on every surface you can stand on a bright woven band with a fringe of loose threads.
 export function drawGroundTile(g, x, y, top, pal, tx, ty, o = {}) {
-  const depth = Math.min(o.depth || 0, 4);
-  const body = depth ? dark(pal.body, depth * 0.11) : pal.body;
-  g.fillStyle = body; g.fillRect(x, y, 16, 16);
-  // speckle texture (ordered, so it never shimmers)
-  g.fillStyle = dark(body, 0.25);
-  for (let i = 0; i < 16; i += 2) for (let j = (i >> 1) & 1; j < 16; j += 4) if (hash(tx * 16 + i, ty * 16 + j) > 0.72) g.fillRect(x + i, y + j, 1, 1);
-  g.fillStyle = light(body, 0.08);
-  for (let i = 1; i < 16; i += 3) for (let j = 1; j < 16; j += 3) if (hash(tx * 31 + i, ty * 17 + j) > 0.86) g.fillRect(x + i, y + j, 1, 1);
-  // a buried stone now and then
-  if (hash(tx, ty * 5) > 0.55) {
-    const sx = x + 2 + ((hash(tx * 3, ty) * 9) | 0), sy = y + (top ? 7 : 3) + ((hash(tx, ty * 3) * 5) | 0);
-    g.fillStyle = dark(pal.dot, 0.15); g.fillRect(sx, sy + 1, 5, 2); g.fillRect(sx + 1, sy, 3, 4);
-    g.fillStyle = light(pal.dot, 0.2); g.fillRect(sx + 1, sy, 2, 1); g.fillRect(sx, sy + 1, 1, 1);
-    g.fillStyle = dark(body, 0.35); g.fillRect(sx + 1, sy + 4, 4, 1);
+  const depth = Math.min(o.depth || 0, 5), body = dark(pal.body, depth * 0.13), hi = light(body, 0.075), lo = dark(body, 0.2), mid = dark(body, 0.08);
+  for (let cy = 0; cy < 4; cy++) for (let cx = 0; cx < 4; cx++) {            // over, under: 4 px cells
+    const X = x + cx * 4, Y = y + cy * 4, over = (cx + cy) & 1;
+    g.fillStyle = over ? body : mid; g.fillRect(X, Y, 4, 4);
+    if (over) { g.fillStyle = hi; g.fillRect(X, Y, 4, 1); g.fillStyle = lo; g.fillRect(X, Y + 3, 4, 1); g.fillStyle = mid; g.fillRect(X, Y + 2, 4, 1); }
+    else { g.fillStyle = lo; g.fillRect(X + 3, Y, 1, 4); g.fillStyle = body; g.fillRect(X + 1, Y, 1, 4); }
   }
-  // exposed sides
-  if (o.left) { g.fillStyle = dark(body, 0.45); g.fillRect(x, y, 1, 16); g.fillStyle = light(body, 0.12); g.fillRect(x + 1, y, 1, 16); }
-  if (o.right) { g.fillStyle = dark(body, 0.5); g.fillRect(x + 15, y, 1, 16); g.fillStyle = dark(body, 0.2); g.fillRect(x + 14, y, 1, 16); }
-  if (o.bottom) { g.fillStyle = dark(body, 0.5); g.fillRect(x, y + 15, 16, 1); }
+  // now and then a motif stitched into the cloth: a stepped diamond, or a few loose stitches
+  const r = hash(tx * 131 + ty * 57, ty * 97 + tx * 23), ink = hexMix(body, pal.edge2, 0.5 - depth * 0.06), ink2 = hexMix(body, pal.accent || pal.edge, 0.55 - depth * 0.07);
+  if (!top && r > 0.89) { for (let k = 0; k < 4; k++) { g.fillStyle = k & 1 ? ink2 : ink; g.fillRect(x + 7 - k, y + 4 + k, 2 + k * 2, 1); g.fillRect(x + 7 - k, y + 10 - k, 2 + k * 2, 1); } g.fillStyle = body; g.fillRect(x + 7, y + 7, 2, 1); }
+  else if (r < 0.16) { g.fillStyle = ink; const sy = y + (top ? 11 : 6); for (let k = 0; k < 4; k++) g.fillRect(x + 2 + k * 3, sy + (k & 1), 2, 1); }
+  // selvedge down exposed sides, hem along the underside
+  const sel = hexMix(body, pal.edge2, 0.6);
+  if (o.left) { g.fillStyle = OUTLINE; g.fillRect(x, y, 1, 16); g.fillStyle = sel; for (let k = 0; k < 16; k += 4) g.fillRect(x + 1, y + k, 2, 2); }
+  if (o.right) { g.fillStyle = OUTLINE; g.fillRect(x + 15, y, 1, 16); g.fillStyle = dark(sel, 0.3); for (let k = 0; k < 16; k += 4) g.fillRect(x + 13, y + k, 2, 2); }
+  if (o.bottom) { g.fillStyle = OUTLINE; g.fillRect(x, y + 15, 16, 1); g.fillStyle = sel; for (let k = 1; k < 16; k += 4) g.fillRect(x + k, y + 13, 2, 1); }
   if (top) {
-    g.fillStyle = dark(pal.edge2, 0.3); g.fillRect(x, y + 4, 16, 1);
-    g.fillStyle = pal.edge2; g.fillRect(x, y + 2, 16, 2);
-    g.fillStyle = pal.edge; g.fillRect(x, y, 16, 2);
-    g.fillStyle = light(pal.edge, 0.4); for (let i = 0; i < 16; i++) if (hash(tx * 16 + i, ty + 7) > 0.45) g.fillRect(x + i, y, 1, 1);
-    // drips of the lip hanging over the dirt
-    for (let i = 0; i < 16; i++) { const d = hash(tx * 16 + i, ty * 3 + 1); if (d > 0.62) { g.fillStyle = pal.edge2; g.fillRect(x + i, y + 4, 1, 1 + (d > 0.85 ? 2 : 1)); } }
-    if (o.left) { g.fillStyle = light(pal.edge, 0.25); g.fillRect(x, y, 1, 4); }
-    if (o.right) { g.fillStyle = pal.edge2; g.fillRect(x + 15, y, 1, 5); }
+    // the band: 1 lit thread, 1 edge, 4 rows of pattern (warp stripes and stepped blocks take turns every 8 px), 1 dark thread
+    const A = pal.edge, B = pal.edge2, C = pal.accent || light(pal.edge, 0.5), N = dark(pal.edge2, 0.62);
+    g.fillStyle = light(A, 0.5); g.fillRect(x, y, 16, 1); g.fillStyle = A; g.fillRect(x, y + 1, 16, 1);
+    for (let h = 0; h < 2; h++) {
+      const X = x + h * 8, k = (tx * 2 + h) % 4;
+      if (k & 1) { for (let i = 0; i < 8; i++) { g.fillStyle = [B, B, N, C, C, N, A, A][i]; g.fillRect(X + i, y + 2, 1, 4); } }
+      else {
+        g.fillStyle = k ? N : B; g.fillRect(X, y + 2, 8, 4); g.fillStyle = k ? A : C;
+        g.fillRect(X + 3, y + 2, 2, 1); g.fillRect(X + 2, y + 3, 4, 1); g.fillRect(X + 1, y + 4, 6, 1); g.fillRect(X + 3, y + 5, 2, 1); g.fillStyle = k ? C : N; g.fillRect(X + 3, y + 4, 2, 1);
+      }
+    }
+    g.fillStyle = N; g.fillRect(x, y + 6, 16, 1); g.fillStyle = dark(body, 0.45); g.fillRect(x, y + 7, 16, 1);
+    for (let i = 0; i < 16; i += 2) { const d = hash(tx * 16 + i, ty * 3 + 1), n = 1 + (d * 4 | 0); g.fillStyle = i % 4 ? B : hexMix(A, B, 0.5); g.fillRect(x + i, y + 7, 1, n); if (n === 4) { g.fillStyle = C; g.fillRect(x + i, y + 7 + n, 1, 1); } }
+    if (o.left) { g.fillStyle = OUTLINE; g.fillRect(x, y + 1, 1, 6); g.clearRect(x, y, 1, 1); }
+    if (o.right) { g.fillStyle = OUTLINE; g.fillRect(x + 15, y + 1, 1, 6); g.clearRect(x + 15, y, 1, 1); }
   }
 }
 export function drawPlank(g, x, y, pal) {
-  g.fillStyle = OUTLINE; g.fillRect(x, y - 1, 16, 7);
-  g.fillStyle = pal.plank; g.fillRect(x, y, 16, 5);
-  g.fillStyle = light(pal.plank, 0.3); g.fillRect(x, y, 16, 1);
-  g.fillStyle = pal.plank2; g.fillRect(x, y + 4, 16, 1);
-  g.fillStyle = dark(pal.plank, 0.18); g.fillRect(x + 2, y + 2, 5, 1); g.fillRect(x + 9, y + 1, 4, 1); g.fillRect(x + 11, y + 3, 3, 1);
-  g.fillStyle = OUTLINE; g.fillRect(x + 7, y, 1, 5);
-  g.fillStyle = light(pal.plank, 0.55); g.fillRect(x + 1, y + 2, 1, 1); g.fillRect(x + 14, y + 2, 1, 1);   // nails
-  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y + 6, 16, 2);
+  const p = pal.plank;
+  g.fillStyle = OUTLINE; g.fillRect(x, y - 1, 16, 8);
+  g.fillStyle = p; g.fillRect(x, y, 16, 6);
+  g.fillStyle = light(p, 0.45); g.fillRect(x, y, 16, 1);
+  g.fillStyle = light(p, 0.12); g.fillRect(x, y + 1, 16, 1);
+  g.fillStyle = pal.plank2; g.fillRect(x, y + 4, 16, 2);
+  g.fillStyle = dark(p, 0.2); g.fillRect(x + 5, y + 2, 5, 1); g.fillRect(x + 9, y + 3, 4, 1);
+  // cloth lashed around each join
+  g.fillStyle = pal.edge2; g.fillRect(x, y, 3, 6); g.fillStyle = pal.accent || pal.edge; g.fillRect(x + 1, y, 1, 6); g.fillStyle = light(pal.edge2, 0.35); g.fillRect(x, y, 3, 1);
+  g.fillStyle = OUTLINE; g.fillRect(x + 3, y, 1, 6);
+  g.fillStyle = pal.edge2; g.fillRect(x + 1, y + 7, 1, 2);
 }
 export function drawRug(g, x, y, shake = 0) {
   x += shake ? ((Math.random() * 3) | 0) - 1 : 0;
@@ -443,166 +514,7 @@ export function drawCandles(g, x, y, tx, ty) {
   }
 }
 
-// ---------- backgrounds ----------
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-// banded, ordered-dithered vertical gradient: reads as pixel art instead of a smooth CSS fade
-function ditherSky(g, W, H, stops, bands = 18) {
-  const img = g.createImageData(W, H), d = img.data, cs = stops.map(rgb);
-  const col = (t) => { const f = t * (cs.length - 1), i = Math.min(cs.length - 2, Math.floor(f)), u = f - i; return cs[i].map((v, k) => v + (cs[i + 1][k] - v) * u); };
-  const pal = Array.from({ length: bands + 1 }, (_, i) => col(i / bands));
-  for (let y = 0; y < H; y++) {
-    const f = (y / (H - 1)) * bands, b0 = Math.floor(f), frac = f - b0;
-    for (let x = 0; x < W; x++) {
-      const c = pal[Math.min(bands, b0 + (frac * 16 > BAYER[(y & 3) * 4 + (x & 3)] ? 1 : 0))], o = (y * W + x) * 4;
-      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
-    }
-  }
-  g.putImageData(img, 0, 0);
-}
 function disc(g, cx, cy, r, col) { g.fillStyle = col; for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1); } }
-function halo(g, cx, cy, r, col, a) { const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2); g.globalAlpha = 1; }
-// pixel cloud: shaded puffs with a flat, darker underside (drawn on its own canvas, then stamped)
-function cloud(g, x, y, w, col, shade, seed) {
-  const puffs = 4 + ((hash(seed, 1) * 3) | 0), R = [];
-  for (let i = 0; i < puffs; i++) R.push(3 + hash(seed, i) * w * 0.17 * (1 - Math.abs(i / (puffs - 1) - 0.5)));
-  const maxR = Math.ceil(Math.max(...R)) + 2, cw = Math.ceil(w) + maxR * 2 + 4, ch = maxR * 2 + 4;
-  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-  const q = c.getContext('2d'), base = maxR + 2;
-  R.forEach((r, i) => disc(q, maxR + 2 + (i / (puffs - 1)) * w, base - r * 0.35, r, shade));
-  R.forEach((r, i) => disc(q, maxR + 1 + (i / (puffs - 1)) * w, base - r * 0.35 - 1.5, r - 0.5, col));
-  R.forEach((r, i) => { if (r > 5) disc(q, maxR + (i / (puffs - 1)) * w - r * 0.3, base - r * 0.6 - 2, r * 0.35, light(col, 0.35)); });
-  q.clearRect(0, base + 2, cw, ch);                    // flat bottom
-  q.fillStyle = shade; q.fillRect(maxR, base, Math.ceil(w) + 4, 2);
-  g.drawImage(c, Math.round(x - maxR), Math.round(y - base));
-}
-export function makeBackground(theme, W, H) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), A = theme.art || {};
-  ditherSky(g, W, H, theme.sky);
-  const horizon = theme.sky[theme.sky.length - 1];
-  if (theme.stars) for (let i = 0; i < 140; i++) {
-    const x = (hash(i, 1) * W) | 0, y = (hash(i, 2) * H * 0.62) | 0, b = hash(i, 9);
-    g.fillStyle = `rgba(255,255,255,${0.25 + b * 0.7})`; g.fillRect(x, y, 1, 1);
-    if (b > 0.93) { g.globalAlpha = 0.5; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); g.globalAlpha = 1; }
-  }
-  if (A.aurora) A.aurora.forEach((col, k) => {
-    g.globalAlpha = 0.16;
-    for (let x = 0; x < W; x++) { const y = H * (0.18 + k * 0.08) + Math.sin(x / 37 + k * 2) * 10 + Math.sin(x / 13 + k) * 3; g.fillStyle = col; g.fillRect(x, y | 0, 1, 18 + Math.sin(x / 21 + k) * 8 | 0); }
-    g.globalAlpha = 1;
-  });
-  if (A.glyphs) for (let i = 0; i < 26; i++) {
-    const x = (hash(i, 40) * W) | 0, len = 6 + ((hash(i, 41) * 14) | 0), y0 = (hash(i, 42) * H * 0.5) | 0;
-    for (let k = 0; k < len; k++) { g.globalAlpha = (1 - k / len) * 0.35; g.fillStyle = k === 0 ? '#d8ffe8' : A.glyphs; if (hash(i * 7, k) > 0.25) g.fillRect(x, y0 - k * 4, 2, 3); }
-    g.globalAlpha = 1;
-  }
-  if (A.cubes) for (let i = 0; i < 12; i++) {
-    const x = hash(i, 50) * W, y = H * 0.08 + hash(i, 51) * H * 0.4, sz = 4 + ((hash(i, 52) * 6) | 0);
-    g.globalAlpha = 0.25 + hash(i, 53) * 0.3; g.strokeStyle = A.cubes; g.lineWidth = 1;
-    g.strokeRect((x | 0) + 0.5, (y | 0) + 0.5, sz, sz); g.strokeRect((x | 0) + 2.5, (y | 0) - 1.5, sz, sz);
-    g.globalAlpha = 1;
-  }
-  if (A.bubbles) for (let i = 0; i < 7; i++) {
-    const x = hash(i, 60) * W, y = H * 0.1 + hash(i, 61) * H * 0.35, r = 5 + hash(i, 62) * 9;
-    g.globalAlpha = 0.18; disc(g, x, y, r, '#b05cff'); g.globalAlpha = 0.35; disc(g, x - r * 0.3, y - r * 0.3, Math.max(1, r * 0.25), '#ffd0f0'); g.globalAlpha = 1;
-  }
-  if (theme.sun) {
-    const sx = W * 0.72, sy = H * (A.lowSun ? 0.56 : 0.3), r = A.lowSun ? 30 : 20;
-    halo(g, sx, sy, r * 3.2, theme.sun, 0.45); disc(g, sx, sy, r + 2, light(theme.sun, 0.3)); disc(g, sx, sy, r, theme.sun);
-    if (A.lowSun) { const sky = theme.sky; for (let k = 0; k < 4; k++) { g.fillStyle = sky[sky.length - 1]; g.fillRect(sx - r - 2, sy + 6 + k * 6, r * 2 + 6, 1 + k); } }
-  }
-  if (A.moon) {
-    const mx0 = W * 0.78, my0 = H * 0.22;
-    halo(g, mx0, my0, 50, A.moon, 0.28);
-    const mc = document.createElement('canvas'); mc.width = mc.height = 40; const outer = g; { const g = mc.getContext('2d'), mx = 20, my = 20;
-    disc(g, mx, my, 13, A.moon);
-    g.fillStyle = dark(A.moon, 0.12); g.fillRect(mx - 5, my - 3, 3, 3); g.fillRect(mx + 3, my + 4, 4, 2); g.fillRect(mx - 1, my + 6, 2, 2);
-    if (A.crescent) { g.save(); g.globalCompositeOperation = 'destination-out'; disc(g, mx + 6, my - 4, 12, '#000'); g.restore(); } }
-    outer.drawImage(mc, Math.round(mx0 - 20), Math.round(my0 - 20));
-  }
-  if (A.clouds) for (let i = 0; i < 7; i++) {
-    const w = 30 + hash(i, 70) * 60, x = hash(i, 71) * (W + 60) - 40, y = H * (0.1 + hash(i, 72) * 0.38);
-    g.globalAlpha = 0.55 + hash(i, 73) * 0.4; cloud(g, x, y, w, A.clouds, A.cloudShade || dark(A.clouds, 0.25), i); g.globalAlpha = 1;
-  }
-  if (A.birds) for (let i = 0; i < 5; i++) { const x = W * 0.3 + hash(i, 80) * W * 0.4, y = H * 0.2 + hash(i, 81) * 30; g.fillStyle = '#4a5a6a'; g.fillRect(x, y, 2, 1); g.fillRect(x + 3, y, 2, 1); g.fillRect(x + 2, y + 1, 1, 1); }
-  // haze near the horizon
-  const hz = g.createLinearGradient(0, H * 0.55, 0, H);
-  hz.addColorStop(0, 'rgba(0,0,0,0)'); hz.addColorStop(1, horizon);
-  g.globalAlpha = 0.5; g.fillStyle = hz; g.fillRect(0, H * 0.55, W, H * 0.45); g.globalAlpha = 1;
-  return c;
-}
-// rolling hills / far ridge (seamless over W)
-export function makeHills(theme, W, H) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), A = theme.art || {}, col = A.hills || theme.far, horizon = theme.sky[theme.sky.length - 1];
-  const ridge = (x, k) => H * (0.62 + k * 0.08) - (Math.sin((x / W) * Math.PI * 2 * 2 + k) * 10 + Math.sin((x / W) * Math.PI * 2 * 5 + k * 3) * 5 + Math.sin((x / W) * Math.PI * 2 * 11) * 2);
-  for (const k of [0, 1]) {
-    const cc = k ? col : hexMix(col, horizon, 0.45);
-    for (let x = 0; x < W; x++) { const y = Math.round(ridge(x, k)); g.fillStyle = cc; g.fillRect(x, y, 1, H - y); g.fillStyle = light(cc, 0.18); g.fillRect(x, y, 1, 1); }
-    if (A.trees) for (let i = 0; i < 9; i++) {
-      const x = Math.round(hash(i, 90 + k) * W), y = Math.round(ridge(x, k));
-      g.fillStyle = cc; g.fillRect(x, y - 9, 1, 9); g.fillRect(x - 3, y - 10, 7, 1); g.fillRect(x - 4, y - 9, 2, 1); g.fillRect(x + 3, y - 9, 2, 1); g.fillRect(x - 1, y - 11, 3, 1);
-    }
-  }
-  if (A.water) {
-    const wy = Math.round(H * 0.84);
-    g.fillStyle = A.water; g.fillRect(0, wy, W, H - wy);
-    for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,220,160,${0.2 + hash(i, 3) * 0.5})`; g.fillRect((hash(i, 1) * W) | 0, wy + 2 + ((hash(i, 2) * (H - wy - 3)) | 0), 2 + ((hash(i, 4) * 8) | 0), 1); }
-  }
-  const hz = g.createLinearGradient(0, H * 0.5, 0, H);
-  hz.addColorStop(0, 'rgba(0,0,0,0)'); hz.addColorStop(1, horizon);
-  g.globalAlpha = 0.35; g.fillStyle = hz; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
-  return c;
-}
-// city layer: buildings with roof shapes, rim light, lit floors, billboards, fire escapes, haze
-export function makeSkyline(theme, W, H, seed, far) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), A = theme.art || {};
-  const base = far ? theme.far : theme.near, horizon = theme.sky[theme.sky.length - 1];
-  const rim = hexMix(base, A.rim || horizon, far ? 0.35 : 0.5);
-  let x = 0, i = 0;
-  while (x < W - 10) {
-    const bw = Math.min(W - x, 20 + ((hash(seed, i) * (far ? 30 : 40)) | 0));
-    const bh = (far ? 54 : 34) + ((hash(i, seed) * (far ? 90 : 76)) | 0);
-    const y = H - bh, body = hexMix(base, '#000000', hash(i, seed + 9) * 0.18);
-    g.fillStyle = body; g.fillRect(x, y, bw, bh);
-    const roof = (hash(i, seed + 2) * 6) | 0;
-    if (roof === 0) { g.fillRect(x + 3, y - 6, bw - 6, 6); g.fillRect(x + 6, y - 10, bw - 12, 4); }                 // setbacks
-    else if (roof === 1) { g.fillRect(x + bw / 2 - 1 | 0, y - 16, 2, 16); g.fillStyle = '#ff3b3b'; g.fillRect(x + bw / 2 - 1 | 0, y - 17, 2, 1); g.fillStyle = body; }  // antenna + beacon
-    else if (roof === 2) { const tx = x + 4; g.fillRect(tx, y - 9, 8, 6); g.fillRect(tx + 1, y - 3, 1, 3); g.fillRect(tx + 6, y - 3, 1, 3); g.fillStyle = rim; g.fillRect(tx, y - 9, 8, 1); g.fillStyle = body; } // water tank
-    else if (roof === 3) { for (let k = 0; k < bw / 2; k++) g.fillRect(x + k, y - k * 0.6 | 0, bw - k * 2, 1); }      // pitched
-    // rim light on the sun side + roof edge
-    g.fillStyle = rim; g.fillRect(x, y, 1, bh); g.fillRect(x, y, bw, 1);
-    g.fillStyle = dark(body, 0.3); g.fillRect(x + bw - 1, y, 1, bh);
-    // windows: whole floors light up together, a few stragglers
-    const win = far ? theme.winFar : theme.win;
-    for (let wy = y + 5, fl = 0; wy < H - 6; wy += far ? 6 : 7, fl++) {
-      const floorLit = hash(fl + i * 13, seed) > (far ? 0.7 : 0.6);
-      for (let wx = x + 3; wx < x + bw - 3; wx += far ? 4 : 5) {
-        const on = floorLit ? hash(wx, wy) > 0.15 : hash(wx, wy + seed) > (far ? 0.88 : 0.82);
-        g.fillStyle = on ? win : dark(body, 0.25); g.fillRect(wx, wy, far ? 2 : 3, far ? 2 : 3);
-        if (on && !far) { g.fillStyle = light(win, 0.4); g.fillRect(wx, wy, 1, 1); }
-      }
-    }
-    if (!far && hash(i, seed + 5) > 0.72 && bh > 50) {                                             // billboard
-      const bx = x + 3, by = y + 8, ww = Math.min(bw - 6, 18);
-      g.fillStyle = OUTLINE; g.fillRect(bx - 1, by - 1, ww + 2, 10);
-      g.fillStyle = A.sign || theme.win; g.fillRect(bx, by, ww, 8);
-      g.fillStyle = dark(A.sign || theme.win, 0.6); g.fillRect(bx + 3, by + 2, 2, 4); g.fillRect(bx + 5, by + 2, 2, 1); g.fillRect(bx + 5, by + 4, 2, 1); g.fillRect(bx + 9, by + 2, ww - 12, 1); g.fillRect(bx + 9, by + 5, ww - 14, 1);
-    }
-    if (!far && hash(i, seed + 6) > 0.6) {                                                         // fire escape
-      g.fillStyle = dark(body, 0.45);
-      for (let fy = y + 12; fy < H - 10; fy += 12) { g.fillRect(x + bw - 8, fy, 7, 1); for (let k = 0; k < 6; k++) g.fillRect(x + bw - 8 + k, fy + 1 + k * 2, 1, 1); }
-    }
-    x += bw + (far ? 1 : 2) + ((hash(i, 77) * 5) | 0);
-    i++;
-  }
-  const hz = g.createLinearGradient(0, H * 0.35, 0, H);
-  hz.addColorStop(0, 'rgba(0,0,0,0)'); hz.addColorStop(1, horizon);
-  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = far ? 0.55 : 0.3; g.fillStyle = hz; g.fillRect(0, 0, W, H);
-  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  return c;
-}
 
 // The fake you's glitch: red and blue ghosts split off him and slices of him jump sideways.
 // Tinted silhouettes are baked once per sprite canvas, in buildSprites (glitchKit); the lookup below is only a fallback.

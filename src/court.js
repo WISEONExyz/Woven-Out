@@ -1,7 +1,8 @@
 // THE COURT: lose your last heart to a scammer and you wake up on a Lagos street court at night,
 // playing the fake WiseOne 1v1 for your name. Half court, one hoop, first to 3, make-it-take-it, 60 s.
 // Same buttons as the platformer: jump to jump, RELEASE jump near the top to shoot, dash to steal / cross over.
-import { S, drawGlitch, makeBackground, makeSkyline, hash } from './sprites.js';
+import { S, drawGlitch, hash } from './sprites.js';
+import { makeScene } from './scenery.js';
 import { sfx } from './audio.js';
 
 const G = 1500, BG = 820, RUN = 122, JUMP = 400, PW = 10, PH = 15, FIRST_TO = 3, TIME = 60;
@@ -19,8 +20,6 @@ export class Court {
     if (this.W === W) return;
     this.W = W;
     this.floor = 206; this.board = W - 24; this.rimB = W - 28; this.rimF = W - 46; this.rimY = 120;
-    this.sky = makeBackground(this.theme, W, 240);
-    this.city = makeSkyline(this.theme, W, 240, 11, true);
     if (!this.me) this.reset(0);
   }
   // possession to side `who` (0 = you, 1 = the fake): check ball at the top of the key
@@ -170,8 +169,8 @@ export class Court {
   // static scenery (sky, city, fence, floodlight, asphalt, lines) is baked once per size
   bakeScene(W, H) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    g.drawImage(this.sky, 0, 0);
-    g.globalAlpha = 0.85; g.drawImage(this.city, 0, 18); g.globalAlpha = 1;
+    const sc = makeScene(this.theme, W, H, 240 - this.floor + 14); sc.drawSky(g); sc.draw(g, W, 300, 0, 3);
+    g.fillStyle = 'rgba(16,8,34,0.42)'; g.fillRect(0, 0, W, H);                       // night falls over the court
     // chain-link fence and floodlight
     g.fillStyle = 'rgba(20,16,26,0.55)'; g.fillRect(0, 96, W, this.floor - 96);
     g.fillStyle = 'rgba(160,170,190,0.18)';
