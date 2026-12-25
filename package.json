@@ -12,6 +12,7 @@
     "test:flow": "node tests/flow.mjs",
     "test:perf": "node tests/perf.mjs",
     "test:mechanics": "node tests/mechanics.mjs",
+    "test:startup": "node tests/startup.mjs",
     "test:mobile": "node tests/mobile.mjs",
     "test:academy": "node tests/academy.mjs",
     "test:finale": "node tests/finale.mjs",

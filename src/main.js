@@ -969,14 +969,15 @@ function loop(now) {
   prof.avg = prof.avg * 0.97 + ms * 0.03; prof.max = Math.max(prof.max * 0.999, ms);
 }
 
+const breathe = () => new Promise((f) => setTimeout(f));   // lets a slow phone answer between the steps of startup
 async function boot() {
-  buildSprites(save.skin);
+  buildSprites(save.skin); await breathe();
   $('logoArt').replaceWith(Object.assign(wovenLogo(), { id: 'logoArt' }));
-  setSkin(save.skin);
+  setSkin(save.skin); await breathe();
   resize();
   addEventListener('resize', resize);
   wire();
-  title();
+  title(); await breathe();
   loadMedia().then((ok) => { if (ok) applyMediaArt(); });
   // warm: render one frame of every chapter's tiles & backgrounds is cheap; just one now
   world.render(bctx, vw, vh);
