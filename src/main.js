@@ -737,6 +737,16 @@ function pause(on) {
   else if (!on && state === 'pause') { setState('play'); setPaused(false); }
 }
 
+// OpenGame's own menu or turn-your-phone prompt covers the game: everything stops, THE COURT too, and goes on when it closes.
+// After a tab switch the pause menu stays up instead.
+let hostHeld = false, hostResume = false;
+function hostPause(on) {
+  hostHeld = on; held.clear(); touch.clear();
+  if (on) { if (state === 'play') { pause(true); hostResume = !document.hidden; } setPaused(true); return; }
+  if (hostResume && state === 'pause') pause(false); else setPaused(state === 'pause');
+  hostResume = false;
+}
+
 function onKey(code) {
   if (state === 'story' && (code === 'Space' || code === 'Enter' || code === 'ArrowUp' || code === 'KeyW' || code === 'KeyZ')) { if (storyT > 0.25) advanceStory(); return; }
   if (state === 'play' && (code === 'Escape' || code === 'KeyP')) { pause(true); return; }
@@ -804,7 +814,7 @@ function wire() {
   setVolumes({ music: save.music, sfx: save.sfx });
   document.addEventListener('pointerdown', () => initAudio(), { once: false });
   document.addEventListener('keydown', () => initAudio());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { hostResume = false; pause(true); } });
 }
 
 // ---------- HUD ----------
@@ -923,7 +933,8 @@ function loop(now) {
   if (!world) return;
   const t0 = performance.now();
   if (state === 'gulag' && court) {
-    court.update(dt, input); input.jumpPressed = false; input.dashPressed = false; input.downPressed = false;
+    if (!hostHeld) court.update(dt, input);
+    input.jumpPressed = false; input.dashPressed = false; input.downPressed = false;
   }
   fitView(state === 'gulag' && court ? 'court' : 'world');
   if (state === 'gulag' && court) {                // (the match may have just ended inside update)
@@ -973,10 +984,10 @@ async function boot() {
   requestAnimationFrame(loop);
   await started;
   og.ready();
-  og.onPause((p) => { setPaused(p); if (p) pause(true); });
+  og.onPause(hostPause);
   og.audio.onHostMute((m) => setHostMuted(m));
 }
-window.__trenches = { get attract() { return attract; }, get gi() { return gi; }, lighting: () => ({ mode: save.light, on: giUse(), ok: !!gi && gi.ok, software: !!gi && gi.software, float: !!gi && gi.float, renderer: gi && gi.renderer, reason: gi && gi.reason, off: giOff, status: giStatus() }), giGuard, modes, taMenu, get taRun() { return taRun; }, get hoops() { return hoops; }, hoopsOver, boardLog, CREATOR,
+window.__trenches = { hostPause, get attract() { return attract; }, get gi() { return gi; }, lighting: () => ({ mode: save.light, on: giUse(), ok: !!gi && gi.ok, software: !!gi && gi.software, float: !!gi && gi.float, renderer: gi && gi.renderer, reason: gi && gi.reason, off: giOff, status: giStatus() }), giGuard, modes, taMenu, get taRun() { return taRun; }, get hoops() { return hoops; }, hoopsOver, boardLog, CREATOR,
   // AOWISEONE: after timing each year in Time Attack, run copy(__trenches.exportGhosts()) in the console and paste it into src/creator-ghosts.json
   exportGhosts: () => JSON.stringify(Object.fromEntries(LEVELS.filter((L) => ghosts[L.id] && save.best[L.id]?.fastest).map((L) => [L.id, { time: +save.best[L.id].fastest.toFixed(2), track: ghosts[L.id] }]))), get initialsOn() { return initialsOn; }, get tallyPending() { return !!tallyPending; }, confirmInitials, actCard, get court() { return court; }, enterCourt, leaveCourt, today, SECRET, get dailyRun() { return dailyRun; }, set dailyRun(v) { dailyRun = v; }, media: mediaState, prof, get world() { return world; }, get state() { return state; }, startLevel, LEVELS, TUTORIAL, save, advanceStory, wallet, chapters, title, persist };
 boot();

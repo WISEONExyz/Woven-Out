@@ -65,12 +65,33 @@ for (const [name, dev] of [['portrait', devices['iPhone 13']], ['landscape', dev
   check(await fit("pause", "#pauseGoals .g, .col button"), `${name}: the pause menu with its goals fits`);
   await page.screenshot({ path: `tests/shots/mobile-${name}-pause.png` });
   await page.evaluate(() => document.getElementById("pauseBtn").click());
+  // OpenGame's menu button (56 x 56, top right) covers no button or LCD cell
+  const corner = () => page.evaluate(() => [...document.querySelectorAll('button, #dpad, #hudVibes, #hudSats, #hudScore, #hudTime, #hudExtra')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && r.height && getComputedStyle(b).visibility !== 'hidden' && r.right > innerWidth - 56 && r.left < innerWidth && r.top < 56 && r.bottom > 0; }).map((b) => b.id || b.textContent.trim().slice(0, 20)));
+  for (const s of ['title', 'chapters', 'wallet', 'modes', 'play']) { await page.evaluate((s) => { const t = window.__trenches; if (s === 'play') t.startLevel(1, { skipStory: true }); else t[s](); }, s); await page.waitForTimeout(200); const c = await corner(); check(!c.length, `${name}: ${s} leaves OpenGame's menu corner clear ${c.join(', ')}`); }
+  // OpenGame's menu opens: play and THE COURT stop, and go on when it closes; a pause the player chose stays
+  const st = (f) => page.evaluate(f), hostPause = (p) => page.evaluate((p) => window.__trenches.hostPause(p), p);
+  await hostPause(true); check(await st(() => window.__trenches.state) === 'pause', `${name}: OpenGame's menu pauses the year`);
+  await hostPause(false); check(await st(() => window.__trenches.state) === 'play', `${name}: closing it resumes`);
+  await page.evaluate(() => document.getElementById('pauseBtn').click()); await hostPause(true); await hostPause(false);
+  check(await st(() => window.__trenches.state) === 'pause', `${name}: a pause you chose stays after OpenGame's menu`);
+  await page.evaluate(() => { document.getElementById('pauseBtn').click(); window.__trenches.enterCourt(window.__trenches.world); }); await page.waitForTimeout(300);
+  await page.evaluate(() => { const c = window.__trenches.court, u = c.update; window.__ticks = 0; c.update = function (...a) { window.__ticks++; return u.apply(this, a); }; });
+  await hostPause(true); await st(() => { window.__ticks = 0; }); await page.waitForTimeout(400); const stopped = await st(() => window.__ticks); await hostPause(false); await page.waitForTimeout(400);
+  check(stopped === 0 && await st(() => window.__ticks) > 0, `${name}: THE COURT stops behind OpenGame's menu and goes on after`);
   // Wallet fits
   await page.evaluate(() => window.__trenches.wallet()); await page.waitForTimeout(200);
   check(await page.evaluate(() => { const r = document.getElementById('walletGrid').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }), `${name}: Wallet grid fits the width`);
   await page.screenshot({ path: `tests/shots/mobile-${name}-wallet.png` });
   check(errors.length === 0, `${name}: no page errors`);
   await ctx.close();
+}
+{ const { default: fs } = await import('node:fs'); const m = JSON.parse(fs.readFileSync('opengame.json', 'utf8')); check(m.controls.includes('touch') && m.controls.includes('keyboard') && m.requires?.orientation === 'any', 'opengame.json lists touch (phones only open the game with it) and any orientation'); }
+{ // an iPhone reports 'interrupted' after a call or a lock: the next touch brings the sound back
+  const ctx = await browser.newContext(), page = await ctx.newPage();
+  await page.addInitScript(() => { window.__resumes = 0; const A = window.AudioContext; window.AudioContext = class extends A { get state() { return window.__st || super.state; } resume() { window.__resumes++; return super.resume(); } }; });
+  await page.goto(url); await page.waitForSelector('#title.on'); await page.mouse.click(5, 5); await page.waitForTimeout(200);
+  const n = await page.evaluate(() => { window.__st = 'interrupted'; return window.__resumes; }); await page.mouse.click(5, 5);
+  check(await page.evaluate(() => window.__resumes) > n, 'sound resumes on a touch after an interruption'); await ctx.close();
 }
 await browser.close(); await server.close();
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');

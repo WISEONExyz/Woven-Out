@@ -5,7 +5,8 @@ const vol = { music: 0.5, sfx: 0.8 };
 let song = null, nextT = 0, beat = 0, mode = 'level';
 
 export function initAudio() {
-  if (ctx) { if (ctx.state === 'suspended' && !paused) ctx.resume(); return; }
+  if (ctx) { if (ctx.state !== 'running' && !paused) ctx.resume();   // 'suspended', or 'interrupted' on an iPhone after a call or a lock
+    return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   ctx = new AC();

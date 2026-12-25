@@ -1,85 +1,92 @@
 {
   "$schema": "https://opengame.io/schema/opengame.json",
   "title": "Woven Out",
-  "tagline": "auto",
   "description": "A pixel-art comedy platformer about one artist's real online journey, 2021 to 2026: dodge pulled rugs, toll gates, phishing links and scam DMs, and survive a Space set up against you.",
-  "genre": "auto",
+  "tagline": "2021 to 2026. Pulled rugs, hidden fees, phishing links and a whole Space against you. Weave your way out.",
+  "genre": "platformer",
   "kind": "game",
   "build": {
     "command": "npm run build",
     "output": "dist"
   },
-  "controls": "auto",
-  "players": "auto",
+  "controls": [
+    "keyboard",
+    "mouse",
+    "gamepad",
+    "touch"
+  ],
+  "requires": {
+    "orientation": "any"
+  },
   "leaderboards": [
     {
       "key": "chapter_1",
-      "label": "Fastest 2021",
       "order": "asc",
+      "label": "Fastest 2021",
       "min": 5,
       "max": 3600,
-      "format": "duration_s",
       "scoreLabel": "Time",
+      "format": "duration_s",
       "keep": "best"
     },
     {
       "key": "chapter_2",
-      "label": "Fastest 2023",
       "order": "asc",
+      "label": "Fastest 2023",
       "min": 5,
       "max": 3600,
-      "format": "duration_s",
       "scoreLabel": "Time",
+      "format": "duration_s",
       "keep": "best"
     },
     {
       "key": "chapter_3",
-      "label": "Fastest Feb 2024 · The Setup",
       "order": "asc",
+      "label": "Fastest Feb 2024 · The Setup",
       "min": 5,
       "max": 3600,
-      "format": "duration_s",
       "scoreLabel": "Time",
+      "format": "duration_s",
       "keep": "best"
     },
     {
       "key": "chapter_4",
-      "label": "Fastest 2024 · Thin AIR",
       "order": "asc",
+      "label": "Fastest 2024 · Thin AIR",
       "min": 5,
       "max": 3600,
-      "format": "duration_s",
       "scoreLabel": "Time",
+      "format": "duration_s",
       "keep": "best"
     },
     {
       "key": "chapter_5",
-      "label": "Fastest 2025 · Tolls & Platforms",
       "order": "asc",
+      "label": "Fastest 2025 · Tolls & Platforms",
       "min": 5,
       "max": 3600,
-      "format": "duration_s",
       "scoreLabel": "Time",
+      "format": "duration_s",
       "keep": "best"
     },
     {
       "key": "chapter_6",
-      "label": "Fastest 2026",
       "order": "asc",
+      "label": "Fastest 2026",
       "min": 5,
       "max": 3600,
-      "format": "duration_s",
       "scoreLabel": "Time",
+      "format": "duration_s",
       "keep": "best"
     },
     {
       "key": "daily",
-      "label": "Daily twist",
       "order": "asc",
+      "label": "Daily twist",
       "min": 5,
       "max": 3600,
-      "format": "duration_s",
       "scoreLabel": "Time",
+      "format": "duration_s",
       "keep": "best",
       "variants": [
         {
@@ -142,73 +149,76 @@
     },
     {
       "key": "score_1",
-      "label": "High score 2021",
       "order": "desc",
+      "label": "High score 2021",
       "min": 0,
       "max": 500000,
-      "format": "integer",
       "scoreLabel": "Score",
+      "format": "integer",
       "keep": "best"
     },
     {
       "key": "score_2",
-      "label": "High score 2023",
       "order": "desc",
+      "label": "High score 2023",
       "min": 0,
       "max": 500000,
-      "format": "integer",
       "scoreLabel": "Score",
+      "format": "integer",
       "keep": "best"
     },
     {
       "key": "score_3",
-      "label": "High score Feb 2024 · The Setup",
       "order": "desc",
+      "label": "High score Feb 2024 · The Setup",
       "min": 0,
       "max": 500000,
-      "format": "integer",
       "scoreLabel": "Score",
+      "format": "integer",
       "keep": "best"
     },
     {
       "key": "score_4",
-      "label": "High score 2024 · Thin AIR",
       "order": "desc",
+      "label": "High score 2024 · Thin AIR",
       "min": 0,
       "max": 500000,
-      "format": "integer",
       "scoreLabel": "Score",
+      "format": "integer",
       "keep": "best"
     },
     {
       "key": "score_5",
-      "label": "High score 2025 · Tolls & Platforms",
       "order": "desc",
+      "label": "High score 2025 · Tolls & Platforms",
       "min": 0,
       "max": 500000,
-      "format": "integer",
       "scoreLabel": "Score",
+      "format": "integer",
       "keep": "best"
     },
     {
       "key": "score_6",
-      "label": "High score 2026",
       "order": "desc",
+      "label": "High score 2026",
       "min": 0,
       "max": 500000,
-      "format": "integer",
       "scoreLabel": "Score",
+      "format": "integer",
       "keep": "best"
     },
     {
       "key": "hoops_streak",
-      "label": "1v1 Hoops · longest streak",
       "order": "desc",
+      "label": "1v1 Hoops · longest streak",
       "min": 0,
       "max": 1000,
-      "format": "integer",
       "scoreLabel": "Streak",
+      "format": "integer",
       "keep": "best"
     }
-  ]
+  ],
+  "players": {
+    "mode": "single"
+  }
 }
